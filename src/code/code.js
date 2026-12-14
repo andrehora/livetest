@@ -297,7 +297,7 @@ function fail(message){
   if (job) ENDS[job].failed(message);
   else toast(message);
 }
-// Each panel disables its own buttons while a job runs (playlive:code-job)
+// Each panel disables its own buttons while a job runs (livetest:code-job)
 function syncButtons(){
   // While a job runs, Run is Stop, as wide as it was
   holdWidth(runBtn, !!job);
@@ -307,7 +307,7 @@ function syncButtons(){
   runBtn.querySelector('.ic-stop').toggleAttribute('hidden', !job);
   runBtn.title = job ? 'Stop (Esc)' : `Run tests (${KEY}+Enter)`;
   listEl.querySelectorAll('.run-one').forEach(b => { b.disabled = !!job; });
-  document.dispatchEvent(new CustomEvent('playlive:code-job'));
+  document.dispatchEvent(new CustomEvent('livetest:code-job'));
 }
 // The lines of `file` that the run's tracebacks went through, counted from 0
 const marksIn = (fails, file) => new Set(fails.flatMap(f => f.frames || []).filter(f => f.file === file).map(f => f.line));
@@ -336,7 +336,7 @@ function finish(code, note = 'Stopped'){
   renderResults();
   if (!coverage) setCoverage(null, code == null ? 'The run did not finish, so nothing was measured. Run the tests again.' : '');
   // What Practice's goals are read from (code/practice.js)
-  if (code != null) document.dispatchEvent(new CustomEvent('playlive:code-ran', {
+  if (code != null) document.dispatchEvent(new CustomEvent('livetest:code-ran', {
     detail: { whole: runTarget === files().tests, ok: said.ok && !collectError, passed, ran: counted.length, reps }
   }));
 }
@@ -491,7 +491,7 @@ export function selectExample(id){
   stash();
   setCodeExample(active, id);
   syncUrl();
-  document.dispatchEvent(new CustomEvent('playlive:code-example'));
+  document.dispatchEvent(new CustomEvent('livetest:code-example'));
   return show();
 }
 // A framework or a language: `{ framework }` or `{ lang }`, one of the profile's
@@ -527,7 +527,7 @@ export function enterCodeMode(mode){
   // Create writes tests to an example's names, and New has none
   if (create && exampleOf(m) === NEW){
     setCodeExample(m, CODE_MODES[m].ids[0]);
-    document.dispatchEvent(new CustomEvent('playlive:code-example'));
+    document.dispatchEvent(new CustomEvent('livetest:code-example'));
   }
   setActive(m); setCreating(create);
   applyTools();
@@ -557,7 +557,7 @@ export async function resetCodeModes(){
   for (const m of Object.keys(CODE_MODES)) if (exampleOf(m) === NEW) setCodeExample(m, CODE_MODES[m].ids[0]);
   if (!active) return;
   syncUrl();
-  document.dispatchEvent(new CustomEvent('playlive:code-example'));
+  document.dispatchEvent(new CustomEvent('livetest:code-example'));
   await show();
 }
 
@@ -581,7 +581,7 @@ async function resetFile(which){
 }
 const resetBtns = { tests: $id('codeTestsReset'), code: $id('codeReset') };
 for (const [which, b] of Object.entries(resetBtns)) b.addEventListener('click', () => resetFile(which));
-document.addEventListener('playlive:code-job', () => { for (const b of Object.values(resetBtns)) b.disabled = !!job; });
+document.addEventListener('livetest:code-job', () => { for (const b of Object.values(resetBtns)) b.disabled = !!job; });
 
 // Each panel folds to its head. Results and Output keep the summary and the
 // circles; Tests keeps Run; the source keeps its switches. The layout reads
@@ -602,8 +602,8 @@ function setFolded(which, f){
 for (const [which, { btn }] of Object.entries(FOLDS))
   $id(btn).addEventListener('click', e => setFolded(which, e.currentTarget.getAttribute('aria-expanded') === 'true'));
 // Going to a line opens the panel it is in
-$id('codeTestsEd').addEventListener('playlive:jump', () => setFolded('tests', false));
-$id('codeEd').addEventListener('playlive:jump', () => setFolded('source', false));
+$id('codeTestsEd').addEventListener('livetest:jump', () => setFolded('tests', false));
+$id('codeEd').addEventListener('livetest:jump', () => setFolded('source', false));
 document.querySelector('.code-fw').addEventListener('click', e => { const b = e.target.closest('[data-fw]'); if (b) setFramework(b.dataset.fw); });
 runBtn.addEventListener('click', () => (job ? stopCodeTests() : runCodeTests()));
 document.addEventListener('keydown', e => {

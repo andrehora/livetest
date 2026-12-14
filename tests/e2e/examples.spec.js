@@ -35,7 +35,7 @@ test.describe('Example sites', () => {
       // A page error in the site under test is a bug in the example, not a test failure.
       const warnings = res.tests.flatMap(t => t.warnings);
       expect(warnings, `page errors in ${id}`).toEqual([]);
-      expect(errors, `errors on the Playlive page while running ${id}`).toEqual([]);
+      expect(errors, `errors on the LiveTest page while running ${id}`).toEqual([]);
     });
   }
 });

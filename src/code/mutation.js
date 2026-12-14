@@ -218,4 +218,4 @@ export function endHunt(note = ''){
 }
 for (const ed of [codeEd, testsEd]) ed.ta.addEventListener('input', () => { if (mutation?.ran && job !== 'mutate' && !injecting && !mutation.stale){ mutation.stale = true; renderMutation(); } });
 onWorker(['mutants', 'mutant', 'mutation-refused', 'mutation-done'], onMutation);
-document.addEventListener('playlive:code-job', () => mutationEl.querySelectorAll('.mut-run, .mut-one, .mut-inject').forEach(b => { b.disabled = !!job; }));
+document.addEventListener('livetest:code-job', () => mutationEl.querySelectorAll('.mut-run, .mut-one, .mut-inject').forEach(b => { b.disabled = !!job; }));

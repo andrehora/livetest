@@ -192,7 +192,7 @@ export function applyHtml(){
 // A written page has no address of its own, so it needs the real one to find
 // the stylesheet and scripts the markup asks for. The tag is the runner's, and
 // the view skips it, so saving twice does not stack them up.
-const BASE_MARK = 'data-playlive-base';
+const BASE_MARK = 'data-livetest-base';
 export function withBase(markup, href){
   const tag = `<base ${BASE_MARK} href="${href}">`;
   const head = /<head[^>]*>/i.exec(markup);

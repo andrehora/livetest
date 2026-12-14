@@ -177,7 +177,7 @@ export async function scanSites(){
     }));
     scanned = true;
     scanning = null;
-    document.dispatchEvent(new CustomEvent('playlive:smelly'));
+    document.dispatchEvent(new CustomEvent('livetest:smelly'));
     return smelly;
   })();
   return scanning;
@@ -196,7 +196,7 @@ function rescanEditor(r){
   const had = smelly.has(editorSite);
   const has = record(editorSite, r);
   if (had === has) return;
-  document.dispatchEvent(new CustomEvent('playlive:smelly'));
+  document.dispatchEvent(new CustomEvent('livetest:smelly'));
 }
 
 /* ---------- The tab ----------
@@ -234,7 +234,7 @@ seeBox.addEventListener('click', () => {
 });
 // The scan is what the All examples tab lists, and it finishes after the tab has
 // opened. It says so rather than being reached into from here.
-document.addEventListener('playlive:smelly', () => { if (view === 'all') renderSmells(); });
+document.addEventListener('livetest:smelly', () => { if (view === 'all') renderSmells(); });
 
 export function renderSmells(){
   const r = report();
@@ -320,4 +320,4 @@ const siteRow = (id, i) => lineRow('smell', { what: SITES[id].name, detail: i.wh
   } });
 
 // The catalogue is read the first time the tab is opened, not at boot.
-document.addEventListener('playlive:restab', () => { if (!$id('smellTab').hidden) scanSites(); });
+document.addEventListener('livetest:restab', () => { if (!$id('smellTab').hidden) scanSites(); });

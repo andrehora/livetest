@@ -242,8 +242,8 @@ async function openSource(id){
   showCode();
   codeEd.jump(0);
 }
-document.addEventListener('playlive:code-job', () => { if (!job && waiting) listRanking(); else renderRanking(); });
+document.addEventListener('livetest:code-job', () => { if (!job && waiting) listRanking(); else renderRanking(); });
 // A run measured this example, or an edit made what it measured stale
-document.addEventListener('playlive:code-coverage', () => { if (view === 'coverage') renderRanking(); });
+document.addEventListener('livetest:code-coverage', () => { if (view === 'coverage') renderRanking(); });
 for (const ed of [codeEd, testsEd]) ed.ta.addEventListener('input', () => { if (view === 'coverage' && rankView === 'file') renderRanking(); });
 renderRanking();

@@ -9,7 +9,7 @@ import { RUN_TIMEOUT, openApp, runAll, setSpeed, setTab } from './app.mjs';
 const SITE = 'coupon-code';
 const HUNT_TIMEOUT = 180_000;
 
-const report = page => page.evaluate(() => window.playlive.bugs.report());
+const report = page => page.evaluate(() => window.livetest.bugs.report());
 const states = async page => Object.fromEntries((await report(page)).items.map(i => [i.id, i.state]));
 
 async function hunt(page){
@@ -57,7 +57,7 @@ test.describe('Bugs', () => {
     await expect(page.locator('.bug-group').first()).toHaveAttribute('data-state', 'escaped');
 
     // The page is whole again
-    expect(await page.evaluate(() => window.playlive.bugs.report().items.some(i => i.live))).toBe(false);
+    expect(await page.evaluate(() => window.livetest.bugs.report().items.some(i => i.live))).toBe(false);
     await expect(page.locator('#bugbar')).toBeHidden();
 
     // Eight deliberate failures are not this site's verdict and not these
@@ -110,7 +110,7 @@ test.describe('Bugs', () => {
     await page.click('.view-seg [data-view="html"]');
     await expect(page.locator('#bugbar')).toBeHidden();
     await expect(page.locator('#htmlBugText')).toHaveText('Mutation on the page: The discount is 15% instead of 10%');
-    expect(await page.evaluate(() => window.playlive.html.markup())).toContain('disc=SUB*0.15;');
+    expect(await page.evaluate(() => window.livetest.html.markup())).toContain('disc=SUB*0.15;');
     const marked = page.locator('.htmlcode .l.bug');
     await expect(marked).toHaveCount(1);
     await expect(marked).toContainText('disc=SUB*0.15;');
@@ -129,7 +129,7 @@ test.describe('Bugs', () => {
     await page.click('#htmlBugRepair');
     await expect(page.locator('#htmlBugText')).toBeHidden();
     await expect(page.locator('.htmlcode .l.bug')).toHaveCount(0);
-    await expect.poll(() => page.evaluate(() => window.playlive.html.markup())).toContain('disc=SUB*0.1;');
+    await expect.poll(() => page.evaluate(() => window.livetest.html.markup())).toContain('disc=SUB*0.1;');
     await page.click('.view-seg [data-view="site"]');
     await expect(page.locator('#bugbar')).toBeHidden();
     const good = await runAll(page);
@@ -149,8 +149,8 @@ test.describe('Bugs', () => {
     // failed without being changed, but it is failing, and that is what the
     // row should say.
     await page.evaluate(async () => {
-      const list = await window.playlive.bugs.list('coupon-code');
-      await window.playlive.bugs.inject('coupon-code', list.find(b => b.id === 'rate'));
+      const list = await window.livetest.bugs.list('coupon-code');
+      await window.livetest.bugs.inject('coupon-code', list.find(b => b.id === 'rate'));
     });
     const bad = await runAll(page);
     expect(bad.state).toBe('bad');
@@ -158,7 +158,7 @@ test.describe('Bugs', () => {
 
     // Green again, and the badge is the right thing to say: it passes and
     // fails without being changed.
-    await page.evaluate(() => window.playlive.bugs.repair());
+    await page.evaluate(() => window.livetest.bugs.repair());
     expect((await runAll(page)).state).toBe('ok');
     await expect(page.locator('#results .test[data-state="passed"] .flaky').first()).toBeVisible();
     expect(errors).toEqual([]);

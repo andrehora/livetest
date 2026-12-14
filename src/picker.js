@@ -64,7 +64,7 @@ function setExampleView(id){
   siteBtn.title = 'Choose an example';
   setCount(id);
 }
-document.addEventListener('playlive:code-example', () => setExampleView(current()));
+document.addEventListener('livetest:code-example', () => setExampleView(current()));
 export function renderTabs(){
   if (profile()) return renderExampleTabs();
   tabsEl.innerHTML = '';
@@ -154,7 +154,7 @@ const relist = () => {
   setCount(current());
   if (!sitePop.hidden) filterSites(siteSearch.value);
 };
-document.addEventListener('playlive:mode', relist);
+document.addEventListener('livetest:mode', relist);
 function openPicker(){
   // The room below the picker, which a narrow screen's list keeps to (app.css)
   sitePop.style.setProperty('--pop-room', `${Math.round(innerHeight - siteBtn.getBoundingClientRect().bottom - 12)}px`);
@@ -212,7 +212,7 @@ export async function selectSite(id){
   errorEl.textContent = '';
   // Mutations belong to the example, and the Mutation tab may be on screen the
   // whole time: it is told the example changed rather than being reached into.
-  document.dispatchEvent(new CustomEvent('playlive:site'));
+  document.dispatchEvent(new CustomEvent('livetest:site'));
   persist(); preview(); loadApp();
   resultsEl.scrollTop = 0; specEl.scrollTop = 0;
 }

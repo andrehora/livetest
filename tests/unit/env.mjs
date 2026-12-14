@@ -1,6 +1,6 @@
-// The environment Playlive's unit tests run in.
+// The environment LiveTest's unit tests run in.
 //
-// Playlive is buildless and every module imports `dom.js`, which reads the
+// LiveTest is buildless and every module imports `dom.js`, which reads the
 // page's elements at load time, so a module cannot be imported without a
 // document. This builds one out of the real index.html with jsdom, puts it on
 // the globals the app expects, and loads js-yaml under the name the CDN script

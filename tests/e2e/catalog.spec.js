@@ -20,24 +20,24 @@ async function frameReady(page, id){
 // Harvest and check in one go, so the page can't change between the two.
 function audit(page){
   return page.evaluate(() => {
-    const cat = window.playlive.catalog.harvest();
+    const cat = window.livetest.catalog.harvest();
     const problems = [];
     const withValue = (t, v) => t.replace(/\s*\}$/, `, value: ${JSON.stringify(v)} }`);
     const STEP = { click: 'click', toggle: 'check', other: 'expectVisible' };
     const check = (yaml, what) => {
-      const { error } = window.playlive.validate(`test: t\nsteps:\n  - ${yaml}\n`);
+      const { error } = window.livetest.validate(`test: t\nsteps:\n  - ${yaml}\n`);
       if (error) problems.push(`${what} does not parse: ${yaml} -> ${error}`);
     };
     for (const kind of ['click', 'field', 'select', 'toggle', 'other']){
       for (const e of cat[kind]){
-        if (!window.playlive.query(e.parts, true).length) problems.push(`${kind} ${e.target} is not on the page`);
+        if (!window.livetest.query(e.parts, true).length) problems.push(`${kind} ${e.target} is not on the page`);
         if (kind === 'field') check(`fill: ${withValue(e.target, 'x')}`, kind);
         else if (kind === 'select') check(`select: ${withValue(e.target, e.options[0] ?? 'x')}`, kind);
         else check(`${STEP[kind]}: ${e.target}`, kind);
       }
     }
     for (const e of cat.texts.slice(0, 25)){
-      if (!window.playlive.query({ text: e.text }, true).length) problems.push(`text “${e.text}” is not on the page`);
+      if (!window.livetest.query({ text: e.text }, true).length) problems.push(`text “${e.text}” is not on the page`);
     }
     const counts = Object.fromEntries(['click', 'field', 'select', 'toggle', 'other', 'texts'].map(k => [k, cat[k].length]));
     return { problems, counts, roles: cat.roles };
@@ -63,10 +63,10 @@ test.describe('Site catalog', () => {
   test('a run reveals screens the first page does not show', async ({ page }) => {
     await openApp(page, { site: 'login' });
     await frameReady(page, 'login');
-    const before = await page.evaluate(() => window.playlive.catalog.harvest().texts.map(e => e.text));
+    const before = await page.evaluate(() => window.livetest.catalog.harvest().texts.map(e => e.text));
     await setSpeed(page, 'fast');
     await runAll(page);
-    const after = await page.evaluate(() => window.playlive.catalog.snapshot().texts.map(e => e.text));
+    const after = await page.evaluate(() => window.livetest.catalog.snapshot().texts.map(e => e.text));
     // Nothing is ever forgotten, and the run has been through the logged-in screen
     expect(after).toEqual(expect.arrayContaining(before));
     expect(after.length).toBeGreaterThan(before.length);
@@ -75,8 +75,8 @@ test.describe('Site catalog', () => {
   test('Reset forgets the site, since its data shapes the page', async ({ page }) => {
     await openApp(page, { site: 'login' });
     await frameReady(page, 'login');
-    const targets = () => page.evaluate(() => window.playlive.catalog.snapshot('login').click.map(e => e.target));
-    const fresh = await page.evaluate(() => window.playlive.catalog.harvest().click.map(e => e.target));
+    const targets = () => page.evaluate(() => window.livetest.catalog.snapshot('login').click.map(e => e.target));
+    const fresh = await page.evaluate(() => window.livetest.catalog.harvest().click.map(e => e.target));
 
     await setSpeed(page, 'fast');
     await runAll(page);

@@ -44,13 +44,13 @@ test.describe('Modes', () => {
 
     // Create is the tab that changes what the editor holds, so it is the mode too
     await setTab(page, 'create');
-    expect(await page.evaluate(() => window.playlive.modes.get())).toBe('create');
+    expect(await page.evaluate(() => window.livetest.modes.get())).toBe('create');
     expect(await panels(page)).toEqual(['tests', 'results']);
     await expect(page.locator('#createTab')).toBeVisible();
     await expect(page.locator('#smellTab')).toBeHidden();
 
     await setTab(page, 'results');
-    expect(await page.evaluate(() => window.playlive.modes.get())).toBe('explore');
+    expect(await page.evaluate(() => window.livetest.modes.get())).toBe('explore');
     expect(await panels(page)).toEqual(['tests', 'results']);
     await expect(page.locator('#results .test').first()).toBeVisible();
     expect(errors).toEqual([]);
@@ -128,8 +128,8 @@ test.describe('Modes', () => {
   test('the mode is remembered, and changing it repairs the page', async ({ page }) => {
     await openApp(page, { site: SITE, mode: 'create' });
     await page.reload();
-    await page.waitForFunction(() => typeof window.playlive?.selectSite === 'function');
-    expect(await page.evaluate(() => window.playlive.modes.get())).toBe('create');
+    await page.waitForFunction(() => typeof window.livetest?.selectSite === 'function');
+    expect(await page.evaluate(() => window.livetest.modes.get())).toBe('create');
     await setMode(page, 'explore');
 
     // A page left broken on purpose stays broken across tabs, with the bar
@@ -143,7 +143,7 @@ test.describe('Modes', () => {
     await expect(page.locator('#bugbar')).toBeHidden();
     await setMode(page, 'explore');
     await expect(page.locator('#bugbar')).toBeHidden();
-    await expect.poll(() => page.evaluate(() => window.playlive.bugs.report().items.some(i => i.live))).toBe(false);
+    await expect.poll(() => page.evaluate(() => window.livetest.bugs.report().items.some(i => i.live))).toBe(false);
 
     // And the repaired page is the one the tests run against.
     await setSpeed(page, 'fast');
@@ -153,7 +153,7 @@ test.describe('Modes', () => {
   test('the Mutation tab follows the example it belongs to', async ({ page }) => {
     await openApp(page, { site: SITE, tab: 'mutation' });
     await expect(page.locator('#bugs .bug-row')).toHaveCount(8);
-    await page.evaluate(() => window.playlive.selectSite('click-counter'));
+    await page.evaluate(() => window.livetest.selectSite('click-counter'));
     await expect(page.locator('#bugs .bug-row')).toHaveCount(0);
     await expect(page.locator('#bugs .list-note')).toContainText('ships no mutations yet');
   });
@@ -166,10 +166,10 @@ test.describe('Modes', () => {
 
     await setMode(page, 'create');
     await expect.poll(() => new URL(page.url()).hash).toBe('#html-create#coupon-code');
-    expect(await page.evaluate(() => window.playlive.share.url())).toMatch(/#html-create#coupon-code$/);
+    expect(await page.evaluate(() => window.livetest.share.url())).toMatch(/#html-create#coupon-code$/);
 
     // Home is the first example, so a link to it in a mode names only the mode.
-    await page.evaluate(() => window.playlive.selectSite(window.playlive.SITE_IDS[0]));
+    await page.evaluate(() => window.livetest.selectSite(window.livetest.SITE_IDS[0]));
     await expect.poll(() => new URL(page.url()).hash).toBe('#html-create');
     // Home is Python, so Explore on the first example names the mode too.
     await setMode(page, 'explore');
@@ -179,31 +179,31 @@ test.describe('Modes', () => {
   test('a pasted link opens the mode and the example it names', async ({ page }) => {
     await openApp(page);
     await page.evaluate(() => { location.hash = '#html-create#coupon-code'; });
-    await expect.poll(() => page.evaluate(() => window.playlive.modes.get())).toBe('create');
+    await expect.poll(() => page.evaluate(() => window.livetest.modes.get())).toBe('create');
     await expect(page.locator('#siteName')).toHaveText('Coupon code');
     await expect(page.locator('#createTab')).toBeVisible();
 
     // Explore names the sites' language and the example
     await page.evaluate(() => { location.hash = '#html#click-counter'; });
-    await expect.poll(() => page.evaluate(() => window.playlive.modes.get())).toBe('explore');
+    await expect.poll(() => page.evaluate(() => window.livetest.modes.get())).toBe('explore');
     await expect(page.locator('#siteName')).toHaveText('Counter');
 
     // A code mode's link names its own example, read before the mode changes the address
     await page.evaluate(() => { location.hash = '#python-create#stack'; });
-    await expect.poll(() => page.evaluate(() => window.playlive.modes.get())).toBe('python-create');
+    await expect.poll(() => page.evaluate(() => window.livetest.modes.get())).toBe('python-create');
     await expect(page.locator('#siteName')).toHaveText('Stack');
     await expect.poll(() => new URL(page.url()).hash).toBe('#python-create#stack');
 
     // And opening one cold works the same way.
     const { errors } = await openApp(page, { hash: '#html#login' });
-    expect(await page.evaluate(() => window.playlive.modes.get())).toBe('explore');
+    expect(await page.evaluate(() => window.livetest.modes.get())).toBe('explore');
     await expect(page.locator('#siteName')).toHaveText('Login');
     expect(new URL(page.url()).hash).toBe('#html#login');
 
     // A hash in any other shape is home, and says so
     for (const hash of ['#login', '#explore', '#create#login', '#stack']){
       await openApp(page, { hash });
-      expect(await page.evaluate(() => window.playlive.modes.get())).toBe('python');
+      expect(await page.evaluate(() => window.livetest.modes.get())).toBe('python');
       await expect(page.locator('#siteName')).toHaveText('Counter');
       expect(new URL(page.url()).hash).toBe('#python');
     }
@@ -219,7 +219,7 @@ test.describe('Modes', () => {
     await setMode(page, 'create');
 
     // Code, Site and a language keep the side you are on, and a side the language
-    const now = () => page.evaluate(() => window.playlive.modes.get());
+    const now = () => page.evaluate(() => window.livetest.modes.get());
     await area('code').click();
     expect(await now()).toBe('python-create');
     await expect(create).toHaveAttribute('aria-pressed', 'true');

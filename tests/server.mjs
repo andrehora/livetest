@@ -1,5 +1,5 @@
 // Tiny static file server for the test run. No dependencies on purpose:
-// Playlive is buildless, so its tests should not need a build either.
+// LiveTest is buildless, so its tests should not need a build either.
 import { createServer } from 'node:http';
 import { readFile } from 'node:fs/promises';
 import { extname, join, normalize, resolve } from 'node:path';
@@ -33,4 +33,4 @@ createServer(async (req, res) => {
   } catch {
     res.writeHead(404, { 'content-type': 'text/plain; charset=utf-8' }).end('Not found');
   }
-}).listen(PORT, () => console.log(`Playlive on http://localhost:${PORT}`));
+}).listen(PORT, () => console.log(`LiveTest on http://localhost:${PORT}`));

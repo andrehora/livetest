@@ -10,7 +10,7 @@ test.describe('Practice', () => {
     const { errors } = await openApp(page);
     await page.click('.area-seg [data-area="practice"]');
     await expect(page.locator('.area-seg [data-area="practice"]')).toHaveAttribute('aria-pressed', 'true');
-    expect(await page.evaluate(() => window.playlive.modes.get())).toBe('python-practice');
+    expect(await page.evaluate(() => window.livetest.modes.get())).toBe('python-practice');
     expect(new URL(page.url()).hash).toBe('#python-practice');
 
     // The lesson, under what its example teaches, with pytest alone and no other grader
@@ -87,7 +87,7 @@ def test_suggests_the_next_free_username():
 
     // The example it practises is a link away
     await lesson.locator('.lesson-from a').click();
-    await expect.poll(() => page.evaluate(() => window.playlive.modes.get())).toBe('python');
+    await expect.poll(() => page.evaluate(() => window.livetest.modes.get())).toBe('python');
     await expect(page.locator('#siteName')).toHaveText('Calculator');
     // and Unit has every tool back
     await expect(page.locator('.code-tests-panel .repeat-field')).toBeVisible();

@@ -59,7 +59,7 @@ export async function openApp(page, { site, hash = '#html', mode, tab } = {}){
   // js-yaml comes from cdnjs: without it nothing parses, so say so plainly.
   await page.waitForFunction(() => typeof window.jsyaml !== 'undefined', null, { timeout: 30_000 })
     .catch(() => { throw new Error('js-yaml did not load from cdnjs. These tests need network access.'); });
-  await page.waitForFunction(() => typeof window.playlive?.selectSite === 'function');
+  await page.waitForFunction(() => typeof window.livetest?.selectSite === 'function');
   // Attached rather than visible: a link may open on the Mutation or Smells tab
   await expect(page.locator('#results .test').first()).toBeAttached();
   if (site) await selectSite(page, site);
@@ -71,7 +71,7 @@ export async function openApp(page, { site, hash = '#html', mode, tab } = {}){
 }
 
 export async function selectSite(page, id){
-  await page.evaluate(id => window.playlive.selectSite(id), id);
+  await page.evaluate(id => window.livetest.selectSite(id), id);
   await expect(page.locator(`#tabs .tab[data-site="${id}"]`)).toHaveAttribute('aria-pressed', 'true');
   // The site's tests are fetched, so wait for the editor to hold them
   await expect(page.locator('#spec')).not.toHaveValue('');
@@ -113,9 +113,9 @@ export async function setTab(page, value){
 // Presses a button that starts a run (Run tests unless told) and waits for
 // that run to end. Run tests is Stop meanwhile, so it never disables.
 export async function runAll(page, { timeout = RUN_TIMEOUT, click = '#run' } = {}){
-  const before = await page.evaluate(() => window.playlive.runs());
+  const before = await page.evaluate(() => window.livetest.runs());
   await page.click(click);
-  await expect.poll(() => page.evaluate(() => window.playlive.runs()), { timeout }).toBeGreaterThan(before);
+  await expect.poll(() => page.evaluate(() => window.livetest.runs()), { timeout }).toBeGreaterThan(before);
   await expect(page.locator('#run .lbl')).toHaveText('Run tests');
   return readResults(page);
 }

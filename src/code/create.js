@@ -121,4 +121,4 @@ export function endCheck(result){
   renderCreate();
 }
 onWorker(['brief', 'brief-progress'], onBrief);
-document.addEventListener('playlive:code-job', () => createEl.querySelectorAll('.brief-run').forEach(b => { b.disabled = !!job; }));
+document.addEventListener('livetest:code-job', () => createEl.querySelectorAll('.brief-run').forEach(b => { b.disabled = !!job; }));

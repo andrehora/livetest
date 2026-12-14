@@ -1,4 +1,4 @@
-// Linting only. Playlive still ships exactly the files in this folder: eslint
+// Linting only. LiveTest still ships exactly the files in this folder: eslint
 // is a dev dependency like Playwright, never a build step.
 import js from '@eslint/js';
 import globals from 'globals';

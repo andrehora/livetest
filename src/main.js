@@ -126,8 +126,8 @@ specEl.value = await testsFor(editorSite) ?? await createSkeleton(editorSite);
 renderBugs();
 preview(); loadApp(); syncUI();
 
-// Playlive's own tests drive the app through this.
-window.playlive = {
+// LiveTest's own tests drive the app through this.
+window.livetest = {
   selectSite, validate, toPlaywright, toCypress, SITES, SITE_IDS,
   catalog: { harvest, snapshot, clear: clearCatalog },
   bugs: { report: bugReport, list: bugsFor, hunt, inject, repair, render: renderBugs },

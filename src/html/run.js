@@ -179,7 +179,7 @@ export function syncUI(){
   resultsEl.querySelectorAll('.run-one').forEach(b => b.disabled = busy);
   // Panels that are only there in some modes keep their own controls in step
   // with the runner: they listen rather than being reached into from here.
-  document.dispatchEvent(new CustomEvent('playlive:busy'));
+  document.dispatchEvent(new CustomEvent('livetest:busy'));
 }
 
 // Which file Results was last drawn from. A file that stops parsing keeps the

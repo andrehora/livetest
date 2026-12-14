@@ -6,7 +6,7 @@ import { test, expect } from '@playwright/test';
 import { openApp, setTab } from './app.mjs';
 
 const SITE = 'contact-form';
-const report = page => page.evaluate(() => window.playlive.smells.report());
+const report = page => page.evaluate(() => window.livetest.smells.report());
 // The file settles 400ms after the last keystroke, so read the panel, not the clock.
 const score = page => page.locator('#smellScore');
 
@@ -38,7 +38,7 @@ test.describe('Test smells', () => {
     await page.keyboard.press('Escape');
 
     await setTab(page, 'smells');
-    await expect.poll(async () => (await page.evaluate(() => window.playlive.smells.sites())).length).toBe(8);
+    await expect.poll(async () => (await page.evaluate(() => window.livetest.smells.sites())).length).toBe(8);
     await page.click('#siteBtn');
     const all = await listed();
     expect(all).toHaveLength(100);

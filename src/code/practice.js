@@ -144,7 +144,7 @@ function branchesOf({ branches }){
   return { ways: all.reduce((n, w) => n + w[0], 0), taken: all.reduce((n, w) => n + w[1], 0) };
 }
 // A run of the whole file that ended (code/code.js), with what it measured
-document.addEventListener('playlive:code-ran', ({ detail }) => {
+document.addEventListener('livetest:code-ran', ({ detail }) => {
   if (!active || !P().practice) return;
   const id = exampleOf(active);
   lastRun = coverage && !coverage.stale ? {

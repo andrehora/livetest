@@ -96,7 +96,7 @@ test.describe('Shareable links', () => {
 
   test('an example that does not exist opens home', async ({ page }) => {
     const { errors } = await openApp(page, { hash: '#no-such-example' });
-    expect(await page.evaluate(() => window.playlive.modes.get())).toBe('python');
+    expect(await page.evaluate(() => window.livetest.modes.get())).toBe('python');
     await expect(page.locator('#siteName')).toHaveText('Counter');
     expect(new URL(page.url()).hash).toBe('#python');
     expect(errors).toEqual([]);
@@ -105,7 +105,7 @@ test.describe('Shareable links', () => {
   test('home is Python on its first example, and the first site is "#html"', async ({ page }) => {
     // "/" is Python on its first example and stays "/".
     const { errors } = await openApp(page, { hash: '' });
-    expect(await page.evaluate(() => window.playlive.modes.get())).toBe('python');
+    expect(await page.evaluate(() => window.livetest.modes.get())).toBe('python');
     await expect(page.locator('.area-seg [data-area="code"]')).toHaveAttribute('aria-pressed', 'true');
     await expect(page.locator('.code-lang [data-lang="python"]')).toHaveAttribute('aria-pressed', 'true');
     await expect(page.locator('#siteName')).toHaveText('Counter');
@@ -115,18 +115,18 @@ test.describe('Shareable links', () => {
     // "#python" and "#python#counter" are home spelled out, and stay as typed
     for (const hash of ['#python', '#python#counter']){
       await openApp(page, { hash });
-      expect(await page.evaluate(() => window.playlive.modes.get())).toBe('python');
+      expect(await page.evaluate(() => window.livetest.modes.get())).toBe('python');
       await expect(page.locator('#siteName')).toHaveText('Counter');
       expect(new URL(page.url()).hash).toBe(hash);
     }
 
     // The first site is "#html", and naming it is the same place, kept as typed
     await openApp(page, { hash: '#html#' + HOME });
-    expect(await page.evaluate(() => window.playlive.modes.get())).toBe('explore');
+    expect(await page.evaluate(() => window.livetest.modes.get())).toBe('explore');
     await expect(page.locator('#siteName')).toHaveText(homeName);
     expect(new URL(page.url()).pathname).toBe('/');
     expect(new URL(page.url()).hash).toBe('#html#' + HOME);
-    expect(await page.evaluate(() => window.playlive.share.url())).toMatch(/\/#html$/);
+    expect(await page.evaluate(() => window.livetest.share.url())).toMatch(/\/#html$/);
     await expect(page.frameLocator('#app').locator('h1')).toBeVisible();
     expect(errors).toEqual([]);
   });
@@ -148,7 +148,7 @@ test.describe('Shareable links', () => {
   test('the name and icon link home', async ({ page }) => {
     await openApp(page, { hash: '#html#coupon-code' });
     await page.click('.brand');
-    await expect.poll(() => page.evaluate(() => window.playlive?.modes.get())).toBe('python');
+    await expect.poll(() => page.evaluate(() => window.livetest?.modes.get())).toBe('python');
     await expect(page.locator('#siteName')).toHaveText('Counter');
     expect(new URL(page.url()).pathname).toBe('/');
     expect(new URL(page.url()).hash).toBe('');
@@ -160,7 +160,7 @@ test.describe('Shareable links', () => {
     const url = new URL(page.url());
     expect(url.pathname).toBe('/');
     expect(url.hash).toBe('#html#newsletter-signup');
-    expect(await page.evaluate(() => window.playlive.share.url('newsletter-signup')))
+    expect(await page.evaluate(() => window.livetest.share.url('newsletter-signup')))
       .toBe(`${url.origin}/#html#newsletter-signup`);
     // The page is still the page: relative paths resolve from the same folder.
     await expect(page.frameLocator('#app').locator('h1')).toBeVisible();
@@ -245,7 +245,7 @@ test.describe('Running', () => {
 
     // The value reaches the exports as the thing typed, not as part of the target.
     const code = await page.evaluate(() => {
-      const { validate, toPlaywright } = window.playlive;
+      const { validate, toPlaywright } = window.livetest;
       return toPlaywright(validate(document.getElementById('spec').value).spec);
     });
     expect(code).toContain(`await page.getByLabel("Your name", { exact: true }).fill("Ana");`);
@@ -451,9 +451,9 @@ test.describe('HTML view', () => {
     await page.fill('#htmlEdit', markup.replace('>Log in</button>', '>Sign in</button>'));
     // Typing alone leaves the page as it was
     await expect(page.frameLocator('#app').locator('#loginBtn')).toHaveText('Log in');
-    expect(await page.evaluate(() => window.playlive.html.edited())).toBe(true);
+    expect(await page.evaluate(() => window.livetest.html.edited())).toBe(true);
     await page.keyboard.press('ControlOrMeta+Enter');
-    await expect.poll(() => page.evaluate(() => window.playlive.html.edited())).toBe(false);
+    await expect.poll(() => page.evaluate(() => window.livetest.html.edited())).toBe(false);
     await expect(page.frameLocator('#app').locator('#loginBtn')).toHaveText('Sign in');
     expect(await page.inputValue('#htmlEdit')).toContain('>Sign in</button>');
 
@@ -500,7 +500,7 @@ test.describe('HTML view', () => {
     // Applying harvests the page again, so the new button is a target like any other.
     const items = await page.evaluate(() => {
       const text = 'test: t\nsteps:\n  - click: { role: button, name: ';
-      return window.playlive.complete.suggest(text, text.length).items.map(i => i.insert);
+      return window.livetest.complete.suggest(text, text.length).items.map(i => i.insert);
     });
     expect(items).toContain('Sparkle');
   });
@@ -514,7 +514,7 @@ test.describe('HTML view', () => {
     await page.fill('#htmlEdit', markup.replace('>Log in</button>', '>Sign in</button>'));
     await page.click('.view-seg [data-view="site"]');
     await expect(page.frameLocator('#app').locator('#loginBtn')).toHaveText('Sign in');
-    expect(await page.evaluate(() => window.playlive.html.edited())).toBe(false);
+    expect(await page.evaluate(() => window.livetest.html.edited())).toBe(false);
   });
 
   test('remembers the view, and going back shows the site again', async ({ page }) => {
@@ -824,7 +824,7 @@ test.describe('Persistence', () => {
       (localStorage.getItem('live-test-runner') || '').includes('test: Kept'));
 
     await page.reload();
-    await page.waitForFunction(() => typeof window.playlive?.selectSite === 'function');
+    await page.waitForFunction(() => typeof window.livetest?.selectSite === 'function');
     await expect(page.locator('#siteName')).toHaveText('Coupon code');
     expect(await page.inputValue('#spec')).toContain('test: Kept');
     await expect(page.locator('.seg [data-vp="tablet"]')).toHaveAttribute('aria-pressed', 'true');

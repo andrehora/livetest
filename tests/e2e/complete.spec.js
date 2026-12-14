@@ -14,7 +14,7 @@ async function ready(page, id){
     const d = f.contentDocument;
     return !!d && !!d.body && d.body.children.length > 0;
   }, id);
-  await page.evaluate(() => window.playlive.catalog.harvest());
+  await page.evaluate(() => window.livetest.catalog.harvest());
 }
 
 test.describe('Every site', () => {
@@ -28,13 +28,13 @@ test.describe('Every site', () => {
         const bad = [];
         for (const action of ['click', 'fill', 'select', 'check', 'uncheck', 'expectVisible', 'expectText']){
           const yaml = `test: t\nsteps:\n  - ${action}: `;
-          const r = window.playlive.complete.suggest(yaml, yaml.length);
+          const r = window.livetest.complete.suggest(yaml, yaml.length);
           for (const it of (r ? r.items : [])){
             const full = yaml + it.insert + '\n';
-            const { error, spec } = window.playlive.validate(full);
+            const { error, spec } = window.livetest.validate(full);
             if (error){ bad.push(`${action} ${it.insert}: ${error}`); continue; }
             const step = spec.tests[0].steps[0];
-            if (step.target && !window.playlive.query(step.target, true).length)
+            if (step.target && !window.livetest.query(step.target, true).length)
               bad.push(`${action} ${it.insert}: not on the page`);
           }
         }

@@ -12,8 +12,8 @@ const ALL = ['unittest', 'pytest', 'jasmine', 'mocha'];
 
 // What one example's tests say in the code mode on screen
 async function measure(page, id){
-  await page.evaluate(id => window.playlive.code.select(id), id);
-  await expect.poll(() => page.evaluate(() => window.playlive.code.state().example)).toBe(id);
+  await page.evaluate(id => window.livetest.code.select(id), id);
+  await expect.poll(() => page.evaluate(() => window.livetest.code.state().example)).toBe(id);
   await codeReady(page, / · /);
   await page.click('.code-seg [data-codetab="results"]');
   await codeRun(page);

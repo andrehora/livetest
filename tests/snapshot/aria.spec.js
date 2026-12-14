@@ -11,7 +11,7 @@ import { openApp, runAll, setMode, setSpeed, setTab } from '../e2e/app.mjs';
 test('the header names the mode, the example and its actions', async ({ page }) => {
   await openApp(page, { site: 'login' });
   await expect(page.getByRole('banner')).toMatchAriaSnapshot(`
-    - link "Playlive"
+    - link "LiveTest"
     - group "What to test":
       - button "Unit"
       - button "E2E" [pressed]
@@ -20,7 +20,7 @@ test('the header names the mode, the example and its actions', async ({ page }) 
     - button "Next example"
     - button "Reset"
     - button "Share"
-    - link "Playlive on GitHub"
+    - link "LiveTest on GitHub"
   `);
 });
 

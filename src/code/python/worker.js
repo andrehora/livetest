@@ -314,7 +314,7 @@ MON = getattr(sys, 'monitoring', None)
 HIT, TAKEN, WATCH = set(), set(), ['']
 BRANCHING = bool(MON) and hasattr(MON.events, 'BRANCH_LEFT') and hasattr(types.CodeType, 'co_branches')
 if MON:
-    MON.use_tool_id(MON.COVERAGE_ID, 'playlive')
+    MON.use_tool_id(MON.COVERAGE_ID, 'livetest')
     def on_line(code, line):
         if code.co_filename == WATCH[0]:
             HIT.add(line)
@@ -670,7 +670,7 @@ def mutants_of(src):
 # Counting the jumps back of the module's loops, to stop a mutant that never ends
 JUMPS, LIMIT, STOPPED = [0], [0], [False]
 if MON:
-    MON.use_tool_id(MON.PROFILER_ID, 'playlive-loops')
+    MON.use_tool_id(MON.PROFILER_ID, 'livetest-loops')
     def on_jump(code, src, dest):
         if code.co_filename != WATCH[0]:
             return MON.DISABLE

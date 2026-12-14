@@ -1,9 +1,9 @@
-// Playlive's Playwright suite: it serves the folder and drives the real app.
+// LiveTest's Playwright suite: it serves the folder and drives the real app.
 // The questions that do not need a browser live in tests/unit/ and run on
 // `node --test` in a couple of seconds — see AGENTS.md on which goes where.
 import { defineConfig, devices } from '@playwright/test';
 
-const PORT = Number(process.env.PLAYLIVE_PORT) || 4173;
+const PORT = Number(process.env.LIVETEST_PORT) || 4173;
 
 export default defineConfig({
   testDir: './tests/e2e',

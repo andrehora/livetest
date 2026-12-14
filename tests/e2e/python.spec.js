@@ -95,7 +95,7 @@ test.describe('Python mode', () => {
     // Only the unit modes have it, and not their Create, which needs an example's names
     await newBtn.click();
     await page.click('.code-seg [data-codetab="create"]');
-    await expect.poll(() => page.evaluate(() => window.playlive.modes.get())).toBe('python-create');
+    await expect.poll(() => page.evaluate(() => window.livetest.modes.get())).toBe('python-create');
     await expect(newBtn).toBeHidden();
     await expect(page.locator('#siteName')).toHaveText('Counter');
     await setMode(page, 'explore');
@@ -811,9 +811,9 @@ test.describe('Python mode', () => {
     const ids = await page.evaluate(() => [...document.querySelectorAll('#tabs .tab')].map(b => b.dataset.site));
     const runBtn = page.locator('.mut-run'), problems = [];
     for (const fw of ['unittest', 'pytest']){
-      await page.evaluate(fw => window.playlive.code.framework(fw), fw);
+      await page.evaluate(fw => window.livetest.code.framework(fw), fw);
       for (const id of await mutatedCodeIds(ids, [fw])){
-        await page.evaluate(id => window.playlive.code.select(id), id);
+        await page.evaluate(id => window.livetest.code.select(id), id);
         await expect(page.locator('#codeFile')).toHaveText(`${id.replace(/-/g, '_')}.py`);
         await runBtn.click();
         await expect(runBtn).toHaveText('Run mutations', { timeout: PYTHON });
@@ -866,7 +866,7 @@ test.describe('Python mode', () => {
     await code.fill((await code.inputValue()).replace('year % 400 == 0', 'year % 400 == 1'));
     expect(await codeRun(page)).toMatch(/^1 of 1 test failed/);
     // The module is the real one again for the next example
-    await page.evaluate(() => window.playlive.code.select('calendar-monthrange'));
+    await page.evaluate(() => window.livetest.code.select('calendar-monthrange'));
     await expect(page.locator('#codeFile')).toHaveText('calendar.py');
     expect(allPassed(await codeRun(page))).toBe(7);
     expect(errors).toEqual([]);
@@ -880,7 +880,7 @@ test.describe('Python mode', () => {
     await ready(page);
     const failures = [];
     for (const { id, label, source } of examples){
-      await page.evaluate(id => window.playlive.code.select(id), id);
+      await page.evaluate(id => window.livetest.code.select(id), id);
       await expect(page.locator('#codeFile')).toHaveText(label);
       // Both file names link to where they come from, in a tab of their own
       await expect(page.locator('#codeFile a')).toHaveAttribute('href', source.code[0]);
@@ -896,14 +896,14 @@ test.describe('Python mode', () => {
   test('an example written for pytest alone opens in pytest, and its tests call a real API', async ({ page }) => {
     test.setTimeout(2 * PYTHON);
     const { errors } = await openApp(page, { mode: 'python' });
-    await page.evaluate(() => window.playlive.code.framework('unittest'));
-    await page.evaluate(() => window.playlive.code.select('todo-api'));
+    await page.evaluate(() => window.livetest.code.framework('unittest'));
+    await page.evaluate(() => window.livetest.code.select('todo-api'));
     await expect(page.locator('#codeTestsFile')).toHaveText('test_todo_api.py');
     await expect(page.locator('.code-fw [data-fw="pytest"]')).toHaveAttribute('aria-pressed', 'true');
     await expect(page.locator('.code-fw [data-fw="unittest"]')).toBeDisabled();
     await ready(page);
     expect(allPassed(await codeRun(page))).toBe(6);
-    await page.evaluate(() => window.playlive.code.select('calculator'));
+    await page.evaluate(() => window.livetest.code.select('calculator'));
     await expect(page.locator('.code-fw [data-fw="unittest"]')).toBeEnabled();
     await expect(page.locator('#codeFile a')).toHaveCount(0);
     expect(errors).toEqual([]);
@@ -917,10 +917,10 @@ test.describe('Python mode', () => {
     expect(ids).toHaveLength(85);
     const failures = [];
     for (const fw of ['unittest', 'pytest']){
-      await page.evaluate(fw => window.playlive.code.framework(fw), fw);
+      await page.evaluate(fw => window.livetest.code.framework(fw), fw);
       for (const id of await steadyCodeIds(ids, [fw])){
-        await page.evaluate(id => window.playlive.code.select(id), id);
-        await expect.poll(() => page.evaluate(() => window.playlive.code.state().example)).toBe(id);
+        await page.evaluate(id => window.livetest.code.select(id), id);
+        await expect.poll(() => page.evaluate(() => window.livetest.code.state().example)).toBe(id);
         await expect(page.locator('#codeFile')).not.toBeEmpty();
         const n = Number((await page.locator('#codeCount').textContent()).split(' ')[0]);
         const said = await codeRun(page);
@@ -977,7 +977,7 @@ class MyTest(unittest.TestCase):
 
     // Explore keeps the example's tests, and Create gives yours back
     await page.click('.code-seg [data-codetab="results"]');
-    expect(await page.evaluate(() => window.playlive.modes.get())).toBe('python');
+    expect(await page.evaluate(() => window.livetest.modes.get())).toBe('python');
     await expect(tests).toHaveValue(/class CalculatorTest/);
     await expect(page.locator('.code-seg [data-codetab="create"]')).toHaveAttribute('aria-pressed', 'false');
     await page.click('.code-seg [data-codetab="create"]');
@@ -992,9 +992,9 @@ class MyTest(unittest.TestCase):
     const ids = await page.evaluate(() => [...document.querySelectorAll('#tabs .tab')].map(b => b.dataset.site));
     const tests = page.locator('#codeTestsEd textarea'), problems = [];
     for (const fw of ['unittest', 'pytest']){
-      await page.evaluate(fw => window.playlive.code.framework(fw), fw);
+      await page.evaluate(fw => window.livetest.code.framework(fw), fw);
       for (const id of await steadyCodeIds(ids, [fw])){
-        await page.evaluate(id => window.playlive.code.select(id), id);
+        await page.evaluate(id => window.livetest.code.select(id), id);
         const file = `test_${id.replace(/-/g, '_')}.py`;
         await expect(page.locator('#codeTestsFile')).toHaveText(file);
         await expect(page.locator('.brief-score')).toHaveText(/ done$/);

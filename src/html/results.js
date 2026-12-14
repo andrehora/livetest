@@ -56,7 +56,7 @@ export function setResultsTab(v){
     .forEach(b => b.setAttribute('aria-pressed', String(b.dataset.resview === resultsTab)));
   // A collapsed panel opens on the tab you asked for
   if (resultsView === 'collapsed') setResultsView(lastOpen); else updateFoldAll();
-  document.dispatchEvent(new CustomEvent('playlive:restab'));
+  document.dispatchEvent(new CustomEvent('livetest:restab'));
 }
 document.querySelectorAll('.res-seg [data-resview]')
   .forEach(b => b.addEventListener('click', () => setResultsTab(b.dataset.resview)));

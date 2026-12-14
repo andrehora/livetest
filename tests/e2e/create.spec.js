@@ -76,8 +76,8 @@ test.describe('Create', () => {
 
     // And a reload comes back to the mode, the draft and the other file.
     await page.reload();
-    await page.waitForFunction(() => typeof window.playlive?.selectSite === 'function');
-    expect(await page.evaluate(() => window.playlive.modes.get())).toBe('create');
+    await page.waitForFunction(() => typeof window.livetest?.selectSite === 'function');
+    expect(await page.evaluate(() => window.livetest.modes.get())).toBe('create');
     await expect(page.locator('#spec')).toHaveValue(draft);
     await setMode(page, 'explore');
     await expect(page.locator('#spec')).toHaveValue(mine);
@@ -100,10 +100,10 @@ test.describe('Create', () => {
     await openApp(page, { site: SITE, mode: 'create' });
     await page.locator('#spec').fill('# mine\n');
     await setTab(page, 'smells');
-    expect(await page.evaluate(() => window.playlive.modes.get())).toBe('explore');
+    expect(await page.evaluate(() => window.livetest.modes.get())).toBe('explore');
     await expect(page.locator('#spec')).toHaveValue(/test: Saves a US address/);
     await setTab(page, 'create');
-    expect(await page.evaluate(() => window.playlive.modes.get())).toBe('create');
+    expect(await page.evaluate(() => window.livetest.modes.get())).toBe('create');
     await expect(page.locator('#spec')).toHaveValue('# mine\n');
   });
 

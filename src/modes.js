@@ -66,7 +66,7 @@ export function setMode(m, { initial = false } = {}){
   // from then on kept.
   if (isCodeMode(next)) enterCodeMode(next); else leaveCodeMode();
   // The list the picker offers is the mode's, so it is told rather than asked.
-  document.dispatchEvent(new CustomEvent('playlive:mode'));
+  document.dispatchEvent(new CustomEvent('livetest:mode'));
   const area = areaOf(next), can = canCreate(area);
   if (can) side = sideOf(next);
   if (area !== 'html' && !isPractice(area)) lastCode = area;

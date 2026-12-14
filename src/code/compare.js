@@ -259,7 +259,7 @@ compareBtn.addEventListener('click', () => setComparing(!comparing()));
 const phone = matchMedia('(max-width:600px)');
 phone.addEventListener('change', () => { if (phone.matches && dlg.open && comparing()) setComparing(false); });
 // An example picked in the head shows on its side, in the language and framework the side had
-document.addEventListener('playlive:code-example', () => { if (dlg.open && !comparing()) show(panes[0], panes[0].shows); });
+document.addEventListener('livetest:code-example', () => { if (dlg.open && !comparing()) show(panes[0], panes[0].shows); });
 dlg.addEventListener('close', () => home.after(picker));
 $id('cmpSwap').addEventListener('click', () => {
   const [a, b] = panes.map(p => p.shows);

@@ -157,7 +157,7 @@ test.describe('JS/TS mode', () => {
     await expect(page.locator('#codeTestsFile')).toHaveText('counter.test.ts');
 
     // Changing language keeps the example, and Code comes back to the one left
-    await page.evaluate(() => window.playlive.code.select('stack'));
+    await page.evaluate(() => window.livetest.code.select('stack'));
     await setMode(page, 'python');
     await expect(page.locator('#codeFile')).toHaveText('stack.py');
     await page.click('.code-lang [data-lang="ts"]');
@@ -172,7 +172,7 @@ test.describe('JS/TS mode', () => {
   test('every run measures which lines and branches of the code ran, in JavaScript and through TypeScript', async ({ page }) => {
     test.setTimeout(3 * LOAD);
     const { errors } = await openApp(page, { mode: 'javascript' });
-    await page.evaluate(() => window.playlive.code.select('bank-account'));
+    await page.evaluate(() => window.livetest.code.select('bank-account'));
     await expect(page.locator('#codeFile')).toHaveText('bank-account.js');
     await ready(page);
     const score = page.locator('#codeCov');
@@ -239,10 +239,10 @@ test.describe('JS/TS mode', () => {
     expect(ids).toHaveLength(73);
     const failures = [];
     for (const fw of ['jasmine', 'mocha']) for (const lang of ['js', 'ts']){
-      await page.evaluate(([fw, lang]) => { window.playlive.code.framework(fw); window.playlive.code.lang(lang); }, [fw, lang]);
+      await page.evaluate(([fw, lang]) => { window.livetest.code.framework(fw); window.livetest.code.lang(lang); }, [fw, lang]);
       await ready(page, lang === 'ts' ? /^TypeScript \d/ : /^JavaScript /);
       for (const id of await steadyCodeIds(ids)){
-        await page.evaluate(id => window.playlive.code.select(id), id);
+        await page.evaluate(id => window.livetest.code.select(id), id);
         await expect(page.locator('#codeFile')).toHaveText(`${id}.${lang}`);
         const said = await run(page);
         // Palindrome writes one test that runs once per case, so a run may count more
@@ -308,9 +308,9 @@ test.describe('JS/TS mode', () => {
     const ids = await page.evaluate(() => [...document.querySelectorAll('#tabs .tab')].map(b => b.dataset.site));
     const runBtn = page.locator('.mut-run'), problems = [];
     for (const lang of ['js', 'ts']) for (const fw of ['jasmine', 'mocha']){
-      await page.evaluate(([fw, lang]) => { window.playlive.code.framework(fw); window.playlive.code.lang(lang); }, [fw, lang]);
+      await page.evaluate(([fw, lang]) => { window.livetest.code.framework(fw); window.livetest.code.lang(lang); }, [fw, lang]);
       for (const id of await steadyCodeIds(ids)){
-        await page.evaluate(id => window.playlive.code.select(id), id);
+        await page.evaluate(id => window.livetest.code.select(id), id);
         await expect(page.locator('#codeFile')).toHaveText(`${id}.${lang}`);
         await expect(page.locator('.mut-score')).toHaveText(/ mutations$/, { timeout: LOAD });
         await runBtn.click();
@@ -374,7 +374,7 @@ test.describe('JS/TS mode', () => {
 
     // All examples: Bank account and Cart repeat their setup, and Calculator's very bad test
     // checks everything, on purpose, in Mocha and TypeScript too
-    await page.evaluate(() => { window.playlive.code.framework('mocha'); window.playlive.code.lang('ts'); });
+    await page.evaluate(() => { window.livetest.code.framework('mocha'); window.livetest.code.lang('ts'); });
     await expect(page.locator('#codeTestsFile')).toHaveText('bank-account.test.ts');
     await panel.locator('[data-codesmells="all"]').click();
     await expect(score).toHaveText('3 of 73 examples have one');
@@ -422,9 +422,9 @@ describe("Mine", () => {
     const ids = await page.evaluate(() => [...document.querySelectorAll('#tabs .tab')].map(b => b.dataset.site));
     const tests = page.locator('#codeTestsEd textarea'), problems = [];
     for (const lang of ['js', 'ts']) for (const fw of ['jasmine', 'mocha']){
-      await page.evaluate(([fw, lang]) => { window.playlive.code.framework(fw); window.playlive.code.lang(lang); }, [fw, lang]);
+      await page.evaluate(([fw, lang]) => { window.livetest.code.framework(fw); window.livetest.code.lang(lang); }, [fw, lang]);
       for (const id of await steadyCodeIds(ids)){
-        await page.evaluate(id => window.playlive.code.select(id), id);
+        await page.evaluate(id => window.livetest.code.select(id), id);
         const file = `${id}.${fw === 'mocha' ? 'test' : 'spec'}.${lang}`;
         await expect(page.locator('#codeTestsFile')).toHaveText(file);
         await expect(page.locator('.brief-score')).toHaveText(/ done$/);
@@ -479,7 +479,7 @@ describe("Mine", () => {
   test('a failure says why and where, in each runner\'s words, and Stop ends a test that never does', async ({ page }) => {
     test.setTimeout(4 * LOAD);
     const { errors } = await openApp(page, { mode: 'javascript' });
-    await page.evaluate(() => window.playlive.code.select('cart'));
+    await page.evaluate(() => window.livetest.code.select('cart'));
     await expect(page.locator('#codeFile')).toHaveText('cart.js');
     const code = page.locator('#codeEd textarea'), tests = page.locator('#codeTestsEd textarea');
     const failed = page.locator('#codeResults .test[data-state="failed"]');

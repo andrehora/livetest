@@ -1,5 +1,5 @@
 // Loaded first by every example page. It gives the site scripts the $ helper,
-// tells Playlive which site this is, and lets Playlive see what the page does:
+// tells LiveTest which site this is, and lets LiveTest see what the page does:
 // uncaught errors and console.error calls become warnings in Results, and every
 // storage key the site writes is recorded so Reset can clear it.
 // Each site lives in examples/html/<id>/, so the folder name is the site id.

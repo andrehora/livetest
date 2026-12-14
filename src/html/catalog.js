@@ -92,7 +92,7 @@ export function harvest(site = currentSite){
   }
   return snapshot(site);
 }
-// A plain object, so Playlive's own tests can read a catalog across the page boundary
+// A plain object, so LiveTest's own tests can read a catalog across the page boundary
 export function snapshot(site = currentSite){
   const list = [...catOf(site).values()];
   const of = kind => list.filter(e => e.kind === kind);

@@ -60,4 +60,4 @@ ta.addEventListener('keydown', e => {
   } else if (e.key === 'Escape' || e.key === 'Enter') next = null;
 }, true);
 // A different language or framework offers different snippets
-document.addEventListener('playlive:mode', () => list.close());
+document.addEventListener('livetest:mode', () => list.close());

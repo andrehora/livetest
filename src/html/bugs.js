@@ -258,9 +258,9 @@ function row(b){
 // listens for the example changing the same way: the bugs on screen are that
 // example's.
 document.querySelectorAll('.view-seg [data-view]').forEach(b => b.addEventListener('click', () => renderBugs()));
-document.addEventListener('playlive:site', () => renderBugs());
+document.addEventListener('livetest:site', () => renderBugs());
 // And for the runner going busy, so Run mutations greys out with every other
 // control rather than being the one thing a run leaves clickable.
-document.addEventListener('playlive:busy', () => renderBugs());
+document.addEventListener('livetest:busy', () => renderBugs());
 huntBtn.addEventListener('click', () => hunt());
 [$id('bugbarRepair'), $id('htmlBugRepair')].forEach(b => b.addEventListener('click', () => repair()));

@@ -104,12 +104,12 @@ const leaveCreate = () => {
   document.querySelector(m === 'create' ? '[data-resview="results"]' : '[data-codetab="results"]').click();
 };
 phone.addEventListener('change', leaveCreate);
-document.addEventListener('playlive:mode', () => setTimeout(leaveCreate));
+document.addEventListener('livetest:mode', () => setTimeout(leaveCreate));
 // A phone shows the site below the tests and Results: a run brings it into
 // view, to watch the tests use it, and its end goes back to Results. A bug
 // hunt's many runs leave the page where it is.
 let wasRunning = false;
-document.addEventListener('playlive:busy', () => {
+document.addEventListener('livetest:busy', () => {
   if (running === wasRunning) return;
   wasRunning = running;
   if (!phone.matches || hunting) return;

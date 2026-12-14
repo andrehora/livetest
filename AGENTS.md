@@ -1,6 +1,6 @@
 # AGENTS.md
 
-**Playlive** teaches testing in the browser.
+**LiveTest** teaches testing in the browser.
 - **E2E:** YAML tests run live against example sites; export to Playwright and Cypress.
 - **Unit:** Python (pytest/unittest) or JS/TS (Jasmine/Mocha) against a small module.
 - **Graders:** Mutation, Smells, Create.
@@ -44,8 +44,8 @@ A module lives in its mode's folder; shared ones in `src/`. Drop the folder pref
 - Only `main.js` boots. Others never call across modules at load time.
 - Shared state in `state.js` (`code/core.js` for unit modes), changed via setters.
 - Unimported modules never run.
-- Modules talk via `playlive:*` events.
-- Tests use `window.playlive`, not module internals.
+- Modules talk via `livetest:*` events.
+- Tests use `window.livetest`, not module internals.
 - No new CDNs, frameworks or build step unless asked.
 - Relative paths only (GitHub Pages subfolder). Inline images only (CSP).
 

@@ -1,8 +1,8 @@
-# Playlive
+# LiveTest
 
 https://andrehora.github.io/playlive/
 
-Playlive runs live tests in the browser.
+LiveTest runs live tests in the browser.
 Write tests in a small YAML format.
 
 ## Running it

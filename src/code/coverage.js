@@ -83,7 +83,7 @@ export function renderCoverage(){
   covNote.textContent = why;
   covNote.hidden = !(shown && !live && why);
   codeEd.paint(on ? new Map(coverage.lines.map(l => [l, lineClass(l, tab ? covBy : 'lines')])) : null);
-  document.dispatchEvent(new CustomEvent('playlive:code-coverage'));
+  document.dispatchEvent(new CustomEvent('livetest:code-coverage'));
   // The flow is there while coverage is shown, for the methods with a branch
   viewSeg.hidden = !(on && tab && !linesOnly && coverage.flows?.length);
   if (viewSeg.hidden) codeView = 'code';
