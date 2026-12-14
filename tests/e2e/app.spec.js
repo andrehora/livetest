@@ -862,7 +862,7 @@ test.describe('Layout and theming', () => {
   test('the app bar links to the repository', async ({ page }) => {
     await openApp(page);
     const link = page.locator('.repo-link');
-    await expect(link).toHaveAttribute('href', 'https://github.com/andrehora/playlive');
+    await expect(link).toHaveAttribute('href', 'https://github.com/andrehora/livetest');
     await expect(link).toHaveAttribute('rel', /noopener/);
     // The published page allows no remote images, so the mark has to be inline.
     await expect(link.locator('svg')).toHaveCount(1);

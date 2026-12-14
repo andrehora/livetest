@@ -8,7 +8,7 @@ import { editorSite, mode, recording, running } from './state.js';
 import { toast } from './ui.js';
 
 /* ---------- Shareable links: the mode and the example are the URL's hash ----
-   ".../playlive/#html-create#coupon-code" opens that example in that mode, so a link
+   ".../livetest/#html-create#coupon-code" opens that example in that mode, so a link
    points at what you were doing as well as what you were looking at — which is
    what makes an exercise something you can hand to somebody. The hash is used
    rather than a query so the link still works from a subfolder on GitHub Pages,

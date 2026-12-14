@@ -1,6 +1,6 @@
 # LiveTest
 
-https://andrehora.github.io/playlive/
+https://andrehora.github.io/livetest/
 
 LiveTest runs live tests in the browser.
 Write tests in a small YAML format.
