@@ -1270,9 +1270,17 @@ test('the setup chip names the language and framework, and its pop-up closes bac
   await expect(btn).toBeFocused();
   await expect(btn).toHaveAccessibleName('TypeScript · Mocha');
   expect(new URL(page.url()).hash).toBe('#typescript#mocha#counter');
+  // Safari (and so every iPhone browser) focuses no tapped button: the row in
+  // force only blurs, and the list must stay for the tap's click
   await btn.click();
+  await page.evaluate(() => document.activeElement.blur());
   await row('python', 'unittest').click();
   await expect(btn).toHaveAccessibleName('Python · unittest');
+  // Tab out of it, past its last row, closes it
+  await btn.click();
+  await page.keyboard.press('End');
+  await page.keyboard.press('Tab');
+  await expect(pop).toBeHidden();
   // and so does a click elsewhere
   await btn.click();
   await page.locator('main').click({ position: { x: 5, y: 5 } });

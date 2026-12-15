@@ -46,7 +46,14 @@ pop.addEventListener('keydown', e => {
   e.preventDefault(); e.stopPropagation();
   closeSetup(true);
 });
-pop.addEventListener('focusout', e => { if (!e.relatedTarget?.closest?.('.code-switches')) closeSetup(false); });
+// Tab out of it closes it. Safari gives a tapped or clicked button no focus,
+// so a tap on a row only blurs the one focused: focus going nowhere (the
+// body) is no reason to close, or the row's click would find it gone. A tap
+// or click outside closes it below.
+pop.addEventListener('focusout', () => setTimeout(() => {
+  const to = document.activeElement;
+  if (to && to !== document.body && !to.closest('.code-switches')) closeSetup(false);
+}));
 document.addEventListener('pointerdown', e => { if (!e.target.closest('.code-switches')) closeSetup(false); });
 // The chip leaves with the unit modes, and a lesson locks it
 document.addEventListener('livetest:mode', () => closeSetup(false));
