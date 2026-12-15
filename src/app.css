@@ -51,8 +51,10 @@ svg.i{width:16px;height:16px;flex:none;stroke:currentColor;fill:none;stroke-widt
    and in bold. It changes every panel below, so it reads before the rest. */
 .area-seg{display:flex;align-self:stretch;margin-block:-10px}
 .area-seg button{border:0;border-block:2px solid transparent;border-radius:0;background:transparent;min-height:0;padding:0 12px;gap:8px;color:var(--muted);font-weight:500}
-.area-seg button:hover:not(:disabled){color:var(--ink)}
-.area-seg button[aria-pressed="true"]{color:var(--ink);font-weight:600;border-bottom-color:var(--run)}
+/* Hovered, and on a phone tapped, a tab darkens its words; its edges stay
+   clear, as the buttons' hover rule would draw them grey */
+.area-seg button:hover:not(:disabled){color:var(--ink);border-color:transparent}
+.area-seg button[aria-pressed="true"],.area-seg button[aria-pressed="true"]:hover:not(:disabled){color:var(--ink);font-weight:600;border-bottom-color:var(--run)}
 .area-seg button:focus-visible{outline-offset:-4px}
 /* After it, everything about the example on screen */
 .bar-sep{width:1px;height:24px;flex:none;background:var(--line)}

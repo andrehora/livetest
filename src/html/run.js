@@ -102,6 +102,21 @@ async function runTest(t, sec, opts){
   return rec;
 }
 
+// One column (a phone, a narrow tablet): the site comes after the tests and
+// Results, out of sight, so a run scrolls the page down to it to be watched:
+// its top, or as far as the page goes, the site last on it. The page, not
+// the frame: nothing inside the site is scrolled.
+const oneColumn = matchMedia('(max-width:900px)');
+const calm = matchMedia('(prefers-reduced-motion: reduce)');
+function showSite(){
+  if (!oneColumn.matches) return;
+  // Next frame: the run's first line of progress, above the site, is drawn by then
+  requestAnimationFrame(() => {
+    const top = document.querySelector('.browser').getBoundingClientRect().top + scrollY - 8;
+    scrollTo({ top, behavior: calm.matches ? 'auto' : 'smooth' });
+  });
+}
+
 // run() runs every test; run(i) runs only test i
 export async function run(only){
   if (running || recording) return;
@@ -122,6 +137,7 @@ export async function run(only){
     renderResults(spec.tests);
     resultsEl.scrollTop = 0;
     syncUI();
+    if (rep === 1) showSite();        // once Results has its rows, so the site stays where it lands
     const sections = [...resultsEl.children];
     records = [];
     for (let i = 0; i < spec.tests.length; i++){

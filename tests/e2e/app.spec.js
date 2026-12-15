@@ -929,16 +929,35 @@ test.describe('Layout and theming', () => {
     await expect(page.locator('#codeRun')).toBeVisible();
   });
 
-  // A run leaves the page where it is: the tests stay under your thumb
-  for (const [mode, open, run, stop] of [['html', { site: 'contact-form' }, '#run', '#run .lbl'], ['python', { hash: '#python#pytest#counter' }, '#codeRun', '#codeRun .lbl']]){
-    test(`a phone does not scroll when the ${mode} tests run`, async ({ page }) => {
-      await page.setViewportSize({ width: 390, height: 844 });
-      await openApp(page, open);
-      await page.click(run);
-      await expect(page.locator(stop)).toHaveText('Stop');
-      await expect(page.locator(stop)).toHaveText('Run tests', { timeout: 60_000 });
-      await page.waitForTimeout(300);
+  // A unit run leaves the page where it is: the tests stay under your thumb
+  test('a phone does not scroll when the python tests run', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await openApp(page, { hash: '#python#pytest#counter' });
+    await page.click('#codeRun');
+    await expect(page.locator('#codeRun .lbl')).toHaveText('Stop');
+    await expect(page.locator('#codeRun .lbl')).toHaveText('Run tests', { timeout: 60_000 });
+    await page.waitForTimeout(300);
+    expect(await page.evaluate(() => scrollY)).toBe(0);
+  });
+
+  // An E2E run, in one column, scrolls down to the site, so the run is seen;
+  // two columns already show it, and do not scroll
+  for (const [width, scrolls] of [[390, true], [768, true], [1440, false]]){
+    test(`at ${width}px an E2E run ${scrolls ? 'scrolls to' : 'leaves'} the site`, async ({ page }) => {
+      await page.setViewportSize({ width, height: 844 });
+      const { errors } = await openApp(page, { site: 'contact-form' });
       expect(await page.evaluate(() => scrollY)).toBe(0);
+      await page.click('#run');
+      await expect(page.locator('#run .lbl')).toHaveText('Stop');
+      // The whole site on screen: the page ends with it, so it may sit lower than the top
+      const site = () => page.locator('.browser').evaluate(el => { const r = el.getBoundingClientRect(); return r.top >= 0 && r.bottom <= innerHeight + 1; });
+      if (scrolls){
+        await expect.poll(site).toBe(true);
+        expect(await page.evaluate(() => scrollY)).toBeGreaterThan(0);
+      }
+      await expect(page.locator('#run .lbl')).toHaveText('Run tests', { timeout: 60_000 });
+      if (!scrolls) expect(await page.evaluate(() => scrollY)).toBe(0);
+      expect(errors).toEqual([]);
     });
   }
 
