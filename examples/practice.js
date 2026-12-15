@@ -29,7 +29,8 @@
 // where the lesson is about it:
 //   "repeat"     Run tests' Repeat, for a lesson about flaky tests
 //   "branches"   branch coverage beside line coverage, and the code's flow
-// The picker shows a lesson under its example's group, with what that example teaches.
+// A lesson opens from its example, with the Practice button beside the picker, which
+// keeps showing the example while you practise.
 import { CODE_EXAMPLES } from "./code.js";
 
 export const GOALS = ["pass", "lines", "branches", "parametrized", "steady", "truefalse", "raises", "setup"];
@@ -58,3 +59,6 @@ export const PRACTICE = Object.fromEntries(LESSONS.map(([id, from, { goals = [],
 }]));
 
 export const PRACTICE_IDS = Object.keys(PRACTICE);
+
+// Each example's lesson, by the example's id: the Practice button beside the picker opens it
+export const LESSON_OF = Object.fromEntries(LESSONS.map(([id, from]) => [from, id]));

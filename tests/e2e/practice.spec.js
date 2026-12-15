@@ -7,18 +7,22 @@ import { CODE_LOAD, allPassed, codeReady, codeRun, openApp } from './app.mjs';
 test.describe('Practice', () => {
   test('opens the answer once every test passes and covers every line', async ({ page }) => {
     test.setTimeout(2 * CODE_LOAD);
-    const { errors } = await openApp(page);
-    await page.click('.area-seg [data-area="practice"]');
-    await expect(page.locator('.area-seg [data-area="practice"]')).toHaveAttribute('aria-pressed', 'true');
+    const { errors } = await openApp(page, { hash: '#python#calculator' });
+    // Calculator's lesson, from the Practice button beside the picker
+    const practice = page.locator('#practiceBtn');
+    await practice.click();
+    await expect(practice).toHaveAttribute('aria-pressed', 'true');
+    await expect(page.locator('.area-seg [data-area="code"]')).toHaveAttribute('aria-pressed', 'true');
     expect(await page.evaluate(() => window.livetest.modes.get())).toBe('python-practice');
     expect(new URL(page.url()).hash).toBe('#python-practice');
 
-    // The lesson, under what its example teaches, with pytest alone and no other grader
-    await expect(page.locator('#siteName')).toHaveText('Username');
+    // The picker stays on the example; the panels hold the lesson, with pytest
+    // alone and no other grader
+    await expect(page.locator('#siteName')).toHaveText('Calculator');
     await expect(page.locator('#siteGoal')).toHaveText('Naming tests');
     await expect(page.locator('#codeFile')).toHaveText('username.py');
     await expect(page.locator('#codeTestsFile')).toHaveText('test_username.py');
-    await expect(page.locator('#newCode')).toBeHidden();
+    await expect(page.locator('#newCode')).toBeVisible();
     await expect(page.locator('.code-lang')).toBeHidden();
     await expect(page.locator('.code-fw button')).toHaveCount(1);
     for (const tab of ['coverage', 'mutation', 'smells', 'create'])
@@ -28,7 +32,7 @@ test.describe('Practice', () => {
     await expect(page.locator('#codeTestsOpen')).toBeHidden();
     await expect(page.locator('.code-seg [data-codetab="lesson"]')).toHaveAttribute('aria-pressed', 'true');
     const lesson = page.locator('#codeLesson'), answerBtn = lesson.locator('.lesson-answer');
-    await expect(lesson.locator('.lesson-from a')).toHaveText('Naming tests: Calculator');
+    await expect(lesson.locator('.lesson-from')).toHaveText('Practice: Naming tests | Username');
     await expect(answerBtn).toBeDisabled();
 
     // The tests it starts with pass, but leave lines unrun: still locked
@@ -85,10 +89,11 @@ def test_suggests_the_next_free_username():
     await page.keyboard.press('Escape');
     await expect(dlg).toBeHidden();
 
-    // The example it practises is a link away
-    await lesson.locator('.lesson-from a').click();
+    // Practice again goes back to the example
+    await practice.click();
     await expect.poll(() => page.evaluate(() => window.livetest.modes.get())).toBe('python');
     await expect(page.locator('#siteName')).toHaveText('Calculator');
+    await expect(practice).toHaveAttribute('aria-pressed', 'false');
     // and Unit has every tool back
     await expect(page.locator('.code-tests-panel .repeat-field')).toBeVisible();
     for (const tab of ['coverage', 'mutation', 'smells', 'create'])
@@ -97,11 +102,64 @@ def test_suggests_the_next_free_username():
     expect(errors).toEqual([]);
   });
 
+  test('the Practice button shows on an example with a lesson, and the picker leaves it', async ({ page }) => {
+    const { errors } = await openApp(page, { hash: '#python#palindrome' });
+    const practice = page.locator('#practiceBtn'), now = () => page.evaluate(() => window.livetest.modes.get());
+    await expect(practice).toBeVisible();
+    await expect(practice).toHaveAttribute('aria-pressed', 'false');
+    // Counter has no lesson, and JS/TS and E2E have none at all
+    await page.evaluate(() => window.livetest.code.select('counter'));
+    await expect(page.locator('#siteName')).toHaveText('Counter');
+    await expect(practice).toBeHidden();
+    await page.evaluate(() => window.livetest.code.select('palindrome'));
+    await expect(practice).toBeVisible();
+    await page.click('.code-lang [data-lang="js"]');
+    await expect(practice).toBeHidden();
+    await page.click('.area-seg [data-area="html"]');
+    await expect(practice).toBeHidden();
+    await page.click('.area-seg [data-area="code"]');
+    await page.click('.code-lang [data-lang="python"]');
+
+    // Palindrome's lesson is Anagram, under Palindrome in the picker
+    await expect(practice).toBeVisible();
+    await practice.click();
+    expect(await now()).toBe('python-practice');
+    expect(new URL(page.url()).hash).toBe('#python-practice#anagram');
+    await expect(page.locator('#siteName')).toHaveText('Palindrome');
+    await expect(page.locator('#codeLesson .lesson-from')).toHaveText('Practice: Parametrized tests | Anagram');
+    await expect(page.locator('#codeFile')).toHaveText('anagram.py');
+
+    // Another example from the picker leaves the lesson for it
+    await page.click('#siteBtn');
+    await page.click('#tabs .tab[data-site="calculator"]');
+    await expect.poll(now).toBe('python');
+    await expect(page.locator('#siteName')).toHaveText('Calculator');
+    await expect(page.locator('#codeFile')).toHaveText('calculator.py');
+    await expect(practice).toHaveAttribute('aria-pressed', 'false');
+
+    // and so does New, for a blank file of your own
+    await practice.click();
+    await expect.poll(now).toBe('python-practice');
+    await page.click('#newCode');
+    await expect.poll(now).toBe('python');
+    await expect(page.locator('#siteName')).toHaveText('New');
+    await expect(practice).toBeHidden();
+
+    // and so do the arrows, from a lesson opened by its link
+    await page.evaluate(() => { location.hash = '#python-practice#anagram'; });
+    await expect.poll(now).toBe('python-practice');
+    await page.click('#nextSite');
+    await expect.poll(now).toBe('python');
+    await expect(page.locator('#siteName')).not.toHaveText('Palindrome');
+    expect(errors).toEqual([]);
+  });
+
   // What every lesson shows, and a lesson naming no tools shows nothing beyond
   async function expectPracticeDefault(page){
     for (const tab of ['lesson', 'results', 'console']) await expect(page.locator(`.code-seg [data-codetab="${tab}"]`)).toBeVisible();
     for (const tab of ['coverage', 'mutation', 'smells', 'create']) await expect(page.locator(`.code-seg [data-codetab="${tab}"]`)).toBeHidden();
-    for (const el of ['.code-tests-panel .repeat-field', '#codeTestsOpen', '.code-lang', '#newCode']) await expect(page.locator(el)).toBeHidden();
+    for (const el of ['.code-tests-panel .repeat-field', '#codeTestsOpen', '.code-lang']) await expect(page.locator(el)).toBeHidden();
+    await expect(page.locator('#newCode')).toBeVisible();
     await expect(page.locator('.code-fw button')).toHaveCount(1);
   }
   // A lesson's goals, by whether each is met: [text, done]
@@ -117,8 +175,8 @@ def test_suggests_the_next_free_username():
   test('a lesson about parameterized tests waits for one, in words for any framework', async ({ page }) => {
     test.setTimeout(2 * CODE_LOAD);
     const { errors } = await openApp(page, { hash: '#python-practice#anagram' });
-    await expect(page.locator('#siteName')).toHaveText('Anagram');
-    await expect(page.locator('#codeLesson .lesson-from a')).toHaveText('Parametrized tests: Palindrome');
+    await expect(page.locator('#siteName')).toHaveText('Palindrome');
+    await expect(page.locator('#codeLesson .lesson-from')).toHaveText('Practice: Parametrized tests | Anagram');
     // A lesson that names no tools looks as Username does: Practice's own panels and nothing more
     await expectPracticeDefault(page);
     await codeReady(page, /^Python 3\.\d+\.\d+ · pytest/);
@@ -136,7 +194,7 @@ def test_suggests_the_next_free_username():
   test('a lesson about true and false waits for a check of each', async ({ page }) => {
     test.setTimeout(2 * CODE_LOAD);
     const { errors } = await openApp(page, { hash: '#python-practice#pin-code' });
-    await expect(page.locator('#codeLesson .lesson-from a')).toHaveText('Checking true or false: Password check');
+    await expect(page.locator('#siteName')).toHaveText('Password check');
     await expectPracticeDefault(page);
     await codeReady(page, /^Python 3\.\d+\.\d+ · pytest/);
     // It starts with the import alone: no test, so no goal is met
@@ -153,8 +211,8 @@ def test_suggests_the_next_free_username():
   test('a lesson about exceptions waits for a test that expects one', async ({ page }) => {
     test.setTimeout(2 * CODE_LOAD);
     const { errors } = await openApp(page, { hash: '#python-practice#elevator' });
-    await expect(page.locator('#siteName')).toHaveText('Elevator');
-    await expect(page.locator('#codeLesson .lesson-from a')).toHaveText('Testing exceptions: Bank account');
+    await expect(page.locator('#siteName')).toHaveText('Bank account');
+    await expect(page.locator('#codeLesson .lesson-from')).toHaveText('Practice: Testing exceptions | Elevator');
     await expectPracticeDefault(page);
     await codeReady(page, /^Python 3\.\d+\.\d+ · pytest/);
     expect(allPassed(await codeRun(page))).toBe(1);
@@ -170,7 +228,7 @@ def test_suggests_the_next_free_username():
   test('a lesson about setup waits for tests that share it', async ({ page }) => {
     test.setTimeout(2 * CODE_LOAD);
     const { errors } = await openApp(page, { hash: '#python-practice#jukebox' });
-    await expect(page.locator('#codeLesson .lesson-from a')).toHaveText('Setup 1: Stack');
+    await expect(page.locator('#siteName')).toHaveText('Stack');
     await expectPracticeDefault(page);
     await codeReady(page, /^Python 3\.\d+\.\d+ · pytest/);
     // Each test builds its own jukebox: they pass and run every line, but share nothing
@@ -186,7 +244,7 @@ def test_suggests_the_next_free_username():
   test('a lesson about flaky tests shows Repeat, and waits for 10 runs in a row', async ({ page }) => {
     test.setTimeout(2 * CODE_LOAD);
     const { errors } = await openApp(page, { hash: '#python-practice#password' });
-    await expect(page.locator('#codeLesson .lesson-from a')).toHaveText('Bug in test: Dice');
+    await expect(page.locator('#siteName')).toHaveText('Dice');
     // The one tool it names: Repeat
     await expect(page.locator('.code-tests-panel .repeat-field')).toBeVisible();
     await codeReady(page, /^Python 3\.\d+\.\d+ · pytest/);
@@ -206,7 +264,7 @@ def test_suggests_the_next_free_username():
   test('a lesson about a bug in the code opens the code, fixed, as its answer', async ({ page }) => {
     test.setTimeout(2 * CODE_LOAD);
     const { errors } = await openApp(page, { hash: '#python-practice#coupon' });
-    await expect(page.locator('#codeLesson .lesson-from a')).toHaveText('Bug in code: Password generator');
+    await expect(page.locator('#siteName')).toHaveText('Password generator');
     await codeReady(page, /^Python 3\.\d+\.\d+ · pytest/);
     await page.locator('#codeRepeat').selectOption('10');
     // The tests are right from the start: the code is what gets fixed
@@ -227,7 +285,7 @@ def test_suggests_the_next_free_username():
   test('a lesson about too restrictive a check passes 10 runs in a row once it is loosened', async ({ page }) => {
     test.setTimeout(2 * CODE_LOAD);
     const { errors } = await openApp(page, { hash: '#python-practice#taxi' });
-    await expect(page.locator('#codeLesson .lesson-from a')).toHaveText('Too restrictive range: Bonus points');
+    await expect(page.locator('#siteName')).toHaveText('Bonus points');
     await expect(page.locator('.code-tests-panel .repeat-field')).toBeVisible();
     await codeReady(page, /^Python 3\.\d+\.\d+ · pytest/);
     await page.locator('#codeRepeat').selectOption('10');
@@ -240,7 +298,7 @@ def test_suggests_the_next_free_username():
   test('a lesson about a real service asks for no line coverage, since its answer never calls it', async ({ page }) => {
     test.setTimeout(2 * CODE_LOAD);
     const { errors } = await openApp(page, { hash: '#python-practice#stock' });
-    await expect(page.locator('#codeLesson .lesson-from a')).toHaveText('External call: Forecast');
+    await expect(page.locator('#siteName')).toHaveText('Forecast');
     await codeReady(page, /^Python 3\.\d+\.\d+ · pytest/);
     await page.locator('#codeRepeat').selectOption('10');
     await writeAnswer(page, 'stock');
@@ -252,7 +310,8 @@ def test_suggests_the_next_free_username():
   test('a lesson about branches shows them, and waits for every one', async ({ page }) => {
     test.setTimeout(2 * CODE_LOAD);
     const { errors } = await openApp(page, { hash: '#python-practice#museum' });
-    await expect(page.locator('#siteName')).toHaveText('Museum');
+    await expect(page.locator('#siteName')).toHaveText('Water');
+    await expect(page.locator('#codeLesson .lesson-from')).toHaveText('Practice: Code coverage | Museum');
     await codeReady(page, /^Python 3\.\d+\.\d+ · pytest/);
     // Every line runs, but each "if" has a way no test takes
     expect(allPassed(await codeRun(page))).toBe(1);

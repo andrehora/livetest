@@ -28,8 +28,6 @@
         title="Unit tests in Python, JavaScript or TypeScript">Unit</button>
       <button type="button" data-area="html" aria-pressed="false"
         title="End-to-end tests on example sites">E2E</button>
-      <button type="button" data-area="practice" aria-pressed="false"
-        title="Lessons to finish in Python">Practice</button>
     </div>
     <div class="picker">
       <!-- The arrows step through the list without opening it, inside its box -->
@@ -53,6 +51,10 @@
         title="Blank code and tests"><svg class="i" viewBox="0 0 24 24" aria-hidden="true">
           <path d="M12 5v14M5 12h14" />
         </svg>New</button>
+      <button id="practiceBtn" type="button" class="new-btn practice-btn" aria-pressed="false" hidden
+        title="Practise this idea on new code"><svg class="i" viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2V16h5v-.1c0-.8.4-1.5 1-2A6 6 0 0 0 12 3z" />
+        </svg>Practice</button>
       <div class="pop" id="sitePop" hidden>
         <div class="pop-head">
           <input id="siteSearch" type="search" aria-label="Search examples" autocomplete="off" spellcheck="false">

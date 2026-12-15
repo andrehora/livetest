@@ -7,7 +7,7 @@ import { access, readFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
 import { ROOT, load } from './env.mjs';
 
-const { PRACTICE, PRACTICE_IDS } = await load('examples/practice.js');
+const { PRACTICE, PRACTICE_IDS, LESSON_OF } = await load('examples/practice.js');
 const { CODE_EXAMPLES } = await load('examples/code.js');
 const { SITES } = await load('examples/html/examples.js');
 const { moduleOf, testsInFile } = await load('src/code/python/python.js');
@@ -30,6 +30,15 @@ test('every lesson practises an example, and is named apart from every example a
     assert.equal(l.teaches, CODE_EXAMPLES[l.from].teaches);
     assert.ok(!CODE_EXAMPLES[id] && !SITES[id], `${id}: a link could not tell which was meant`);
   }
+});
+
+// The Practice button beside the picker opens an example's lesson, so an
+// example has one lesson at most, and every lesson is some example's
+test('each example has at most one lesson, and the Practice button reaches every lesson', () => {
+  const froms = PRACTICE_IDS.map(id => PRACTICE[id].from);
+  assert.equal(new Set(froms).size, froms.length, 'an example has two lessons');
+  assert.deepEqual(Object.values(LESSON_OF).sort(), [...PRACTICE_IDS].sort());
+  for (const [from, id] of Object.entries(LESSON_OF)) assert.equal(PRACTICE[id].from, from);
 });
 
 // A lesson about parameterized tests starts with the cases as tests of their

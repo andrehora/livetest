@@ -81,7 +81,8 @@ export const rt = (m = active) => { const r = CODE_MODES[m].runtime; return type
 // New: a blank code file and tests of your own, beside the examples but not one
 // of them, in whichever language the Tests panel picks
 export const NEW = 'new';
-export const isExample = (m, id) => !!CODE_MODES[m].examples[id] || id === NEW;
+// Practice has no New: its lessons are the point, and New leaves a lesson for Python
+export const isExample = (m, id) => !!CODE_MODES[m].examples[id] || (id === NEW && !CODE_MODES[m].practice);
 export const exampleOf = (m = mode) => codeExample[codeModeOf(m)] ?? CODE_MODES[codeModeOf(m)].ids[0];
 export const files = () => P().files(exampleOf(active), S().framework, S().lang);
 /* ---------- Tools: the optional parts of the panels ----------

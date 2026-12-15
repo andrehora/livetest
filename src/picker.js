@@ -1,4 +1,5 @@
 import { SITES, SITE_IDS } from '../examples/html/examples.js';
+import { PRACTICE } from '../examples/practice.js';
 import { $id, errorEl, resultsEl, specEl, tabsEl } from './dom.js';
 import { createSkeleton } from './html/create.js';
 import { catIconSvg } from './html/icons.js';
@@ -14,16 +15,23 @@ import { paintTabs } from './ui.js';
 export const CATEGORIES = [...new Set(SITE_IDS.map(id => SITES[id].category))];
 export const siteBtn = $id('siteBtn'), sitePop = $id('sitePop'), siteSearch = $id('siteSearch');
 siteSearch.placeholder = 'Search examples';
-// A code mode lists its own examples, in the order they are written to be met
-const profile = () => CODE_MODES[codeModeOf(mode)];
+// A code mode lists its own examples, in the order they are written to be met.
+// A lesson is its example's (modes.js's Practice button), so while one is open
+// the list is Python's, on the example the lesson belongs to.
+const listMode = () => (isPractice(mode) ? 'python' : codeModeOf(mode));
+const profile = () => CODE_MODES[listMode()];
 // Python and JS/TS have the same examples, so they show them alike: code, in one colour
 const CODE_ACCENT = '#306998';
-const current = () => (profile() ? exampleOf(mode) : editorSite);
+const current = () => (isPractice(mode) ? PRACTICE[exampleOf(mode)].from : profile() ? exampleOf(mode) : editorSite);
+// Choosing an example from a lesson leaves the lesson for it (modes.js)
+const pick = id => (isPractice(mode)
+  ? document.dispatchEvent(new CustomEvent('livetest:leave-practice', { detail: { example: id } }))
+  : selectExample(id));
 const nameOf = id => (profile() ? profile().examples : SITES)[id]?.name || '';
 // New is beside the list, not in it: a blank file and tests in the Tests panel's language
 const NEW_EXAMPLE = { name: 'New', teaches: 'Your own code and tests' };
 const newBtn = $id('newCode');
-newBtn.addEventListener('click', () => { closePicker(); selectExample(NEW); });
+newBtn.addEventListener('click', () => { closePicker(); pick(NEW); });
 function renderExampleTabs(){
   const p = profile();
   tabsEl.innerHTML = '';
@@ -47,7 +55,7 @@ function renderExampleTabs(){
     b.innerHTML = '<span class="tsub"></span><span class="tname"></span>';
     b.querySelector('.tname').textContent = p.examples[id].name;
     b.querySelector('.tsub').textContent = p.examples[id].teaches;
-    b.addEventListener('click', () => { closePicker(true); selectExample(id); });
+    b.addEventListener('click', () => { closePicker(true); pick(id); });
     group.appendChild(b);
   }
 }
@@ -142,16 +150,17 @@ function filterSites(q){
 // own, so crossing into one or out of it draws the other list.
 let listedFor = null;                 // the code mode the list is of, or null for the sites
 const relist = () => {
-  const now = codeModeOf(mode);
+  const now = listMode();
   // Only the unit modes have New, and not their Create, which needs an example's
-  // names, nor Practice, whose lessons are the point
-  newBtn.hidden = !now || isCodeCreate(mode) || isPractice(mode);
+  // names. From a lesson it leaves the lesson, as choosing an example does.
+  newBtn.hidden = !now || isCodeCreate(mode);
   if (now !== listedFor){
     listedFor = now;
     renderTabs();
-    if (now) setExampleView(current()); else setView(editorSite);
+    if (!now) setView(editorSite);
   }
-  setCount(current());
+  // In and out of a lesson the list stays, but the example may not
+  if (now) setExampleView(current()); else setCount(current());
   if (!sitePop.hidden) filterSites(siteSearch.value);
 };
 document.addEventListener('livetest:mode', relist);
@@ -194,7 +203,7 @@ function stepSite(d){
   if (list.length < 2) return;
   // From New, the arrows go to the list's ends
   const i = list.indexOf(current()), next = i < 0 ? list.at(d > 0 ? 0 : -1) : list[(i + d + list.length) % list.length];
-  if (profile()) selectExample(next); else selectSite(next);
+  if (profile()) pick(next); else selectSite(next);
   if (!sitePop.hidden) showCurrent();
 }
 $id('prevSite').addEventListener('click', () => stepSite(-1));

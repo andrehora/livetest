@@ -1,11 +1,12 @@
 import { repair } from './html/bugs.js';
 import { enterCreate, leaveCreate } from './html/create.js';
 import { reclamp } from './layout.js';
-import { chooseLang, enterCodeMode, leaveCodeMode, setCodeView } from './code/code.js';
+import { chooseLang, enterCodeMode, leaveCodeMode, selectExample, setCodeView } from './code/code.js';
+import { LESSON_OF, PRACTICE } from '../examples/practice.js';
 import { resultsTab, setResultsTab } from './html/results.js';
-import { CODE_MODES, LANGS, isCodeMode, isCodeCreate, isPractice, codeModeOf } from './code/core.js';
+import { CODE_MODES, LANGS, isCodeMode, isCodeCreate, isPractice, codeModeOf, exampleOf } from './code/core.js';
 import { syncUrl } from './share.js';
-import { mode, setAppMode } from './state.js';
+import { mode, setAppMode, setCodeExample } from './state.js';
 
 /* ---------- Modes: what the whole app is for right now ----------
 
@@ -34,10 +35,12 @@ import { mode, setAppMode } from './state.js';
    "explore" and "create" the sites'. Changing either keeps the side you were
    on, and Code comes back to the language you left.
 
-   **Practice** is the bar's third choice, "python-practice": lessons of its
-   own, each an example's idea on new code, whose tests you finish. It is a
-   code mode with a profile of its own (code/python/practice.js), and no
-   Create; the Lesson tab is its grader (code/practice.js).              */
+   **Practice**, "python-practice", is a Python example's lesson: its idea on
+   new code, whose tests you finish. The Practice button beside the picker
+   opens it, on an example that has one, and closes it; the bar stays on Unit
+   and the picker on the example. It is a code mode with a profile of its own
+   (code/python/practice.js), and no Create; the Lesson tab is its grader
+   (code/practice.js).                                                      */
 
 // In the bar's order, and the first is home: "/" opens Python on its first example.
 export const MODES = ['python', 'python-create', 'javascript', 'javascript-create', 'explore', 'create', 'python-practice'];
@@ -49,7 +52,7 @@ const canCreate = area => area === 'html' || !!CODE_MODES[area]?.create;
 const modeFor = (area, side) => (area === 'html' ? side : side === 'create' && canCreate(area) ? `${area}-create` : area);
 let side = 'explore';                 // the side chosen, kept through a language without Create
 let lastCode = 'python';              // the code mode Code comes back to
-const barOf = area => (area === 'html' ? 'html' : isPractice(area) ? 'practice' : 'code');
+const barOf = area => (area === 'html' ? 'html' : 'code');
 
 // `initial` is boot applying the mode the browser remembered. There is nothing
 // to come from and nothing on screen yet, so the handovers below would only
@@ -91,11 +94,38 @@ export function setMode(m, { initial = false } = {}){
 
 // Code or Site, and a language, keep the side you are on; a side keeps the language
 const go = m => { if (m !== mode) setMode(m); };
+
+/* ---------- Practice: in and out of an example's lesson ---------- */
+const practiceBtn = document.getElementById('practiceBtn');
+// Out of the lesson, onto a Python example: its own, or the one the picker chose
+function leavePractice(id){
+  if (mode === 'python') return selectExample(id);
+  setCodeExample('python', id);
+  go('python');
+}
+practiceBtn.addEventListener('click', () => {
+  if (isPractice(mode)) return leavePractice(PRACTICE[exampleOf(mode)].from);
+  const lesson = mode === 'python' && LESSON_OF[exampleOf(mode)];
+  if (!lesson) return;
+  setCodeExample('python-practice', lesson);
+  go('python-practice');
+});
+// The picker, while a lesson is open, lists the examples, and choosing one leaves it
+document.addEventListener('livetest:leave-practice', e => leavePractice(e.detail.example));
+// Shown on a Python example that has a lesson, and in the lesson, pressed
+function syncPractice(){
+  const on = isPractice(mode);
+  practiceBtn.hidden = !on && !(mode === 'python' && LESSON_OF[exampleOf(mode)]);
+  practiceBtn.setAttribute('aria-pressed', String(on));
+  practiceBtn.title = on ? 'Back to the example' : 'Practise this idea on new code';
+}
+document.addEventListener('livetest:mode', syncPractice);
+document.addEventListener('livetest:code-example', syncPractice);
 document.querySelectorAll('.area-seg [data-area]')
   .forEach(b => b.addEventListener('click', () => {
     const area = b.dataset.area;
     if (area === barOf(areaOf(mode))) return;
-    go(area === 'practice' ? 'python-practice' : modeFor(area === 'code' ? lastCode : 'html', side));
+    go(modeFor(area === 'code' ? lastCode : 'html', side));
   }));
 document.querySelector('.code-lang').addEventListener('click', e => {
   const l = LANGS.find(x => x.id === e.target.closest('[data-lang]')?.dataset.lang);

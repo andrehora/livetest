@@ -1,4 +1,3 @@
-import { CODE_EXAMPLES } from '../../examples/code.js';
 import { $id } from '../dom.js';
 import { coverage } from './coverage.js';
 import { P, S, active, codeEd, exampleOf, files, shipped, testsEd } from './core.js';
@@ -7,7 +6,7 @@ import { plural } from '../util.js';
 
 /* ---------- Practice: a lesson, and its answer once you have earned it ----------
    A lesson is an example's idea on code of its own (examples/practice.js). The
-   Lesson tab says which example it practises, and keeps the lesson's goals
+   Lesson tab names the lesson, and keeps its goals
    (GOALS below): every test passing and every line run, and what the idea
    asks for, such as parameterized tests. Each is read off the last run of the
    whole file, while neither file has changed since. Once all are met, Show answer opens the answer large, in a dialog
@@ -78,14 +77,14 @@ const goal = (done, text, detail) => {
 
 export function renderLesson(){
   if (!active || !P().practice) return;
-  const id = exampleOf(active), lesson = P().examples[id], from = CODE_EXAMPLES[lesson.from];
+  const id = exampleOf(active), lesson = P().examples[id];
   const r = current(), open = solved.has(id);
-  lessonEl.innerHTML = '<div class="mut-head lesson-head"><p class="lesson-from">Related: <a></a></p>'
+  // The picker shows the example, and its Practice button goes back to it, so
+  // the head names the lesson
+  lessonEl.innerHTML = '<div class="mut-head lesson-head"><p class="lesson-from"></p>'
     + '<button type="button" class="small lesson-answer"></button></div><div class="lesson"><ul class="lesson-goals"></ul></div>';
-  const link = lessonEl.querySelector('.lesson-from a');
-  link.href = `#python#${lesson.from}`;
-  link.textContent = `${from.teaches}: ${from.name}`;
-  link.title = `Open ${from.name}`;
+  // What it teaches, as the picker says it, then the lesson's own name
+  lessonEl.querySelector('.lesson-from').textContent = `Practice: ${lesson.teaches} | ${lesson.name}`;
 
   const goals = lessonEl.querySelector('.lesson-goals');
   for (const g of goalsOf(id)){

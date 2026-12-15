@@ -343,6 +343,8 @@ button.smell-line:hover{background:color-mix(in srgb,var(--ink) 6%,transparent)}
 .site-head{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:10px 12px;border-bottom:1px solid var(--line)}
 .picker{position:relative;display:flex;align-items:center;gap:8px}
 .new-btn{flex:none}
+/* Practice, pressed while a lesson is open, as the controls' toggles are */
+.practice-btn[aria-pressed="true"]{background:color-mix(in srgb,var(--run) 16%,var(--panel));color:var(--ink);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--run) 60%,transparent)}
 /* One size whatever is chosen: a long name or goal is cut short instead */
 /* One box: the arrows at its ends, the list's button between them */
 .picker-box{flex:1 1 auto;min-width:0;display:flex;align-items:stretch;border:1px solid var(--line);border-radius:var(--btn-r);background:var(--panel)}
@@ -405,9 +407,9 @@ button.smell-line:hover{background:color-mix(in srgb,var(--ink) 6%,transparent)}
    from across the room. Ink on panel inverts with the theme, so it reads in
    both without a colour of its own. */
 .area-seg button[aria-pressed="true"]{background:var(--ink);color:var(--panel);box-shadow:none}
-/* Equal thirds, at full button size: "E2E" is shorter than "Unit" and
+/* Equal widths, at full button size: "E2E" is shorter than "Unit" and
    would otherwise read as the lesser choice */
-.area-seg{display:inline-grid;grid-template-columns:repeat(3,1fr)}
+.area-seg{display:inline-grid;grid-auto-flow:column;grid-auto-columns:1fr}
 .area-seg button{min-height:var(--tap);min-width:4.5em;padding:0 14px;font-size:var(--btn-font);font-weight:600;justify-content:center}
 .bar{display:flex;justify-content:space-between;align-items:center;gap:10px;font-size:12.5px;padding:6px 12px;border-bottom:1px solid var(--line)}
 .snapbar{background:color-mix(in srgb,var(--run) 10%,transparent);color:var(--run)}
@@ -543,16 +545,14 @@ svg.flow{display:block;max-width:none;overflow:visible}
 .mut-score[data-band="bad"]{color:var(--fail)}
 .smell-score[data-band="warn"]{color:var(--running-ink)}
 .smell-score[data-band="ok"]{color:var(--pass)}
-/* Practice's Lesson tab: which example it practises, two goals
+/* Practice's Lesson tab: the lesson's name, its goals
    (a tick when met, a ring when not, so the mark says it without its colour),
    and the answer, in a dialog, once both are */
 .lesson-head{justify-content:space-between;flex-wrap:wrap}
 .lesson-from{margin:0;min-width:0;font-size:12.5px}
 .lesson{padding:12px 14px;display:grid;gap:10px;font-size:12.5px}
 .lesson p{margin:0}
-.lesson-from{color:var(--muted)}
-.lesson-from a{color:var(--run);font-weight:600;text-underline-offset:3px}
-.lesson-from a:focus-visible{outline:2px solid var(--run);outline-offset:2px;border-radius:2px}
+.lesson-from{color:var(--ink)}
 .lesson-goals{list-style:none;margin:0;padding:0;display:grid;gap:6px}
 .lesson-goals li{display:flex;align-items:baseline;gap:8px}
 .lesson-mark::before{content:"○";color:var(--muted)}
@@ -688,7 +688,7 @@ dialog::backdrop{background:rgba(10,14,22,.5)}
 .cmp-terms a.api:hover{text-decoration-style:solid}
 /* The app bar's picker, lent to the head while one side shows; New stays home */
 .cmp-head .picker{flex:0 1 auto;min-width:0}
-.cmp-head #newCode{display:none}
+.cmp-head :is(#newCode, #practiceBtn){display:none}
 .toast{position:fixed;left:50%;max-width:calc(100vw - 32px);text-align:center;bottom:calc(20px + env(safe-area-inset-bottom,0px));transform:translate(-50%,12px);background:var(--ink);color:var(--panel);padding:8px 14px;border-radius:8px;font-size:13px;opacity:0;pointer-events:none;transition:opacity .2s,transform .2s;z-index:10}
 .toast.show{opacity:1;transform:translate(-50%,0)}
 
@@ -925,8 +925,9 @@ dialog::backdrop{background:rgba(10,14,22,.5)}
   .mut-head > button{flex:1 1 auto}
   .mut-head .mut-view{margin-left:0}
   .appbar .picker{order:3;flex:1 1 100%;min-width:0;margin-left:0}
-  /* Phones leave out starting a new example: the example list is enough */
-  .new-btn{display:none}
+  /* Phones leave out starting a new example: the example list is enough.
+     Practice stays: it is the only way into a lesson. */
+  #newCode{display:none}
 
   /* Run tests (Stop while running) is the primary target, so it takes whatever
      room the row has spare */
