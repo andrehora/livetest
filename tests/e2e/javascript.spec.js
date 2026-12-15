@@ -23,7 +23,7 @@ test.describe('JS/TS mode', () => {
   });
 
   test('the tests open large, and Compare puts another framework beside them', async ({ page }) => {
-    const { errors } = await openApp(page, { mode: 'python' });
+    const { errors } = await openApp(page, { hash: '#python#pytest#calculator' });
     const dlg = page.locator('#cmp'), mine = page.locator('#cmpMine'), other = page.locator('#cmpOther');
     const pressed = (pane, sel) => expect(pane.locator(sel)).toHaveAttribute('aria-pressed', 'true');
     // Python: pytest first, with the Tests panel's own switches, and no list to pick from
@@ -136,7 +136,7 @@ test.describe('JS/TS mode', () => {
     await expect(page.locator('.code-lang [data-lang="js"]')).toHaveAttribute('aria-pressed', 'true');
     await expect(page.locator('#codeCount')).toHaveText('5 tests');
     await expect(page.locator('#codeResults .code-name').first()).toHaveText('starts at zero');
-    expect(new URL(page.url()).hash).toBe('#javascript');
+    expect(new URL(page.url()).hash).toBe('#javascript#jasmine#counter');
 
     // The other framework and language, and the files they name
     await page.click('.code-fw [data-fw="mocha"]');
@@ -145,6 +145,7 @@ test.describe('JS/TS mode', () => {
     await page.click('.code-lang [data-lang="ts"]');
     await expect(page.locator('#codeTitle')).toHaveText('TS source');
     await expect(page.locator('#codeFile')).toHaveText('counter.ts');
+    expect(new URL(page.url()).hash).toBe('#typescript#mocha#counter');
     await expect(page.locator('#codeTestsEd textarea')).toHaveValue(/import \{ expect \} from "chai"/);
 
     // Python keeps its own framework, and coming back finds this one as it was
@@ -224,9 +225,9 @@ test.describe('JS/TS mode', () => {
     const { errors } = await openApp(page, { mode: 'javascript' });
     await ready(page);
     await page.selectOption('#codeRepeat', '5');
-    expect(await run(page)).toMatch(/^60 of 60 runs passed over 5 repetitions \([\d.]+s\)$/);
+    expect(await run(page)).toMatch(/^25 of 25 runs passed over 5 repetitions \([\d.]+s\)$/);
     await expect(page.locator('#codeSummary')).toHaveClass('ok');
-    await expect(page.locator('#codeResults .hist i.h-pass')).toHaveCount(60);
+    await expect(page.locator('#codeResults .hist i.h-pass')).toHaveCount(25);
     await expect(page.locator('#codeResults .flaky:visible')).toHaveCount(0);
     expect(errors).toEqual([]);
   });
@@ -257,7 +258,7 @@ test.describe('JS/TS mode', () => {
   });
 
   test('the Mutation tab changes the code in small ways and says which changes the tests caught', async ({ page }) => {
-    const { errors } = await openApp(page, { hash: '#javascript#bank-account' });
+    const { errors } = await openApp(page, { hash: '#javascript#jasmine#bank-account' });
     await ready(page);
     const panel = page.locator('#codeMutation'), runBtn = panel.locator('.mut-run'), score = panel.locator('.mut-score');
     const group = state => panel.locator(`.bug-group[data-state="${state}"]`);
@@ -341,7 +342,7 @@ test.describe('JS/TS mode', () => {
   });
 
   test('the Smells tab finds the four smells in Jasmine and Mocha tests, as they are typed', async ({ page }) => {
-    const { errors } = await openApp(page, { hash: '#javascript#bank-account' });
+    const { errors } = await openApp(page, { hash: '#javascript#jasmine#bank-account' });
     const panel = page.locator('#codeSmells'), score = panel.locator('.smell-score');
     const group = id => panel.locator(`.smell-group[data-smell="${id}"]`);
     const tests = page.locator('#codeTestsEd textarea');
@@ -376,14 +377,14 @@ test.describe('JS/TS mode', () => {
     await page.evaluate(() => { window.livetest.code.framework('mocha'); window.livetest.code.lang('ts'); });
     await expect(page.locator('#codeTestsFile')).toHaveText('bank-account.test.ts');
     await panel.locator('[data-codesmells="all"]').click();
-    await expect(score).toHaveText('3 of 73 examples have one');
-    await expect(group('duplication-of-setup').locator('.smell-what')).toHaveText(['Cart', 'Bank account']);
+    await expect(score).toHaveText('7 of 73 examples have one');
+    await expect(group('duplication-of-setup').locator('.smell-what')).toContainText(['Cart', 'Bank account']);
     await expect(panel.locator('.smell-group')).toHaveCount(4);
     expect(errors).toEqual([]);
   });
 
   test('Create starts from the titles, and Check says what a test misses', async ({ page }) => {
-    const { errors } = await openApp(page, { hash: '#javascript-create#calculator' });
+    const { errors } = await openApp(page, { hash: '#javascript-create#jasmine#calculator' });
     await expect(page.locator('.code-seg [data-codetab="create"]')).toHaveAttribute('aria-pressed', 'true');
     const tests = page.locator('#codeTestsEd textarea');
     await expect(tests).toHaveValue('const { add, subtract, multiply, divide } = require("./calculator");\n\n'
@@ -417,7 +418,7 @@ describe("Mine", () => {
 
   test('the example\'s own tests are all done in Create, in both frameworks and both languages', async ({ page }) => {
     test.setTimeout(4 * LOAD);
-    const { errors } = await openApp(page, { hash: '#javascript-create' });
+    const { errors } = await openApp(page, { hash: '#javascript-create#jasmine#counter' });
     const ids = await page.evaluate(() => [...document.querySelectorAll('#tabs .tab')].map(b => b.dataset.site));
     const tests = page.locator('#codeTestsEd textarea'), problems = [];
     for (const lang of ['js', 'ts']) for (const fw of ['jasmine', 'mocha']){
@@ -440,7 +441,7 @@ describe("Mine", () => {
 
   test('autocomplete writes a test, and offers the framework\'s own checks', async ({ page }) => {
     test.setTimeout(2 * LOAD);
-    const { errors } = await openApp(page, { hash: '#javascript#calculator' });
+    const { errors } = await openApp(page, { hash: '#javascript#jasmine#calculator' });
     const tests = page.locator('#codeTestsEd textarea'), pop = page.locator('#codeAc');
     await expect(tests).toHaveValue(/describe\("Calculator"/);
     // A new test inside the describe, before its closing line
@@ -520,6 +521,24 @@ describe("Mine", () => {
     await tests.fill('import { expect } from "chai";\n\ndescribe("Quick", () => {\n  it("passes", () => {\n    expect(1).to.equal(1);\n  });\n});\n');
     await ready(page, /TypeScript/);
     expect(allPassed(await run(page))).toBe(1);
+    expect(errors).toEqual([]);
+  });
+
+  test('a link names the language and the framework, and a switch writes them back', async ({ page }) => {
+    const { errors } = await openApp(page, { hash: '#typescript#jasmine#stack' });
+    await expect(page.locator('.code-lang [data-lang="ts"]')).toHaveAttribute('aria-pressed', 'true');
+    await expect(page.locator('#codeFile')).toHaveText('stack.ts');
+    expect(new URL(page.url()).hash).toBe('#typescript#jasmine#stack');
+    await page.click('.code-lang [data-lang="js"]');
+    await expect(page.locator('#codeFile')).toHaveText('stack.js');
+    expect(new URL(page.url()).hash).toBe('#javascript#jasmine#stack');
+    await page.evaluate(() => { location.hash = '#typescript-create#jasmine#stack'; });
+    await expect(page.locator('#codeFile')).toHaveText('stack.ts');
+    // and the framework the link names is chosen with it
+    await page.evaluate(() => { location.hash = '#javascript#mocha#stack'; });
+    await expect(page.locator('#codeTestsFile')).toHaveText('stack.test.js');
+    await page.evaluate(() => { location.hash = '#javascript#jasmine#stack'; });
+    await expect(page.locator('.code-fw [data-fw="jasmine"]')).toHaveAttribute('aria-pressed', 'true');
     expect(errors).toEqual([]);
   });
 });

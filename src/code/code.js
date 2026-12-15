@@ -517,6 +517,7 @@ function switchTo(change){
   if (!choices?.some(c => c.id === v) || v === s[k] || (k === 'framework' && !fits(exampleOf(active), v))) return;
   stopCodeTests(); stash();
   s[k] = v;
+  syncUrl();                         // both are written in the link
   if (P().fresh){ s.versions = null; drop(); boot(); }
   else if (s.ready) setState(label());
   return show();
@@ -530,6 +531,15 @@ export function chooseLang(m, lang){
   const s = session(m);
   if (lang === s.lang || !CODE_MODES[m].langs?.some(c => c.id === lang)) return;
   drop(m); s.lang = lang; s.versions = null;
+}
+// The same for a framework, which a link names: set now in the mode on
+// screen, or kept for when another one opens
+export function chooseFramework(m, framework){
+  if (m === active) return setFramework(framework);
+  const s = session(m);
+  if (framework === s.framework || !CODE_MODES[m].frameworks.some(f => f.id === framework)) return;
+  s.framework = framework;
+  if (CODE_MODES[m].fresh){ drop(m); s.versions = null; }
 }
 export const codeState = () => ({ mode: active, create: creating, example: active && exampleOf(active), framework: active && S().framework, lang: active && S().lang });
 // Entering a code mode is what fetches its files and starts its runtime

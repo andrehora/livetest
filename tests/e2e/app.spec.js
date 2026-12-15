@@ -92,7 +92,7 @@ test.describe('Shareable links', () => {
     const { errors } = await openApp(page, { hash: '#no-such-example' });
     expect(await page.evaluate(() => window.livetest.modes.get())).toBe('python');
     await expect(page.locator('#siteName')).toHaveText('Counter');
-    expect(new URL(page.url()).hash).toBe('#python');
+    expect(new URL(page.url()).hash).toBe('#python#pytest#counter');
     expect(errors).toEqual([]);
   });
 
@@ -106,12 +106,12 @@ test.describe('Shareable links', () => {
     expect(new URL(page.url()).pathname).toBe('/');
     expect(new URL(page.url()).hash).toBe('');
 
-    // "#python" and "#python#counter" are home spelled out, and stay as typed
-    for (const hash of ['#python', '#python#counter']){
+    // Home spelled out stays as typed, and a shorter unit link is written out in full
+    for (const hash of ['#python#pytest#counter', '#python', '#python#pytest']){
       await openApp(page, { hash });
       expect(await page.evaluate(() => window.livetest.modes.get())).toBe('python');
       await expect(page.locator('#siteName')).toHaveText('Counter');
-      expect(new URL(page.url()).hash).toBe(hash);
+      expect(new URL(page.url()).hash).toBe('#python#pytest#counter');
     }
 
     // The first site is "#e2e", and naming it is the same place, kept as typed
@@ -930,7 +930,7 @@ test.describe('Layout and theming', () => {
   });
 
   // A run leaves the page where it is: the tests stay under your thumb
-  for (const [mode, open, run, stop] of [['html', { site: 'contact-form' }, '#run', '#run .lbl'], ['python', { hash: '#python' }, '#codeRun', '#codeRun .lbl']]){
+  for (const [mode, open, run, stop] of [['html', { site: 'contact-form' }, '#run', '#run .lbl'], ['python', { hash: '#python#pytest#counter' }, '#codeRun', '#codeRun .lbl']]){
     test(`a phone does not scroll when the ${mode} tests run`, async ({ page }) => {
       await page.setViewportSize({ width: 390, height: 844 });
       await openApp(page, open);
@@ -944,7 +944,7 @@ test.describe('Layout and theming', () => {
 
   // Long lines stay whole on a phone: the code scrolls sideways, and the
   // highlight and each line number stay beside their own line
-  for (const [mode, open, ed, ta] of [['html', { site: 'contact-form' }, '.editor', '#spec'], ['python', { hash: '#python#backup' }, '#codeTestsEd', '#codeTestsEd textarea']]){
+  for (const [mode, open, ed, ta] of [['html', { site: 'contact-form' }, '.editor', '#spec'], ['python', { hash: '#python#pytest#backup' }, '#codeTestsEd', '#codeTestsEd textarea']]){
     test(`a phone scrolls long lines sideways in the ${mode} tests`, async ({ page }) => {
       await page.setViewportSize({ width: 390, height: 844 });
       await openApp(page, open);
@@ -978,7 +978,7 @@ test.describe('Layout and theming', () => {
     await setMode(page, 'python');
     await expect(page.locator('.code-seg [data-codetab="create"]')).toBeHidden();
     // A link into Create opens on Results
-    await page.goto('/index.html#python-create');
+    await page.goto('/index.html#python-create#pytest#counter');
     await expect(page.locator('html')).toHaveAttribute('data-mode', 'python');
     await expect(page.locator('.code-seg [data-codetab="results"]')).toHaveAttribute('aria-pressed', 'true');
   });

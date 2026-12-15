@@ -189,10 +189,10 @@ test.describe('Modes', () => {
     await expect(page.locator('#siteName')).toHaveText('Counter');
 
     // A code mode's link names its own example, read before the mode changes the address
-    await page.evaluate(() => { location.hash = '#python-create#stack'; });
+    await page.evaluate(() => { location.hash = '#python-create#pytest#stack'; });
     await expect.poll(() => page.evaluate(() => window.livetest.modes.get())).toBe('python-create');
     await expect(page.locator('#siteName')).toHaveText('Stack');
-    await expect.poll(() => new URL(page.url()).hash).toBe('#python-create#stack');
+    await expect.poll(() => new URL(page.url()).hash).toBe('#python-create#pytest#stack');
 
     // And opening one cold works the same way.
     const { errors } = await openApp(page, { hash: '#e2e#login' });
@@ -201,11 +201,11 @@ test.describe('Modes', () => {
     expect(new URL(page.url()).hash).toBe('#e2e#login');
 
     // A hash in any other shape is home, and says so
-    for (const hash of ['#login', '#explore', '#create#login', '#stack']){
+    for (const hash of ['#login', '#explore', '#create#login', '#stack', '#unit', '#unit#python#pytest#stack']){
       await openApp(page, { hash });
       expect(await page.evaluate(() => window.livetest.modes.get())).toBe('python');
       await expect(page.locator('#siteName')).toHaveText('Counter');
-      expect(new URL(page.url()).hash).toBe('#python');
+      expect(new URL(page.url()).hash).toBe('#python#pytest#counter');
     }
     expect(errors).toEqual([]);
   });
@@ -226,7 +226,7 @@ test.describe('Modes', () => {
     await expect(lang('python')).toHaveAttribute('aria-pressed', 'true');
     await lang('js').click();
     expect(await now()).toBe('javascript-create');
-    expect(new URL(page.url()).hash).toBe('#javascript-create');
+    expect(new URL(page.url()).hash).toBe('#javascript-create#jasmine#counter');
     await page.click('.code-seg [data-codetab="results"]');
     expect(await now()).toBe('javascript');
     await area('html').click();
@@ -256,4 +256,43 @@ test.describe('Modes', () => {
     // A phone has no Create
     await expect(page.locator('.res-seg [data-resview="create"]')).toBeHidden();
   });
+});
+
+test.describe('Links', () => {
+  // What the page shows: the mode, the example, its files, and the framework
+  // and language pressed. A link is right when a fresh page opened on it shows the same.
+  const screen = page => page.evaluate(() => {
+    const text = sel => document.querySelector(sel)?.textContent.trim() ?? null;
+    const code = !!window.livetest.code.state().mode;
+    return {
+      mode: document.documentElement.dataset.mode, example: text('#siteName'),
+      ...(code && { code: text('#codeFile'), tests: text('#codeTestsFile'),
+        framework: document.querySelector('.code-fw [aria-pressed="true"]')?.dataset.fw,
+        lang: document.querySelector('.code-lang [aria-pressed="true"]')?.dataset.lang })
+    };
+  });
+  const places = [
+    ['Python, unittest', '#python#pytest#stack', page => page.click('.code-fw [data-fw="unittest"]')],
+    ['TypeScript, Mocha, first example', '#javascript#jasmine#counter', async page => {
+      await page.click('.code-lang [data-lang="ts"]');
+      await page.click('.code-fw [data-fw="mocha"]');
+    }],
+    ['TypeScript Create', '#javascript-create#jasmine#calculator', page => page.click('.code-lang [data-lang="ts"]')],
+    ['the first lesson', '#python#pytest#calculator', page => page.click('#practiceBtn')],
+    ['a site', '#e2e#coupon-code', async () => {}]
+  ];
+  for (const [name, hash, go] of places){
+    test(`the link says what is on screen: ${name}`, async ({ page, context }) => {
+      const { errors } = await openApp(page, { hash });
+      await go(page);
+      // the files name the framework and language, so once they do, the page has settled
+      await expect.poll(async () => JSON.stringify(await screen(page))).not.toContain('null');
+      const shown = await screen(page);
+      const other = await context.newPage();
+      const opened = await openApp(other, { hash: new URL(page.url()).hash });
+      await expect.poll(() => screen(other)).toEqual(shown);
+      expect(new URL(other.url()).hash).toBe(new URL(page.url()).hash);
+      expect([...errors, ...opened.errors]).toEqual([]);
+    });
+  }
 });

@@ -33,7 +33,7 @@ async function measure(page, id){
 
 test('every example says the same in Python and in JS/TS', async ({ page }) => {
   test.setTimeout(6 * CODE_LOAD);
-  const { errors } = await openApp(page, { hash: '#python' });
+  const { errors } = await openApp(page, { hash: '#python#pytest#counter' });
   const ids = await page.evaluate(() => [...document.querySelectorAll('#tabs .tab')].map(b => b.dataset.site));
   const python = {};
   for (const id of await steadyCodeIds(ids, ALL)) python[id] = await measure(page, id);

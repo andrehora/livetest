@@ -10,7 +10,7 @@ const LIGHT_BG = 'rgb(238, 241, 245)', DARK_BG = 'rgb(14, 19, 27)';
 test.describe('Theme', () => {
   test('the menu\'s switch starts on the system\'s, and keeps your choice through a reload and Reset', async ({ page }) => {
     await page.emulateMedia({ colorScheme: 'light' });
-    const { errors } = await openApp(page, { hash: '#python' });
+    const { errors } = await openApp(page, { hash: '#python#pytest#counter' });
     const dark = page.locator('#theme'), html = page.locator('html');
     await page.click('#menuBtn');
     await expect(page.getByRole('menuitemcheckbox', { name: 'Dark theme' })).toBeVisible();
@@ -49,7 +49,7 @@ test.describe('Theme', () => {
 
   test('on a dark system it starts on Dark', async ({ page }) => {
     await page.emulateMedia({ colorScheme: 'dark' });
-    await openApp(page, { hash: '#python' });
+    await openApp(page, { hash: '#python#pytest#counter' });
     await expect(page.locator('#theme')).toHaveAttribute('aria-checked', 'true');
   });
 
@@ -66,7 +66,7 @@ test.describe('Theme', () => {
   });
 
   test('on a phone the menu ends the first row, on the right, worth tapping, and opens inside the screen', async ({ page }) => {
-    await openApp(page, { hash: '#python' });
+    await openApp(page, { hash: '#python#pytest#counter' });
     const box = s => page.locator(s).boundingBox();
     const mid = b => Math.round(b.y + b.height / 2);
     for (const width of [360, 390, 430, 520]){

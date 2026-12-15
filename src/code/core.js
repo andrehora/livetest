@@ -104,8 +104,14 @@ export function shows(tool){
   if (MUTATES.has(tool) && p.examples[exampleOf(active)]?.installed) return false;
   return MODE_HAS[tool]?.(p) ?? true;
 }
-// Whether example `id` of the mode on screen has tests in framework `fw`; New is written in any
-export const writtenFor = (id, fw) => id === NEW || !P().examples[id]?.frameworks || P().examples[id].frameworks.includes(fw);
+// Whether example `id` of code mode `m` (the one on screen) has tests in framework `fw`; New is written in any
+export const writtenFor = (id, fw, m = active) => id === NEW || !CODE_MODES[m].examples[id]?.frameworks || CODE_MODES[m].examples[id].frameworks.includes(fw);
+// The examples of the mode on screen written for the framework chosen: what All examples reads
+export const idsInFramework = () => P().ids.filter(id => writtenFor(id, S().framework));
+// The framework an example opens in when nothing says otherwise: the first it is written for
+export const ownFramework = (m, id) => CODE_MODES[m].frameworks.find(f => writtenFor(id, f.id, m)).id;
+// The framework an example is shown in: the one chosen, unless it has no tests in it (code.js show)
+export const shownFramework = (m, id) => (writtenFor(id, session(m).framework, m) ? session(m).framework : ownFramework(m, id));
 
 /* ---------- What the runtime says, and what a job asks it ----------
    Each panel names the messages it handles when it loads, as it would add a

@@ -1,6 +1,6 @@
 import { $id } from '../dom.js';
 import { begin, runCodeTests, selectExample, send, settle } from './code.js';
-import { P, S, active, codeEd, creating, exampleOf, job, key, onWorker, progressEl, shipped, testsEd, view } from './core.js';
+import { P, S, active, codeEd, creating, exampleOf, idsInFramework, job, key, onWorker, progressEl, shipped, testsEd, view } from './core.js';
 import { coverage, coverageNote, showCode } from './coverage.js';
 import { lineRow, listGroup, listNote } from '../lists.js';
 import { setProgress } from '../ui.js';
@@ -66,7 +66,7 @@ let queue = [], asking = null;      // the examples still to measure, and the fi
 // Every example's files, as you left them; the one on screen as the editors hold it
 async function sources(){
   const s = S(), p = P(), cur = exampleOf(active), create = creating;
-  const out = await Promise.all(p.ids.map(async id => {
+  const out = await Promise.all(idsInFramework().map(async id => {
     const at = { id, lang: s.lang, framework: s.framework, create }, f = p.files(id, s.framework, s.lang);
     try {
       const code = id === cur ? codeEd.value : s.edits.get(key(at, 'code')) ?? await shipped(id, 'code');
@@ -127,7 +127,7 @@ function next(){
 onWorker(['measured'], data => {
   if (job !== 'cover' || ranked !== asking) return;
   ranked.found.set(data.example, data);
-  setProgress(ranked.found.size / P().ids.length, null, progressEl);
+  setProgress(ranked.found.size / idsInFramework().length, null, progressEl);
   next();
 });
 // Every example measured, or not: `note` says why
@@ -196,7 +196,7 @@ function renderFile(){
   if (!runs.length && !part.length) missedEl.append(listNote('Every line ran, and every branch went both ways.'));
 }
 function renderAll(){
-  const ids = active ? P().ids : [];
+  const ids = active ? idsInFramework() : [];
   const rows = ids.map((id, i) => ({ id, i, c: ranked?.found.get(id), s: scores(ranked?.found.get(id)) }));
   const measured = rows.filter(r => r.s);
   scoreEl.textContent = job === 'cover' ? `Measuring ${Math.min((ranked?.found.size ?? 0) + 1, ids.length)} of ${ids.length} examples…`

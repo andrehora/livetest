@@ -52,7 +52,7 @@ svg.i{width:16px;height:16px;flex:none;stroke:currentColor;fill:none;stroke-widt
 .code-switches .seg button{min-height:var(--tap);font-size:var(--btn-font)}
 /* Example or its lesson, after the picker: as tall as the mode, each side named */
 .practice-seg{flex:none}
-.practice-seg button{min-height:var(--tap);gap:6px;padding:0 10px;font-size:var(--btn-font);font-weight:600;justify-content:center}
+.seg.practice-seg button{min-height:var(--tap);gap:6px;padding:0 10px;font-size:var(--btn-font);font-weight:600;justify-content:center}
 .practice-seg svg.i{width:16px;height:16px}
 .repo-link{display:inline-flex;align-items:center;gap:7px;min-height:var(--tap);padding:0 10px;border-radius:var(--btn-r);color:var(--muted);text-decoration:none;font-size:var(--btn-font);white-space:nowrap;-webkit-tap-highlight-color:transparent}
 .repo-link:hover{background:color-mix(in srgb,var(--ink) 6%,transparent);color:var(--ink)}

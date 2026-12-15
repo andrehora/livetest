@@ -218,6 +218,7 @@ export const PYTHON = {
     { id: 'unittest', label: 'unittest', title: 'Tests with unittest' }
   ],
   langs: null,
+  link: 'python',                   // its language, as links write it (share.js)
   codeTitle: () => 'Python source',
   files: filesFor,
   highlight: hlPython,

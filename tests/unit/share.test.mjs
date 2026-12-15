@@ -1,12 +1,12 @@
-// Shareable links: the hash is the mode, then the example, left out when it is
-// the mode's first. Reading a hash and writing one are both string work, so
+// Shareable links: a site's hash is the mode, then the site, left out when it
+// is the first; a unit one is every part: language and side, framework, example. Reading a hash and writing one are both string work, so
 // they are read here; that a pasted link really opens that example in that mode
 // is what modes.spec and app.spec drive in a browser.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { load } from './env.mjs';
 
-const { siteFromHash, modeFromHash, linkedMode, codeExampleFromHash, shareUrl } = await load('src/share.js');
+const { siteFromHash, modeFromHash, linkedMode, codeExampleFromHash, frameworkFromHash, langFromHash, shareUrl } = await load('src/share.js');
 const { CODE_IDS: PY_IDS, CODE_IDS: JS_IDS } = await load('examples/code.js');
 const { MODES } = await load('src/modes.js');
 const { PRACTICE_IDS } = await load('examples/practice.js');
@@ -27,24 +27,37 @@ test('a site is named after "#e2e", and Create after "#e2e-create"', () => {
   assert.equal(modeFromHash('#e2e-create'), 'create');
 });
 
-test('a code mode is named, then its own example', () => {
+test('a unit link is the language and side, the framework, then the example', () => {
   for (const m of ['python', 'python-create']) {
-    assert.equal(modeFromHash(`#${m}#${PY_IDS[2]}`), m);
-    assert.equal(codeExampleFromHash(`#${m}#${PY_IDS[2]}`), PY_IDS[2]);
+    const hash = `#${m}#unittest#${PY_IDS[2]}`;
+    assert.equal(modeFromHash(hash), m);
+    assert.equal(langFromHash(hash), null);
+    assert.equal(frameworkFromHash(hash), 'unittest');
+    assert.equal(codeExampleFromHash(hash), PY_IDS[2]);
   }
-  for (const m of ['javascript', 'javascript-create']) {
-    assert.equal(modeFromHash(`#${m}#${JS_IDS[2]}`), m);
-    assert.equal(codeExampleFromHash(`#${m}#${JS_IDS[2]}`), JS_IDS[2]);
-  }
-  assert.equal(codeExampleFromHash('#python'), null);
-  assert.equal(siteFromHash(`#python#${OTHER}`), null, 'a site is not a Python example');
+  for (const [side, m] of [['', 'javascript'], ['-create', 'javascript-create']])
+    for (const [word, lang] of [['javascript', 'js'], ['typescript', 'ts']]) {
+      const hash = `#${word}${side}#mocha#${JS_IDS[2]}`;
+      assert.equal(modeFromHash(hash), m, hash);
+      assert.equal(langFromHash(hash), lang, hash);
+      assert.equal(frameworkFromHash(hash), 'mocha', hash);
+      assert.equal(codeExampleFromHash(hash), JS_IDS[2], hash);
+    }
+  assert.equal(modeFromHash(`#python-practice#pytest#${PRACTICE_IDS[1]}`), 'python-practice');
+  assert.equal(codeExampleFromHash(`#python-practice#pytest#${PRACTICE_IDS[1]}`), PRACTICE_IDS[1]);
+  assert.equal(siteFromHash(`#python#pytest#${OTHER}`), null, 'a site is not a Python example');
 });
 
-test('an example the mode does not have is its first', () => {
+test('a part left out or wrong is the default: the example\'s own framework, the first example', () => {
   assert.equal(modeFromHash('#e2e#create'), 'explore');
   assert.equal(siteFromHash('#e2e#create'), null);
-  assert.equal(modeFromHash('#javascript#no-such-example'), 'javascript');
-  assert.equal(codeExampleFromHash('#javascript#no-such-example'), null);
+  for (const hash of ['#python', '#python#cobol', '#python#pytest']) {
+    assert.equal(modeFromHash(hash), 'python', hash);
+    assert.equal(codeExampleFromHash(hash), null, hash);
+  }
+  assert.equal(modeFromHash('#javascript#jasmine#no-such-example'), 'javascript');
+  assert.equal(codeExampleFromHash('#javascript#jasmine#no-such-example'), null);
+  assert.equal(frameworkFromHash(`#python#jasmine#${PY_IDS[0]}`), null, 'not a Python framework');
 });
 
 test('a slash after the hash and stray space are ignored', () => {
@@ -54,7 +67,8 @@ test('a slash after the hash and stray space are ignored', () => {
 
 test('any other hash names nothing, and opens home', () => {
   for (const hash of ['', '#', `#${OTHER}`, '#explore', '#create', `#create#${OTHER}`, '#html', '#html-create',
-    `#${PY_IDS[2]}`, '#mutation', '#smells', '#brainstorm', `#${OTHER}#e2e`]) {
+    `#${PY_IDS[2]}`, '#mutation', '#smells', '#brainstorm', `#${OTHER}#e2e`,
+    '#unit', `#unit#python#pytest#${PY_IDS[2]}`, '#cobol', '#python-explore', '#typescript-practice']) {
     assert.equal(modeFromHash(hash), null, hash);
     assert.equal(siteFromHash(hash), null, hash);
     assert.equal(codeExampleFromHash(hash), null, hash);
@@ -69,23 +83,23 @@ test('a percent-encoded hash is decoded, and a broken one does not throw', () =>
 
 /* ---------- Writing one ---------- */
 
-test('home is Python on its first example: "/" or "#python"', () => {
+test('home is Python on its first example: "/" or written out in full', () => {
   assert.equal(MODES[0], 'python');
-  assert.equal(new URL(shareUrl(HOME, 'python', PY_IDS[0])).hash, '#python');
+  assert.equal(new URL(shareUrl(HOME, 'python', PY_IDS[0])).hash, `#python#pytest#${PY_IDS[0]}`);
   assert.equal(linkedMode(''), 'python');
   assert.equal(linkedMode('#python'), 'python');
-  assert.equal(linkedMode(`#python#${PY_IDS[0]}`), 'python');
 });
 
-test('every place names its mode, and the example unless it is the first', () => {
+test('a site link names the site unless it is the first; a unit link names every part', () => {
   assert.equal(new URL(shareUrl(OTHER, 'explore')).hash, `#e2e#${OTHER}`);
   assert.equal(new URL(shareUrl(HOME, 'explore')).hash, '#e2e');
   assert.equal(new URL(shareUrl(HOME, 'create')).hash, '#e2e-create');
   assert.equal(new URL(shareUrl(OTHER, 'create')).hash, `#e2e-create#${OTHER}`);
-  assert.equal(new URL(shareUrl(OTHER, 'python', PY_IDS[2])).hash, `#python#${PY_IDS[2]}`);
-  assert.equal(new URL(shareUrl(OTHER, 'python-create', PY_IDS[0])).hash, '#python-create');
-  assert.equal(new URL(shareUrl(OTHER, 'javascript', JS_IDS[0])).hash, '#javascript');
-  assert.equal(new URL(shareUrl(OTHER, 'javascript-create', JS_IDS[2])).hash, `#javascript-create#${JS_IDS[2]}`);
+  assert.equal(new URL(shareUrl(OTHER, 'python', PY_IDS[2])).hash, `#python#pytest#${PY_IDS[2]}`);
+  assert.equal(new URL(shareUrl(OTHER, 'python-create', PY_IDS[0], 'unittest')).hash, `#python-create#unittest#${PY_IDS[0]}`);
+  assert.equal(new URL(shareUrl(OTHER, 'javascript', JS_IDS[0])).hash, `#javascript#jasmine#${JS_IDS[0]}`);
+  assert.equal(new URL(shareUrl(OTHER, 'javascript-create', JS_IDS[2], 'mocha')).hash, `#javascript-create#mocha#${JS_IDS[2]}`);
+  assert.equal(new URL(shareUrl(OTHER, 'python-practice', PRACTICE_IDS[0])).hash, `#python-practice#pytest#${PRACTICE_IDS[0]}`);
 });
 
 test('the link drops index.html', () => {
@@ -103,13 +117,19 @@ test('what a link says is what reading it back gives', () => {
     for (const ex of [ids[0], ids[2]]) {
       const { hash } = new URL(shareUrl(OTHER, m, ex));
       assert.equal(linkedMode(hash), m, `${m} ${ex}`);
-      assert.equal(codeExampleFromHash(hash) || ids[0], ex, `${m} ${ex}`);
+      assert.equal(codeExampleFromHash(hash), ex, `${m} ${ex}`);
     }
   }
-  // Practice's links name a lesson, its first left out as every mode's is
-  const hash = new URL(shareUrl(OTHER, 'python-practice', PRACTICE_IDS[0])).hash;
-  assert.equal(hash, '#python-practice');
-  assert.equal(linkedMode(hash), 'python-practice');
+  for (const ex of [PRACTICE_IDS[0], PRACTICE_IDS[2]]) {
+    const { hash } = new URL(shareUrl(OTHER, 'python-practice', ex));
+    assert.equal(linkedMode(hash), 'python-practice');
+    assert.equal(codeExampleFromHash(hash), ex);
+  }
+  for (const [m, ex, fw] of [['python', PY_IDS[0], 'unittest'], ['javascript', JS_IDS[2], 'mocha']]) {
+    const { hash } = new URL(shareUrl(OTHER, m, ex, fw));
+    assert.equal(codeExampleFromHash(hash), ex);
+    assert.equal(frameworkFromHash(hash), fw);
+  }
 });
 
 /* ---------- The modes themselves ---------- */

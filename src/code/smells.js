@@ -1,6 +1,6 @@
 import { $id } from '../dom.js';
 import { boot, selectExample } from './code.js';
-import { P, S, active, creating, exampleOf, key, onWorker, shipped, testsEd, view } from './core.js';
+import { P, S, active, creating, exampleOf, idsInFramework, key, onWorker, shipped, testsEd, view } from './core.js';
 import { lineRow, listGroup, listNote, smellTable } from '../lists.js';
 import { plural } from '../util.js';
 
@@ -55,8 +55,9 @@ export async function scanAll(){
   if (!s.ready && !p.smellsOf){ boot(); return; }   // scanned once it is ready
   if (all?.key !== k) all = { key: k, found: new Map() };
   const mine = all;
-  mine.waiting = p.ids.length;
-  await Promise.all(p.ids.map(async id => {
+  const ids = idsInFramework();
+  mine.waiting = ids.length;
+  await Promise.all(ids.map(async id => {
     let src;
     try {
       src = id === cur ? testsEd.value
@@ -114,7 +115,7 @@ function renderFileSmells(){
 // Every smell, named and explained whether or not an example has it, and the
 // examples that do under it. A row opens the example at its line.
 function renderAllSmells(){
-  const ids = P().ids, scanned = all?.key === allKey() && all.waiting <= 0;
+  const ids = idsInFramework(), scanned = all?.key === allKey() && all.waiting <= 0;
   const found = id => (all?.key === allKey() && all.found.get(id)?.items) || [];
   const having = ids.filter(id => found(id).length);
   smellScoreEl.textContent = !scanned ? 'Reading every example…'

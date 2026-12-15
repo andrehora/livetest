@@ -17,7 +17,7 @@ import { found as smellFound, scanSites, report as smellReport, setSmellView, sm
 import { startRecording, stopRecording } from './html/recorder.js';
 import { expandedTests, resultsTab, setResultsTab } from './html/results.js';
 import { nextResolve, preview, releaseNext, run, runsDone, syncUI } from './html/run.js';
-import { copyLink, codeExampleFromHash, linkedMode, modeFromHash, shareUrl, siteFromHash, syncUrl } from './share.js';
+import { applyFramework, applyLang, copyLink, codeExampleFromHash, linkedMode, modeFromHash, shareUrl, siteFromHash, syncUrl } from './share.js';
 import { CREATE, SITE_KEYS, STORE, createTests, exampleTests, loadApp, persist, savedTests, siteKeys, testsFor } from './html/sites.js';
 import { clearBugHtml, clearEditedHtml, editorSite, mode, previewTimer, recording, running, setEditorSite, setCodeExample, setPreviewTimer, setStopRequested } from './state.js';
 import { STATUS, paintTabs, setProgress, siteStatus, toast } from './ui.js';
@@ -122,6 +122,7 @@ setView(editorSite);
 // The link says the mode, and a bare "/" is home, Python: every other mode is in
 // the hash, so a reload stays where it was. It is applied before the file loads,
 // because which file the editor holds is the mode's to say.
+applyLang(opening); applyFramework(opening);
 setMode(opening, { initial: true });
 syncUrl(editorSite);
 specEl.value = await testsFor(editorSite) ?? await createSkeleton(editorSite);

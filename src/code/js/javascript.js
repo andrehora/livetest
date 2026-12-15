@@ -145,9 +145,10 @@ export const JAVASCRIPT = {
     { id: 'jasmine', label: 'Jasmine', title: 'Tests with Jasmine' },
     { id: 'mocha', label: 'Mocha', title: 'Tests with Mocha and Chai' }
   ],
+  // Each language is written in links by its `link` (share.js)
   langs: [
-    { id: 'js', label: 'JavaScript', logo: 'javascript', title: 'JavaScript' },
-    { id: 'ts', label: 'TypeScript', logo: 'typescript', title: 'TypeScript (types not checked)' }
+    { id: 'js', label: 'JavaScript', logo: 'javascript', title: 'JavaScript', link: 'javascript' },
+    { id: 'ts', label: 'TypeScript', logo: 'typescript', title: 'TypeScript (types not checked)', link: 'typescript' }
   ],
   codeTitle: lang => (lang === 'ts' ? 'TS source' : 'JS source'),
   files: filesFor,

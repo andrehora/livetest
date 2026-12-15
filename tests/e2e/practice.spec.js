@@ -7,14 +7,14 @@ import { CODE_LOAD, allPassed, codeReady, codeRun, openApp } from './app.mjs';
 test.describe('Practice', () => {
   test('opens the answer once every test passes and covers every line', async ({ page }) => {
     test.setTimeout(2 * CODE_LOAD);
-    const { errors } = await openApp(page, { hash: '#python#calculator' });
+    const { errors } = await openApp(page, { hash: '#python#pytest#calculator' });
     // Calculator's lesson, from the Example | Practice switch after the picker
     const practice = page.locator('#practiceBtn');
     await practice.click();
     await expect(practice).toHaveAttribute('aria-pressed', 'true');
     await expect(page.locator('.area-seg [data-area="code"]')).toHaveAttribute('aria-pressed', 'true');
     expect(await page.evaluate(() => window.livetest.modes.get())).toBe('python-practice');
-    expect(new URL(page.url()).hash).toBe('#python-practice');
+    expect(new URL(page.url()).hash).toBe('#python-practice#pytest#username');
 
     // The picker names the lesson, with its idea; the panels hold it, with pytest
     // alone and no other grader
@@ -117,7 +117,7 @@ def test_suggests_the_next_free_username():
   });
 
   test('the Practice button is locked on an example without a lesson, and a lesson locks the bar until Example is pressed', async ({ page }) => {
-    const { errors } = await openApp(page, { hash: '#python#palindrome' });
+    const { errors } = await openApp(page, { hash: '#python#pytest#palindrome' });
     const practice = page.locator('#practiceBtn'), now = () => page.evaluate(() => window.livetest.modes.get());
     await expect(practice).toBeEnabled();
     await expect(practice).toHaveAttribute('aria-pressed', 'false');
@@ -141,7 +141,7 @@ def test_suggests_the_next_free_username():
     await expect(practice).toBeEnabled();
     await practice.click();
     expect(await now()).toBe('python-practice');
-    expect(new URL(page.url()).hash).toBe('#python-practice#anagram');
+    expect(new URL(page.url()).hash).toBe('#python-practice#pytest#anagram');
     await expect(page.locator('#siteName')).toHaveText('Anagram');
     await expect(page.locator('#siteGoal')).toHaveText('Parametrized tests');
     await expect(page.locator('#tabs .tab[data-site="palindrome"]')).toHaveAttribute('aria-pressed', 'true');
@@ -167,7 +167,7 @@ def test_suggests_the_next_free_username():
     await expect(page.locator('#siteBtn')).toHaveAttribute('title', 'Choose an example');
 
     // A lesson opened by its link is locked as well
-    await page.evaluate(() => { location.hash = '#python-practice#anagram'; });
+    await page.evaluate(() => { location.hash = '#python-practice#pytest#anagram'; });
     await expect.poll(now).toBe('python-practice');
     await expect(page.locator('#nextSite')).toBeDisabled();
     expect(errors).toEqual([]);
@@ -204,7 +204,7 @@ def test_suggests_the_next_free_username():
 
   test('a lesson about parameterized tests waits for one, in words for any framework', async ({ page }) => {
     test.setTimeout(2 * CODE_LOAD);
-    const { errors } = await openApp(page, { hash: '#python-practice#anagram' });
+    const { errors } = await openApp(page, { hash: '#python-practice#pytest#anagram' });
     await expect(page.locator('#siteName')).toHaveText('Anagram');
     // A lesson that names no tools looks as Username does: Practice's own panels and nothing more
     await expectPracticeDefault(page);
@@ -222,7 +222,7 @@ def test_suggests_the_next_free_username():
 
   test('a lesson about true and false waits for a check of each', async ({ page }) => {
     test.setTimeout(2 * CODE_LOAD);
-    const { errors } = await openApp(page, { hash: '#python-practice#pin-code' });
+    const { errors } = await openApp(page, { hash: '#python-practice#pytest#pin-code' });
     await expect(page.locator('#siteName')).toHaveText('Pin code');
     await expectPracticeDefault(page);
     await codeReady(page, /^Python 3\.\d+\.\d+ · pytest/);
@@ -239,7 +239,7 @@ def test_suggests_the_next_free_username():
 
   test('a lesson about exceptions waits for a test that expects one', async ({ page }) => {
     test.setTimeout(2 * CODE_LOAD);
-    const { errors } = await openApp(page, { hash: '#python-practice#elevator' });
+    const { errors } = await openApp(page, { hash: '#python-practice#pytest#elevator' });
     await expect(page.locator('#siteName')).toHaveText('Elevator');
     await expectPracticeDefault(page);
     await codeReady(page, /^Python 3\.\d+\.\d+ · pytest/);
@@ -255,7 +255,7 @@ def test_suggests_the_next_free_username():
 
   test('a lesson about setup waits for tests that share it', async ({ page }) => {
     test.setTimeout(2 * CODE_LOAD);
-    const { errors } = await openApp(page, { hash: '#python-practice#jukebox' });
+    const { errors } = await openApp(page, { hash: '#python-practice#pytest#jukebox' });
     await expect(page.locator('#siteName')).toHaveText('Jukebox');
     await expectPracticeDefault(page);
     await codeReady(page, /^Python 3\.\d+\.\d+ · pytest/);
@@ -271,7 +271,7 @@ def test_suggests_the_next_free_username():
 
   test('a lesson about flaky tests waits for 10 runs in a row', async ({ page }) => {
     test.setTimeout(2 * CODE_LOAD);
-    const { errors } = await openApp(page, { hash: '#python-practice#password' });
+    const { errors } = await openApp(page, { hash: '#python-practice#pytest#password' });
     await expect(page.locator('#siteName')).toHaveText('Password');
     // Repeat, which every lesson has, is how it runs 10 in a row
     await expect(page.locator('.code-tests-panel .repeat-field')).toBeVisible();
@@ -291,7 +291,7 @@ def test_suggests_the_next_free_username():
 
   test('a lesson about a bug in the code opens the code, fixed, as its answer', async ({ page }) => {
     test.setTimeout(2 * CODE_LOAD);
-    const { errors } = await openApp(page, { hash: '#python-practice#coupon' });
+    const { errors } = await openApp(page, { hash: '#python-practice#pytest#coupon' });
     await expect(page.locator('#siteName')).toHaveText('Coupon');
     await codeReady(page, /^Python 3\.\d+\.\d+ · pytest/);
     await page.locator('#codeRepeat').selectOption('10');
@@ -312,7 +312,7 @@ def test_suggests_the_next_free_username():
 
   test('a lesson about too restrictive a check passes 10 runs in a row once it is loosened', async ({ page }) => {
     test.setTimeout(2 * CODE_LOAD);
-    const { errors } = await openApp(page, { hash: '#python-practice#taxi' });
+    const { errors } = await openApp(page, { hash: '#python-practice#pytest#taxi' });
     await expect(page.locator('#siteName')).toHaveText('Taxi');
     await expect(page.locator('.code-tests-panel .repeat-field')).toBeVisible();
     await codeReady(page, /^Python 3\.\d+\.\d+ · pytest/);
@@ -325,7 +325,7 @@ def test_suggests_the_next_free_username():
 
   test('a lesson about a real service asks for no line coverage, since its answer never calls it', async ({ page }) => {
     test.setTimeout(2 * CODE_LOAD);
-    const { errors } = await openApp(page, { hash: '#python-practice#stock' });
+    const { errors } = await openApp(page, { hash: '#python-practice#pytest#stock' });
     await expect(page.locator('#siteName')).toHaveText('Stock');
     await codeReady(page, /^Python 3\.\d+\.\d+ · pytest/);
     await page.locator('#codeRepeat').selectOption('10');
@@ -337,7 +337,7 @@ def test_suggests_the_next_free_username():
 
   test('a lesson about branches shows them, and waits for every one', async ({ page }) => {
     test.setTimeout(2 * CODE_LOAD);
-    const { errors } = await openApp(page, { hash: '#python-practice#museum' });
+    const { errors } = await openApp(page, { hash: '#python-practice#pytest#museum' });
     await expect(page.locator('#siteName')).toHaveText('Museum');
     await expect(page.locator('#siteGoal')).toHaveText('Code coverage');
     await codeReady(page, /^Python 3\.\d+\.\d+ · pytest/);
@@ -361,7 +361,7 @@ def test_suggests_the_next_free_username():
 
   test('a failing test in a lesson says why in Results and Output, after Goal', async ({ page }) => {
     test.setTimeout(2 * CODE_LOAD);
-    const { errors } = await openApp(page, { hash: '#python-practice#jukebox' });
+    const { errors } = await openApp(page, { hash: '#python-practice#pytest#jukebox' });
     await codeReady(page, /^Python 3\.\d+\.\d+ · pytest/);
     const tests = page.locator('#codeTestsEd textarea');
     await tests.fill((await tests.inputValue()) + '\n\ndef test_breaks():\n    assert 1 == 2\n');

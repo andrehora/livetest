@@ -26,7 +26,7 @@ test.describe('Python mode', () => {
 
     // The picker lists the Python examples, Counter first
     await expect(page.locator('#siteName')).toHaveText('Counter');
-    await expect(page.locator('#siteCount')).toHaveText('1 of 85');
+    await expect(page.locator('#siteCount')).toHaveText('1 of 88');
     await expect(page.locator('#codeFile')).toHaveText('counter.py');
     await expect(page.locator('#codeTestsFile')).toHaveText('test_counter.py');
     await expect(page.locator('.code-fw [data-fw="pytest"]')).toHaveAttribute('aria-pressed', 'true');
@@ -34,14 +34,14 @@ test.describe('Python mode', () => {
     await expect(page.locator('#codeTestsEd textarea')).toHaveValue(/^def test_starts_at_zero\(\)/m);
     await expect(page.locator('#codeCount')).toHaveText('5 tests');
     await expect(page.locator('#codeResults .code-name').first()).toHaveText('test_starts_at_zero');
-    expect(new URL(page.url()).hash).toBe('#python');
+    expect(new URL(page.url()).hash).toBe('#python#pytest#counter');
     // What the example teaches sits beside its name in the picker's button
     await expect(page.locator('#siteGoal')).toHaveText('First tests');
 
     // Another example, and the link follows
     await choose(page, 'Stack');
     await expect(page.locator('#codeFile')).toHaveText('stack.py');
-    expect(new URL(page.url()).hash).toBe('#python#stack');
+    expect(new URL(page.url()).hash).toBe('#python#pytest#stack');
     await page.click('#nextSite');
     await expect(page.locator('#siteName')).toHaveText('Notes file');
 
@@ -76,7 +76,7 @@ test.describe('Python mode', () => {
     await expect(page.locator('#codeTestsFile')).toHaveText('test_new.py');
     await expect(code).toHaveValue('');
     await expect(tests).toHaveValue('');
-    expect(new URL(page.url()).hash).toBe('#python#new');
+    expect(new URL(page.url()).hash).toBe('#python#pytest#new');
 
     // What you write there runs like any example's tests
     await code.fill('def double(n):\n    return n * 2\n');
@@ -264,7 +264,7 @@ test.describe('Python mode', () => {
   });
 
   test('each panel\'s Reset puts its own file back as it ships, and undo takes it back', async ({ page }) => {
-    const { errors } = await openApp(page, { mode: 'python' });
+    const { errors } = await openApp(page, { hash: '#python#pytest#calculator' });
     const tests = page.locator('#codeTestsEd textarea'), code = page.locator('#codeEd textarea');
     await expect(tests).toHaveValue(/^def test_adds_two_numbers\(\)/m);
     const shippedTests = await tests.inputValue(), shippedCode = await code.inputValue();
@@ -683,7 +683,7 @@ test.describe('Python mode', () => {
     await panel.locator('[data-codesmells="all"]').click();
     await expect(panel.locator('[data-codesmells="all"]')).toHaveAttribute('aria-pressed', 'true');
     // Bank account and Cart repeat their setup, on purpose
-    await expect(score).toHaveText(/^\d+ of 85 examples have one$/);
+    await expect(score).toHaveText(/^\d+ of 86 examples have one$/);
     await expect(group('duplication-of-setup').locator('.smell-what')).toContainText(['Cart', 'Bank account']);
     // Every smell is named, whether or not an example has it, the most common first
     await expect(panel.locator('.smell-group')).toHaveCount(4);
@@ -731,8 +731,8 @@ test.describe('Python mode', () => {
 
     // All examples runs every example as it is chosen
     await panel.locator('[data-codecov="all"]').click();
-    await expect(panel.locator('.rank-score')).toHaveText(/^\d+ of 85 files fully covered$/, { timeout: PYTHON });
-    await expect(rows).toHaveCount(85);
+    await expect(panel.locator('.rank-score')).toHaveText(/^\d+ of 86 files fully covered$/, { timeout: PYTHON });
+    await expect(rows).toHaveCount(86);
     const pcts = await panel.locator('.rank-lines').allTextContents();
     expect(pcts.map(parseFloat)).toEqual(pcts.map(parseFloat).sort((a, b) => b - a));
     // Water teaches coverage: its tests leave a line unrun
@@ -756,15 +756,15 @@ test.describe('Python mode', () => {
     expect(await ed.evaluate(t => t.value.slice(0, t.selectionStart).split('\n').length)).toBe(at);
     // Back on All examples, the ranking is still up to date, so nothing runs
     await panel.locator('[data-codecov="all"]').click();
-    await expect(rows).toHaveCount(85);
-    await expect(panel.locator('.rank-score')).toHaveText(/^\d+ of 85 files fully covered$/);
+    await expect(rows).toHaveCount(86);
+    await expect(panel.locator('.rank-score')).toHaveText(/^\d+ of 86 files fully covered$/);
     // An edit makes it stale, so choosing it again measures again
     await panel.locator('[data-codecov="all"]').click();
     await ed.evaluate(t => { t.value += '\n'; t.dispatchEvent(new Event('input')); });
     await expect(panel.locator('.list-note')).toHaveText('The code changed after the last run. Run the tests to measure it again.');
     await panel.locator('[data-codecov="all"]').click();
     await expect(panel.locator('.rank-score')).toHaveText(/^Measuring/);
-    await expect(panel.locator('.rank-score')).toHaveText(/^\d+ of 85 files fully covered$/, { timeout: PYTHON });
+    await expect(panel.locator('.rank-score')).toHaveText(/^\d+ of 86 files fully covered$/, { timeout: PYTHON });
     await expect(panel.locator('.list-note')).toHaveCount(0);
     // The tab has no Run button: Measure all examples is what measures it
     await expect(panel.locator('.mut-head > button')).toHaveCount(1);
@@ -781,7 +781,7 @@ test.describe('Python mode', () => {
     await expect(panel.locator('.rank-row')).toHaveCount(1, { timeout: PYTHON });
     await expect(panel.locator('.rank-sort')).toHaveCount(0);
     await panel.locator('[data-codecov="all"]').click();
-    await expect(panel.locator('.rank-score')).toHaveText(/^\d+ of 85 files fully covered$/, { timeout: PYTHON });
+    await expect(panel.locator('.rank-score')).toHaveText(/^\d+ of 86 files fully covered$/, { timeout: PYTHON });
     const pcts = col => panel.locator(`.rank-${col}`).allTextContents();
     const nums = list => list.filter(t => t.endsWith('%')).map(parseFloat);
     const desc = list => [...list].sort((a, b) => b - a), asc = list => [...list].sort((a, b) => a - b);
@@ -802,7 +802,7 @@ test.describe('Python mode', () => {
       expect(n).toEqual(order(n));
       expect(br.slice(n.length).every(t => t === '–'), 'a file with no branch is not last').toBe(true);
     }
-    await expect(panel.locator('.rank-row')).toHaveCount(85);
+    await expect(panel.locator('.rank-row')).toHaveCount(86);
     expect(errors).toEqual([]);
   });
 
@@ -813,6 +813,7 @@ test.describe('Python mode', () => {
     await page.click('.code-seg [data-codetab="mutation"]');
     const ids = await page.evaluate(() => [...document.querySelectorAll('#tabs .tab')].map(b => b.dataset.site));
     const runBtn = page.locator('.mut-run'), problems = [];
+    // Real world examples have no Create
     for (const fw of ['unittest', 'pytest']){
       await page.evaluate(fw => window.livetest.code.framework(fw), fw);
       for (const id of await mutatedCodeIds(ids, [fw])){
@@ -917,7 +918,7 @@ test.describe('Python mode', () => {
     const { errors } = await openApp(page, { mode: 'python' });
     await ready(page);
     const ids = await page.evaluate(() => [...document.querySelectorAll('#tabs .tab')].map(b => b.dataset.site));
-    expect(ids).toHaveLength(85);
+    expect(ids).toHaveLength(88);
     const failures = [];
     for (const fw of ['unittest', 'pytest']){
       await page.evaluate(fw => window.livetest.code.framework(fw), fw);
@@ -939,7 +940,7 @@ test.describe('Python mode', () => {
 
   test('Create starts from the names, sorts them as you write, and Check says what a test misses', async ({ page }) => {
     test.setTimeout(2 * PYTHON);
-    const { errors } = await openApp(page, { hash: '#python-create#calculator' });
+    const { errors } = await openApp(page, { hash: '#python-create#pytest#calculator' });
     await expect(page.locator('.area-seg [data-area="code"]')).toHaveAttribute('aria-pressed', 'true');
     await expect(page.locator('.code-lang [data-lang="python"]')).toHaveAttribute('aria-pressed', 'true');
     await expect(page.locator('.code-seg [data-codetab="create"]')).toHaveAttribute('aria-pressed', 'true');
@@ -972,7 +973,7 @@ class MyTest(unittest.TestCase):
     await expect(group('nocheck')).toHaveText(['test_divides_into_a_decimal']);
     await expect(page.locator('#codeCreate .create-group[data-state="nocheck"] .create-m')).toHaveText(/^misses 1 of \d+: line 16, \/ → \*$/);
     await expect(page.locator('.brief-score')).toHaveText('1 of 12 done');
-    expect(new URL(page.url()).hash).toBe('#python-create#calculator');
+    expect(new URL(page.url()).hash).toBe('#python-create#unittest#calculator');
 
     // An edit to a test makes only that one unchecked
     await tests.fill((await tests.inputValue()).replace('add(2, 3), 5', 'add(2, 2), 4'));
@@ -990,13 +991,14 @@ class MyTest(unittest.TestCase):
 
   test('the example\'s own tests are all done in Create, in both frameworks', async ({ page }) => {
     test.setTimeout(4 * PYTHON);
-    const { errors } = await openApp(page, { hash: '#python-create' });
+    const { errors } = await openApp(page, { hash: '#python-create#pytest#counter' });
     await ready(page);
     const ids = await page.evaluate(() => [...document.querySelectorAll('#tabs .tab')].map(b => b.dataset.site));
     const tests = page.locator('#codeTestsEd textarea'), problems = [];
+    // Real world examples have no Create
     for (const fw of ['unittest', 'pytest']){
       await page.evaluate(fw => window.livetest.code.framework(fw), fw);
-      for (const id of await steadyCodeIds(ids, [fw])){
+      for (const id of await mutatedCodeIds(ids, [fw])){
         await page.evaluate(id => window.livetest.code.select(id), id);
         const file = `test_${id.replace(/-/g, '_')}.py`;
         await expect(page.locator('#codeTestsFile')).toHaveText(file);
@@ -1014,7 +1016,7 @@ class MyTest(unittest.TestCase):
 
   test('autocomplete writes a test, and the checks the framework has', async ({ page }) => {
     test.setTimeout(2 * PYTHON);
-    const { errors } = await openApp(page, { mode: 'python' });
+    const { errors } = await openApp(page, { hash: '#python#pytest#calculator' });
     const tests = page.locator('#codeTestsEd textarea'), pop = page.locator('#codeAc');
     await expect(tests).toHaveValue(/import pytest/);
     // At the end of the file, on a line of its own

@@ -118,7 +118,7 @@ Some example tests are smelly on purpose, with no comment saying so (`smells.tes
 - Copy: sentence case. Errors say how to fix. Tooltips are a few words.
 - Accessible: focus rings, labels, ARIA states, keyboard, reduced motion.
 - No `scrollIntoView` in the iframe; use `scrollWithinFrame`.
-- Hash: mode then example (`#python#stack`). Home is Python.
+- Hash: sites are mode then site (`#e2e#login`, the first site left out). Unit is every part: language (the profile's `link`) and side, framework, example (`#python#pytest#stack`, `#typescript-create#mocha#stack`, `#python-practice#pytest#username`). Home is `/`, Python.
 - Create, Mutation and Smells are Results tabs; Create is last and is a mode.
 - No Stop button: Run tests becomes Stop; Esc stops.
 - The YAML editor refuses paste and drop. Code editors allow both.

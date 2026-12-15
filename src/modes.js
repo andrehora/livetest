@@ -30,8 +30,9 @@ import { mode, setAppMode, setCodeExample } from './state.js';
 
    The bar asks Code or Site, and the Results panel's Create tab Explore or
    Create. In Code, which language (Python, JavaScript or TypeScript) is the
-   Tests panel's switch. They are still one value here, so links and the
-   stylesheet read it as one: "python" and "python-create" are Python's two (code/code.js),
+   Tests panel's switch. They are still one value here, so the stylesheet
+   reads it as one (links write JS/TS's TypeScript as "#typescript",
+   share.js): "python" and "python-create" are Python's two (code/code.js),
    "explore" and "create" the sites'. Changing either keeps the side you were
    on, and Code comes back to the language you left.
 
