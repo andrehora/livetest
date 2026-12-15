@@ -18,6 +18,9 @@ test('the header names the mode, the example and its actions', async ({ page }) 
     - button "Previous example"
     - button "Login"
     - button "Next example"
+    - group "Theme":
+      - button "Light" [pressed]
+      - button "Dark"
     - button "Reset"
     - button "Share"
     - link "LiveTest on GitHub"

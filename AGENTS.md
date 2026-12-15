@@ -41,7 +41,7 @@ A module lives in its mode's folder; shared ones in `src/`. Drop the folder pref
 
 ## Module rules
 
-- Only `main.js` boots. Others never call across modules at load time.
+- Only `main.js` boots. Others never call across modules at load time. The exception is `theme-boot.js`, a classic script in `<head>` that sets the stored theme before the first paint.
 - Shared state in `state.js` (`code/core.js` for unit modes), changed via setters.
 - Unimported modules never run.
 - Modules talk via `livetest:*` events.
@@ -126,7 +126,7 @@ Some example tests are smelly on purpose, with no comment saying so (`smells.tes
 
 ## Storage
 
-- Keys: `live-test-runner` and `:create`, `:history`, `:status`, `:site-keys`, `:layout`.
+- Keys: `live-test-runner` and `:create`, `:history`, `:status`, `:site-keys`, `:layout`, `:theme`.
 - Always `try/catch`.
 - Never store the catalog, scores, mutation results, edited markup or code edits.
 - Reset clears all keys except layout, theme and mode.

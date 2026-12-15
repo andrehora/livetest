@@ -11,7 +11,7 @@
   --ctl-font:16px; --ctl-pad:10px 12px;   /* 16px: anything smaller makes iOS zoom on focus */
   --icon-tap:42px; --chev:36px;
   --code-font:13.5px; --code-line:21px;   /* below 16px: main.js keeps iOS from zooming on focus */
-  box-sizing:border-box;
+  box-sizing:border-box; color-scheme:light;
   padding-top:env(safe-area-inset-top,0px); padding-bottom:env(safe-area-inset-bottom,0px);
 }
 @media (prefers-color-scheme: dark){
@@ -20,6 +20,7 @@
     --run:#7AA5FF; --on-run:#0B1426; --running:#FACC15; --running-ink:#FACC15; --active:#8792A6; --active-ink:#C3CBD9; --logo-bg:#F3F4F6; --logo-pad:1.5px; --pass:#4CC38A; --fail:#F0735C; --warn:#E3B341; --rec:#FF6B5E; --diff:#B794F6;
     --syn-key:#C4B5FD; --syn-act:#FBBF24; --syn-str:#86EFAC; --syn-var:#F9A8D4; --syn-com:#6B7588; --syn-num:#67E8F9;
     --shadow:0 1px 2px rgba(0,0,0,.4);
+    color-scheme:dark;
   }
 }
 :root[data-theme="dark"]{
@@ -27,6 +28,7 @@
   --run:#7AA5FF; --on-run:#0B1426; --running:#FACC15; --running-ink:#FACC15; --active:#8792A6; --active-ink:#C3CBD9; --logo-bg:#F3F4F6; --logo-pad:1.5px; --pass:#4CC38A; --fail:#F0735C; --warn:#E3B341; --rec:#FF6B5E; --diff:#B794F6;
   --syn-key:#C4B5FD; --syn-act:#FBBF24; --syn-str:#86EFAC; --syn-var:#F9A8D4; --syn-com:#6B7588; --syn-num:#67E8F9;
   --shadow:0 1px 2px rgba(0,0,0,.4);
+  color-scheme:dark;
 }
 html{scroll-padding-top:env(safe-area-inset-top,0px);-webkit-text-size-adjust:100%}
 *,*::before,*::after{box-sizing:inherit}
@@ -402,6 +404,9 @@ button.smell-line:hover{background:color-mix(in srgb,var(--ink) 6%,transparent)}
 /* The choice in force, in every switch: tinted and edged in the controls' blue,
    enough to find at a glance without the weight of a filled button */
 .seg button[aria-pressed="true"]{font-weight:600;background:color-mix(in srgb,var(--run) 16%,var(--panel));color:var(--ink);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--run) 60%,transparent)}
+/* Light and dark, both in view: the one showing is pressed */
+.theme-seg{flex:none}
+.theme-seg button{padding:5px 8px}
 /* The mode governs every panel below, not just what one of them shows, so its
    button is filled rather than merely lifted: the bar says which app this is
    from across the room. Ink on panel inverts with the theme, so it reads in
@@ -761,6 +766,8 @@ dialog::backdrop{background:rgba(10,14,22,.5)}
      so the first is theirs. They tighten to fit three names beside the mark. */
   .appbar #share,.appbar #reset,.repo-link{height:var(--icon-tap);min-height:0;padding:0 6px;gap:5px;font-size:13px;border-radius:var(--small-r)}
   .appbar #share svg.i,.appbar #reset svg.i,.repo-link svg.i{width:17px;height:17px}
+  /* The theme's two sides as tall as the actions beside them, inside the group's border */
+  .theme-seg button{min-height:calc(var(--icon-tap) - 6px);padding:0 8px}
 
   /* Panel heads: the actions get a line of their own rather than being squeezed */
   .panel-head{flex-wrap:wrap;row-gap:2px;padding:8px 10px}
@@ -793,7 +800,7 @@ dialog::backdrop{background:rgba(10,14,22,.5)}
   .appbar .picker{order:3;flex:1 1 100%;min-width:0;margin-left:0}
   .site-btn{min-width:0}
   /* The screen-size toggle goes, but Site/HTML stays, at a size worth tapping */
-  .seg{display:none} .area-seg{display:inline-grid} .view-seg,.res-seg,.code-seg,.code-fw,.code-lang,.code-flowseg,.cov-seg,.cmp-fw,.cmp-lang{display:inline-flex}
+  .seg{display:none} .area-seg{display:inline-grid} .view-seg,.theme-seg,.res-seg,.code-seg,.code-fw,.code-lang,.code-flowseg,.cov-seg,.cmp-fw,.cmp-lang{display:inline-flex}
   .view-seg button,.res-seg button,.code-seg button,.code-fw button,.code-lang button,.cmp-fw button,.cmp-lang button{min-height:var(--small-tap);padding:0 12px;font-size:var(--small-font)}
   .code-lang button,.cmp-lang button{padding:0 6px}
   /* On a phone the frameworks are told apart by name; the languages keep their logos, their only label */
@@ -889,7 +896,9 @@ dialog::backdrop{background:rgba(10,14,22,.5)}
   .appbar #share,.appbar #reset,.appbar .repo-link{flex:1 1 auto;justify-content:center}
   /* The language and the mode are what every panel below answers to, so they
      take the second row between them, 60/40 like the example's row below. */
-  .appbar .area-seg{order:2;flex:1 1 100%;min-width:0}
+  .appbar .area-seg{order:2;flex:1 1 calc(100% - 110px);min-width:0}
+  /* The theme's two icons end that row, so the first keeps its three names */
+  .appbar .theme-seg{order:2;flex:none}
   .appbar .area-seg button{flex:1 1 0;min-width:0;padding:0 4px}
   /* No Create on a phone: writing tests from nothing needs a keyboard and
      room. The code modes' other five tabs share one row with the fold. */

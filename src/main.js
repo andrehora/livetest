@@ -25,6 +25,7 @@ import './html/dialog.js';          // registers the export dialog and its Copy 
 import './html/complete.js';       // registers the editor's suggestion list
 import './code/complete.js';   // and the code modes' one
 import './code/compare.js';    // the code modes' tests, large and side by side
+import { setTheme, theme } from './theme.js';
 
 /* ---------- Wiring ---------- */
 // The code editors are under 16px on a phone, and iOS zooms in on focusing
@@ -132,6 +133,7 @@ window.livetest = {
   catalog: { harvest, snapshot, clear: clearCatalog },
   bugs: { report: bugReport, list: bugsFor, hunt, inject, repair, render: renderBugs },
   modes: { set: setMode, get: () => mode },
+  theme: { set: setTheme, get: theme },
   tabs: { set: setResultsTab, get: () => resultsTab },
   runs: () => runsDone,
   smells: {
