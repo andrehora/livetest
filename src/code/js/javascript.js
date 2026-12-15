@@ -142,8 +142,8 @@ export const JAVASCRIPT = {
   label: (v, fw, lang) => `${lang === 'ts' ? `TypeScript ${v.typescript}` : `JavaScript (${v.browser})`} · `
     + (fw === 'mocha' ? `Mocha ${v.mocha} + Chai ${v.chai} + Sinon ${v.sinon}` : `Jasmine ${v.jasmine}`),
   frameworks: [
-    { id: 'jasmine', label: 'Jasmine', logo: 'jasmine', title: 'Tests with Jasmine' },
-    { id: 'mocha', label: 'Mocha', logo: 'mocha', title: 'Tests with Mocha and Chai' }
+    { id: 'jasmine', label: 'Jasmine', title: 'Tests with Jasmine' },
+    { id: 'mocha', label: 'Mocha', title: 'Tests with Mocha and Chai' }
   ],
   langs: [
     { id: 'js', label: 'JavaScript', logo: 'javascript', title: 'JavaScript' },

@@ -60,15 +60,14 @@ async function textOf(c, id){
 }
 
 // The Tests panel's switches, as code/code.js draws them: the languages by
-// their logos alone, the frameworks by logo and name
+// their logos alone, the frameworks by name alone
 function button(it, pressed, logoOnly, has = true){
   const b = document.createElement('button');
   b.type = 'button'; b.title = has ? it.title : `Not written for ${it.label}`;
   b.disabled = !has;
   b.setAttribute('aria-pressed', String(pressed));
-  b.innerHTML = LOGOS[it.logo] || '';
-  if (logoOnly) b.setAttribute('aria-label', it.label);
-  else b.append(Object.assign(document.createElement('span'), { textContent: it.label }));
+  if (logoOnly){ b.innerHTML = LOGOS[it.logo] || ''; b.setAttribute('aria-label', it.label); }
+  else b.textContent = it.label;
   return b;
 }
 function drawSwitches(pane){

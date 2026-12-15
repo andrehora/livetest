@@ -11,12 +11,11 @@ import { loadApp, persist, stashEditor, testsFor } from './html/sites.js';
 import { editorSite, mode, previewTimer, recording, running, setCurrentSite, setEditorSite } from './state.js';
 import { paintTabs } from './ui.js';
 
-/* ---------- Site picker: 100 examples, grouped and searchable ---------- */
+/* ---------- Site picker: the examples, grouped ---------- */
 export const CATEGORIES = [...new Set(SITE_IDS.map(id => SITES[id].category))];
-export const siteBtn = $id('siteBtn'), sitePop = $id('sitePop'), siteSearch = $id('siteSearch');
-siteSearch.placeholder = 'Search examples';
+export const siteBtn = $id('siteBtn'), sitePop = $id('sitePop');
 // A code mode lists its own examples, in the order they are written to be met.
-// A lesson is its example's (modes.js's Practice button), so while one is open
+// A lesson is its example's (modes.js's Example | Practice switch), so while one is open
 // the list is Python's, on the example the lesson belongs to.
 const listMode = () => (isPractice(mode) ? 'python' : codeModeOf(mode));
 const profile = () => CODE_MODES[listMode()];
@@ -27,7 +26,6 @@ const current = () => (isPractice(mode) ? PRACTICE[exampleOf(mode)].from : profi
 const pick = id => (isPractice(mode)
   ? document.dispatchEvent(new CustomEvent('livetest:leave-practice', { detail: { example: id } }))
   : selectExample(id));
-const nameOf = id => (profile() ? profile().examples : SITES)[id]?.name || '';
 // New is beside the list, not in it: a blank file and tests in the Tests panel's language
 const NEW_EXAMPLE = { name: 'New', teaches: 'Your own code and tests' };
 const newBtn = $id('newCode');
@@ -52,24 +50,32 @@ function renderExampleTabs(){
     const b = document.createElement('button');
     // What it teaches first, the name after it: a student looks for the idea
     b.type = 'button'; b.className = 'tab ex-tab'; b.dataset.site = id;
-    b.innerHTML = '<span class="tsub"></span><span class="tname"></span>';
+    b.innerHTML = '<span class="tnum" aria-hidden="true"></span><span class="tsub"></span><span class="tname"></span>';
+    b.querySelector('.tnum').textContent = p.ids.indexOf(id) + 1;
     b.querySelector('.tname').textContent = p.examples[id].name;
     b.querySelector('.tsub').textContent = p.examples[id].teaches;
     b.addEventListener('click', () => { closePicker(true); pick(id); });
     group.appendChild(b);
   }
 }
+// A lightbulb marks a lesson, as on the switch's Practice side
+const BULB = '<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2V16h5v-.1c0-.8.4-1.5 1-2A6 6 0 0 0 12 3z"/></svg>';
 function setExampleView(id){
-  const ex = profile().examples[id] || NEW_EXAMPLE;
+  // A lesson open, the button names it; the list stays on its example
+  const lesson = isPractice(mode) ? PRACTICE[exampleOf(mode)] : null;
+  const ex = lesson || profile().examples[id] || NEW_EXAMPLE;
   tabsEl.querySelectorAll('.tab').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.site === id)));
-  $id('siteSwatch').innerHTML = '';
+  $id('siteSwatch').innerHTML = lesson ? BULB : '';
+  $id('siteSwatch').style.removeProperty('--cat');
   $id('siteName').textContent = ex.name;
   // What the example teaches, before its name, as in the list
   $id('siteGoal').textContent = ex.teaches;
   siteBtn.classList.add('leads-goal');
   $id('siteName').before($id('siteGoal'));
   delete siteBtn.dataset.status;
-  siteBtn.title = 'Choose an example';
+  if (lesson) siteBtn.setAttribute('aria-label', `Practice: ${ex.teaches} ${ex.name}`);
+  else siteBtn.removeAttribute('aria-label');
+  siteBtn.title = lesson ? 'Choose Example to leave the lesson' : 'Choose an example';
   setCount(id);
 }
 document.addEventListener('livetest:code-example', () => setExampleView(current()));
@@ -87,7 +93,8 @@ export function renderTabs(){
     for (const id of SITE_IDS.filter(i => SITES[i].category === cat)){
       const b = document.createElement('button');
       b.type = 'button'; b.className = 'tab'; b.dataset.site = id;
-      b.innerHTML = '<span class="tname"></span><span class="tres" aria-hidden="true"></span>';
+      b.innerHTML = '<span class="tnum" aria-hidden="true"></span><span class="tname"></span><span class="tres" aria-hidden="true"></span>';
+      b.querySelector('.tnum').textContent = SITE_IDS.indexOf(id) + 1;
       b.querySelector('.tname').textContent = SITES[id].name;
       b.addEventListener('click', () => { closePicker(true); selectSite(id); });
       group.appendChild(b);
@@ -103,6 +110,7 @@ export function setView(id){
   swatch.innerHTML = catIconSvg(SITES[id].category);
   swatch.style.setProperty('--cat', SITES[id].accent);
   $id('siteName').textContent = SITES[id].name;
+  siteBtn.removeAttribute('aria-label');
   $id('siteGoal').textContent = '';
   siteBtn.classList.remove('leads-goal');
   $id('siteName').after($id('siteGoal'));
@@ -128,23 +136,17 @@ function setCount(id){
 // The All examples tab in the panel is where "which examples have one" is
 // answered now, and it names them.
 export const listed = () => (profile() ? profile().ids : SITE_IDS);
-function filterSites(q){
-  q = q.trim().toLowerCase();
+// Only the examples the mode lists, and only the groups that have one
+function showListed(){
   const inList = new Set(listed());
-  let shown = 0;
   tabsEl.querySelectorAll('.pop-group').forEach(g => {
-    const catHit = g.querySelector('.pop-cat').textContent.toLowerCase().includes(q);
     let any = false;
     g.querySelectorAll('.tab').forEach(b => {
-      const hit = inList.has(b.dataset.site)
-        && (!q || catHit || nameOf(b.dataset.site).toLowerCase().includes(q) || b.dataset.site.includes(q)
-          || !!profile()?.examples[b.dataset.site]?.teaches.toLowerCase().includes(q));
-      b.hidden = !hit; if (hit){ any = true; shown++; }
+      const hit = inList.has(b.dataset.site);
+      b.hidden = !hit; if (hit) any = true;
     });
     g.hidden = !any;
   });
-  $id('popEmpty').textContent = 'No examples match.';
-  $id('popEmpty').hidden = shown > 0;
 }
 // The count and the stepper follow the list. A code mode has a list of its
 // own, so crossing into one or out of it draws the other list.
@@ -161,17 +163,20 @@ const relist = () => {
   }
   // In and out of a lesson the list stays, but the example may not
   if (now) setExampleView(current()); else setCount(current());
-  if (!sitePop.hidden) filterSites(siteSearch.value);
+  if (!sitePop.hidden) showListed();
 };
 document.addEventListener('livetest:mode', relist);
 function openPicker(){
   // The room below the picker, which a narrow screen's list keeps to (app.css)
   sitePop.style.setProperty('--pop-room', `${Math.round(innerHeight - siteBtn.getBoundingClientRect().bottom - 12)}px`);
   sitePop.hidden = false; siteBtn.setAttribute('aria-expanded', 'true');
-  siteSearch.value = ''; filterSites('');
-  siteSearch.focus({ preventScroll: true });
+  showListed();
   showCurrent();
+  // Focus on the example showing, or else the first, for the arrows to walk from
+  const items = shownTabs();
+  (items.find(b => b.getAttribute('aria-pressed') === 'true') || items[0])?.focus({ preventScroll: true });
 }
+const shownTabs = () => [...tabsEl.querySelectorAll('.tab:not([hidden])')].filter(b => !b.closest('.pop-group').hidden);
 // The example showing, in the middle of the list
 function showCurrent(){
   const cur = tabsEl.querySelector('.tab[aria-pressed="true"]');
@@ -183,19 +188,17 @@ export function closePicker(refocus){
   if (refocus) siteBtn.focus({ preventScroll: true });
 }
 siteBtn.addEventListener('click', () => sitePop.hidden ? openPicker() : closePicker());
-siteSearch.addEventListener('input', () => filterSites(siteSearch.value));
 document.addEventListener('pointerdown', e => { if (!sitePop.hidden && !e.target.closest('.picker')) closePicker(); });
 sitePop.addEventListener('keydown', e => {
-  const items = [...tabsEl.querySelectorAll('.tab:not([hidden])')].filter(b => !b.closest('.pop-group').hidden);
+  const items = shownTabs();
   if (e.key === 'Escape'){ e.preventDefault(); e.stopPropagation(); closePicker(true); }
   else if (e.key === 'ArrowDown' || e.key === 'ArrowUp'){
     if (!items.length) return;
     e.preventDefault();
     const i = items.indexOf(document.activeElement);
-    const next = e.key === 'ArrowDown' ? Math.min(i + 1, items.length - 1) : i - 1;
-    if (next < 0) siteSearch.focus(); else items[next].focus();
+    const next = e.key === 'ArrowDown' ? Math.min(i + 1, items.length - 1) : Math.max(i - 1, 0);
+    items[next].focus();
   }
-  else if (e.key === 'Enter' && document.activeElement === siteSearch && items[0]){ e.preventDefault(); items[0].click(); }
 });
 function stepSite(d){
   if (running || recording) return;

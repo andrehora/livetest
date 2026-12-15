@@ -17,14 +17,14 @@ const OTHER = SITE_IDS[1];
 
 /* ---------- Reading a link ---------- */
 
-test('a site is named after "#html", and Create after "#html-create"', () => {
-  assert.equal(modeFromHash(`#html#${OTHER}`), 'explore');
-  assert.equal(siteFromHash(`#html#${OTHER}`), OTHER);
-  assert.equal(modeFromHash('#html'), 'explore');
-  assert.equal(siteFromHash('#html'), null);
-  assert.equal(modeFromHash(`#html-create#${OTHER}`), 'create');
-  assert.equal(siteFromHash(`#html-create#${OTHER}`), OTHER);
-  assert.equal(modeFromHash('#html-create'), 'create');
+test('a site is named after "#e2e", and Create after "#e2e-create"', () => {
+  assert.equal(modeFromHash(`#e2e#${OTHER}`), 'explore');
+  assert.equal(siteFromHash(`#e2e#${OTHER}`), OTHER);
+  assert.equal(modeFromHash('#e2e'), 'explore');
+  assert.equal(siteFromHash('#e2e'), null);
+  assert.equal(modeFromHash(`#e2e-create#${OTHER}`), 'create');
+  assert.equal(siteFromHash(`#e2e-create#${OTHER}`), OTHER);
+  assert.equal(modeFromHash('#e2e-create'), 'create');
 });
 
 test('a code mode is named, then its own example', () => {
@@ -41,20 +41,20 @@ test('a code mode is named, then its own example', () => {
 });
 
 test('an example the mode does not have is its first', () => {
-  assert.equal(modeFromHash('#html#create'), 'explore');
-  assert.equal(siteFromHash('#html#create'), null);
+  assert.equal(modeFromHash('#e2e#create'), 'explore');
+  assert.equal(siteFromHash('#e2e#create'), null);
   assert.equal(modeFromHash('#javascript#no-such-example'), 'javascript');
   assert.equal(codeExampleFromHash('#javascript#no-such-example'), null);
 });
 
 test('a slash after the hash and stray space are ignored', () => {
-  assert.equal(siteFromHash(`#/html#${OTHER}`), OTHER);
-  assert.equal(siteFromHash(`#html#${OTHER} `), OTHER);
+  assert.equal(siteFromHash(`#/e2e#${OTHER}`), OTHER);
+  assert.equal(siteFromHash(`#e2e#${OTHER} `), OTHER);
 });
 
 test('any other hash names nothing, and opens home', () => {
-  for (const hash of ['', '#', `#${OTHER}`, '#explore', '#create', `#create#${OTHER}`, '#html_create',
-    `#${PY_IDS[2]}`, '#mutation', '#smells', '#brainstorm', `#${OTHER}#html`]) {
+  for (const hash of ['', '#', `#${OTHER}`, '#explore', '#create', `#create#${OTHER}`, '#html', '#html-create',
+    `#${PY_IDS[2]}`, '#mutation', '#smells', '#brainstorm', `#${OTHER}#e2e`]) {
     assert.equal(modeFromHash(hash), null, hash);
     assert.equal(siteFromHash(hash), null, hash);
     assert.equal(codeExampleFromHash(hash), null, hash);
@@ -63,8 +63,8 @@ test('any other hash names nothing, and opens home', () => {
 });
 
 test('a percent-encoded hash is decoded, and a broken one does not throw', () => {
-  assert.equal(siteFromHash(`#html#${encodeURIComponent(OTHER)}`), OTHER);
-  assert.equal(siteFromHash('#html#%E0%A4%A'), null);
+  assert.equal(siteFromHash(`#e2e#${encodeURIComponent(OTHER)}`), OTHER);
+  assert.equal(siteFromHash('#e2e#%E0%A4%A'), null);
 });
 
 /* ---------- Writing one ---------- */
@@ -78,10 +78,10 @@ test('home is Python on its first example: "/" or "#python"', () => {
 });
 
 test('every place names its mode, and the example unless it is the first', () => {
-  assert.equal(new URL(shareUrl(OTHER, 'explore')).hash, `#html#${OTHER}`);
-  assert.equal(new URL(shareUrl(HOME, 'explore')).hash, '#html');
-  assert.equal(new URL(shareUrl(HOME, 'create')).hash, '#html-create');
-  assert.equal(new URL(shareUrl(OTHER, 'create')).hash, `#html-create#${OTHER}`);
+  assert.equal(new URL(shareUrl(OTHER, 'explore')).hash, `#e2e#${OTHER}`);
+  assert.equal(new URL(shareUrl(HOME, 'explore')).hash, '#e2e');
+  assert.equal(new URL(shareUrl(HOME, 'create')).hash, '#e2e-create');
+  assert.equal(new URL(shareUrl(OTHER, 'create')).hash, `#e2e-create#${OTHER}`);
   assert.equal(new URL(shareUrl(OTHER, 'python', PY_IDS[2])).hash, `#python#${PY_IDS[2]}`);
   assert.equal(new URL(shareUrl(OTHER, 'python-create', PY_IDS[0])).hash, '#python-create');
   assert.equal(new URL(shareUrl(OTHER, 'javascript', JS_IDS[0])).hash, '#javascript');

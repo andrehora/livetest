@@ -2,7 +2,7 @@
 // Pyodide. These download Python from jsDelivr, so like js-yaml they need
 // network access.
 import { test, expect } from '@playwright/test';
-import { CODE_LOAD as PYTHON, allPassed, codeReady, codeRun, mutatedCodeIds, openApp, realWorldCode, setMode, steadyCodeIds } from './app.mjs';
+import { CODE_LOAD as PYTHON, allPassed, codeReady, codeRun, mutatedCodeIds, openApp, realWorldCode, setMode, steadyCodeIds, fromMenu } from './app.mjs';
 
 const overflow = page => page.evaluate(() => document.documentElement.scrollHeight - document.documentElement.clientHeight);
 // Language first, then framework: "Python 3.14.2 · unittest"
@@ -65,7 +65,10 @@ test.describe('Python mode', () => {
     test.setTimeout(2 * PYTHON);
     const { errors } = await openApp(page, { mode: 'python' });
     const newBtn = page.locator('#newCode'), code = page.locator('#codeEd textarea'), tests = page.locator('#codeTestsEd textarea');
-    await expect(newBtn).toBeVisible();
+    // New is the menu's first item
+    await expect(newBtn).not.toHaveAttribute('hidden');
+    await page.click('#menuBtn');
+    await expect(page.locator('#appMenu [role="menuitem"]').first()).toHaveText('New example');
     await newBtn.click();
     await expect(page.locator('#siteName')).toHaveText('New');
     await expect(page.locator('#siteCount')).toHaveText('');
@@ -93,13 +96,13 @@ test.describe('Python mode', () => {
     await expect(page.locator('#siteName')).toHaveText('Counter');
 
     // Only the unit modes have it, and not their Create, which needs an example's names
-    await newBtn.click();
+    await fromMenu(page, '#newCode');
     await page.click('.code-seg [data-codetab="create"]');
     await expect.poll(() => page.evaluate(() => window.livetest.modes.get())).toBe('python-create');
-    await expect(newBtn).toBeHidden();
+    await expect(newBtn).toHaveAttribute('hidden', '');
     await expect(page.locator('#siteName')).toHaveText('Counter');
     await setMode(page, 'explore');
-    await expect(newBtn).toBeHidden();
+    await expect(newBtn).toHaveAttribute('hidden', '');
     expect(errors).toEqual([]);
   });
 
@@ -107,9 +110,9 @@ test.describe('Python mode', () => {
     const { errors } = await openApp(page, { mode: 'python' });
     const code = page.locator('#codeEd textarea'), tests = page.locator('#codeTestsEd textarea');
     const [shipCode, shipTests] = [await code.inputValue(), await tests.inputValue()];
-    await page.click('#newCode');
+    await fromMenu(page, '#newCode');
     await code.fill('def double(n):\n    return n * 2\n');
-    await page.click('#reset');
+    await fromMenu(page, '#reset');
     await expect(page.locator('#siteName')).toHaveText('Counter');
     await expect(page.locator('#siteCount')).toHaveText(/^1 of /);
     await expect(code).toHaveValue(shipCode);
@@ -118,7 +121,7 @@ test.describe('Python mode', () => {
     // Any other example stays where it is, named as itself
     await page.click('#nextSite');
     const name = await page.locator('#siteName').textContent();
-    await page.click('#reset');
+    await fromMenu(page, '#reset');
     await expect(page.locator('#siteName')).toHaveText(name);
     expect(errors).toEqual([]);
   });
@@ -1086,5 +1089,41 @@ class MyTest(unittest.TestCase):
     expect((await spec.inputValue()).split('\n')[0]).toBe(first.startsWith('#') ? first.replace(/^#\s?/, '') : '# ' + first);
     await page.keyboard.press('ControlOrMeta+z');
     expect((await spec.inputValue()).split('\n')[0]).toBe(first);
+  });
+
+  test('the tests count turns green when all passed and red when any failed', async ({ page }) => {
+    await openApp(page);
+    await setMode(page, 'python');
+    await ready(page);
+    const count = page.locator('#codeCount');
+    await expect(count).toHaveText('5 tests');
+    await expect(count).not.toHaveClass(/good|bad/);
+    await codeRun(page);
+    await expect(count).toHaveText('5 passed');
+    await expect(count).toHaveClass(/good/);
+    const tests = page.locator('#codeTestsEd textarea');
+    await tests.fill((await tests.inputValue()) + '\n\ndef test_breaks():\n    assert False\n');
+    await codeRun(page);
+    await expect(count).toHaveText('1 of 6 failed');
+    await expect(count).toHaveClass(/bad/);
+  });
+
+  test('the tests take half the width, and each area keeps its own dragged width', async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await openApp(page, { mode: 'python' });
+    const w = sel => page.locator(sel).boundingBox().then(b => Math.round(b.width));
+    expect(Math.abs(await w('#left') - await w('.code-module-panel'))).toBeLessThanOrEqual(2);
+    await setMode(page, 'explore');
+    expect(await w('#left')).toBe(480);
+    const handle = await page.locator('#colResizer').boundingBox();
+    const y = handle.y + 200;
+    await page.mouse.move(handle.x + handle.width / 2, y);
+    await page.mouse.down();
+    await page.mouse.move(handle.x + handle.width / 2 + 100, y, { steps: 4 });
+    await page.mouse.up();
+    expect(Math.abs(await w('#left') - 580)).toBeLessThanOrEqual(2);
+    // The width dragged on a site is not Python's
+    await setMode(page, 'python');
+    expect(Math.abs(await w('#left') - await w('.code-module-panel'))).toBeLessThanOrEqual(2);
   });
 });

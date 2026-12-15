@@ -3,7 +3,7 @@
 // here is the mode holding a file of its own, and the two files never treading
 // on each other.
 import { test, expect } from '@playwright/test';
-import { openApp, setMode, setTab, selectSite } from './app.mjs';
+import { openApp, setMode, setTab, selectSite, fromMenu } from './app.mjs';
 
 const SITE = 'address-form';
 const spec = page => page.inputValue('#spec');
@@ -88,7 +88,7 @@ test.describe('Create', () => {
     await page.fill('#spec', '# Saves a US address\n\ntest: Saves a US address\nsteps:\n  - expectText: Address saved for United States.\n');
     await expect(page.locator('#createScore')).toHaveText('1 of 3 done');
 
-    await page.click('#reset');
+    await fromMenu(page, '#reset');
     // Back to the titles, with nothing of ours left in storage.
     await expect(page.locator('#spec')).toHaveValue('# Saves a US address\n\n# The postal field becomes Postcode for the UK\n\n# Rejects a short ZIP code\n');
     await expect(page.locator('#createScore')).toHaveText('0 of 3 done');

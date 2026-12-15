@@ -4,7 +4,7 @@ import { JAVASCRIPT } from './js/javascript.js';
 import { PYTHON } from './python/python.js';
 import { PRACTICE } from './python/practice.js';
 import { codeExample, mode } from '../state.js';
-import { escH, fitGutter, lineTop } from '../util.js';
+import { escH } from '../util.js';
 
 /* ---------- The code modes: unit tests on plain code, in the browser ----------
 
@@ -87,20 +87,20 @@ export const exampleOf = (m = mode) => codeExample[codeModeOf(m)] ?? CODE_MODES[
 export const files = () => P().files(exampleOf(active), S().framework, S().lang);
 /* ---------- Tools: the optional parts of the panels ----------
    Each part the panels may leave out is a tool, named on its element as
-   data-tool (index.html) and asked for here by that name: the tabs beyond
-   Results and Output, the language switch, Open large, Repeat, and branch
+   data-tool (index.html) and asked for here by that name: the tabs, the language switch, Open large, Repeat, and branch
    coverage with the flow. An example shows every tool its mode has. A lesson
-   shows the Lesson tab and only the tools it names (examples/practice.js), so
+   shows its Goal tab first, Results, Output, the language switch, Repeat, Open large (locked, modes.js), and only the other tools it names (examples/practice.js), so
    it shows what its idea needs and nothing else; code/code.js applies them
    each time an example or a lesson loads.                                  */
 // The tools a mode may not have; any other, every example shows. A Real world
 // example's code is a package's (examples/code.js): nothing mutates it.
 const MODE_HAS = { lesson: () => false, mutation: p => !!p.mutation, smells: p => !!p.smells, create: p => !!p.create };
 const MUTATES = new Set(['mutation', 'create']);
+const EVERY_LESSON = new Set(['lesson', 'results', 'console', 'lang', 'repeat', 'large']);
 export function shows(tool){
   const p = P();
   if (!p) return false;
-  if (p.practice) return tool === 'lesson' || !!p.examples[exampleOf(active)]?.tools.includes(tool);
+  if (p.practice) return EVERY_LESSON.has(tool) || !!p.examples[exampleOf(active)]?.tools.includes(tool);
   if (MUTATES.has(tool) && p.examples[exampleOf(active)]?.installed) return false;
   return MODE_HAS[tool]?.(p) ?? true;
 }
@@ -138,14 +138,9 @@ function makeEditor(root){
     hl.innerHTML = lines.map((l, i) => `<span class="l ${cls(i)}${also(i)}">${l || ' '}</span>`).join('');
     gutter.innerHTML = lines.map((_, i) => `<div class="${cls(i)}${also(i)}">${i + 1}</div>`).join('');
     root.classList.toggle('has-mutants', survived.size + killed.size > 0);
-    fitGutter(hl, gutter);
     sync();
   };
   ta.addEventListener('scroll', sync);
-  // A new width wraps the lines anew, and so does the code font arriving
-  const refit = () => { fitGutter(hl, gutter); sync(); };
-  new ResizeObserver(refit).observe(hl);
-  document.fonts?.addEventListener('loadingdone', refit);
   commentKey(ta, () => P().comment);
   undoable(ta);
   caretLine(ta, hl);
@@ -183,7 +178,7 @@ function makeEditor(root){
       const pos = lines.slice(0, line).reduce((n, l) => n + l.length + 1, 0);
       ta.focus({ preventScroll: true });
       ta.setSelectionRange(pos + lines[line].search(/\S|$/), pos + lines[line].length);
-      ta.scrollTop = Math.max(0, lineTop(hl, line, parseFloat(getComputedStyle(ta).lineHeight) || 20) - ta.clientHeight / 3);
+      ta.scrollTop = Math.max(0, line * (parseFloat(getComputedStyle(ta).lineHeight) || 20) - ta.clientHeight / 3);
     }
   };
 }

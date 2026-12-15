@@ -1,13 +1,16 @@
 import { $id } from './dom.js';
-import { hunting, running } from './state.js';
 
 /* ---------- Layout: resizable panels and screen sizes, remembered ---------- */
 const LAYOUT = 'live-test-runner:layout';
 export let layout = {};
 try { layout = JSON.parse(localStorage.getItem(LAYOUT) || '{}') || {}; } catch {}
 const rootStyle = document.documentElement.style;
+// Unit and E2E each remember their own column width: the defaults differ.
+const unit = () => /^(python|javascript)/.test(document.documentElement.dataset.mode || '');
+const leftKey = () => (unit() ? 'codeLeftW' : 'leftW');
 function applyLayout(){
-  if (layout.leftW) rootStyle.setProperty('--left-w', layout.leftW + 'px'); else rootStyle.removeProperty('--left-w');
+  const w = layout[leftKey()];
+  if (w) rootStyle.setProperty('--left-w', w + 'px'); else rootStyle.removeProperty('--left-w');
   if (layout.editorH) rootStyle.setProperty('--editor-h', layout.editorH + 'px'); else rootStyle.removeProperty('--editor-h');
   if (layout.codeH) rootStyle.setProperty('--code-h', layout.codeH + 'px'); else rootStyle.removeProperty('--code-h');
 }
@@ -59,9 +62,9 @@ function makeResizer(handle, onDrag, onKey, prop){
   handle.addEventListener('dblclick', () => { delete layout[propNow()]; applyLayout(); saveLayout(); });
 }
 makeResizer($id('colResizer'),
-  e => { layout.leftW = clampLeft(e.clientX - $id('left').getBoundingClientRect().left - 6); },
-  k => { const w = $id('left').clientWidth; if (k === 'ArrowLeft') return layout.leftW = clampLeft(w - 24); if (k === 'ArrowRight') return layout.leftW = clampLeft(w + 24); },
-  'leftW');
+  e => { layout[leftKey()] = clampLeft(e.clientX - $id('left').getBoundingClientRect().left - 6); },
+  k => { const w = $id('left').clientWidth; if (k === 'ArrowLeft') return layout[leftKey()] = clampLeft(w - 24); if (k === 'ArrowRight') return layout[leftKey()] = clampLeft(w + 24); },
+  leftKey);
 makeResizer($id('rowResizer'),
   e => { layout.editorH = clampEditor(e.clientY - $id('editor').getBoundingClientRect().top - 6); },
   k => { const h = $id('editor').clientHeight; if (k === 'ArrowUp') return layout.editorH = clampEditor(h - 24); if (k === 'ArrowDown') return layout.editorH = clampEditor(h + 24); },
@@ -105,17 +108,3 @@ const leaveCreate = () => {
 };
 phone.addEventListener('change', leaveCreate);
 document.addEventListener('livetest:mode', () => setTimeout(leaveCreate));
-// A phone shows the site below the tests and Results: a run brings it into
-// view, to watch the tests use it, and its end goes back to Results. A bug
-// hunt's many runs leave the page where it is.
-let wasRunning = false;
-document.addEventListener('livetest:busy', () => {
-  if (running === wasRunning) return;
-  wasRunning = running;
-  if (!phone.matches || hunting) return;
-  const behavior = matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth';
-  // The site whole if it fits, its top if not; Results from its head. A
-  // frame later, once Results has grown its line for the run.
-  const el = document.querySelector(running ? '.browser' : '.results-panel'), block = running ? 'nearest' : 'start';
-  requestAnimationFrame(() => el.scrollIntoView({ behavior, block }));
-});

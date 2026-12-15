@@ -1,28 +1,28 @@
-// The theme switch in a browser: the stored theme is on <html> before the
+// The theme switch, in the app bar's menu, in a browser: the stored theme is on <html> before the
 // stylesheet paints, survives a reload and Reset, and turns the panels dark
 // whatever the system prefers. The example sites keep their own colours.
 import { test, expect } from '@playwright/test';
-import { openApp } from './app.mjs';
+import { fromMenu, openApp } from './app.mjs';
 
 const bg = page => page.evaluate(() => getComputedStyle(document.body).backgroundColor);
 const LIGHT_BG = 'rgb(238, 241, 245)', DARK_BG = 'rgb(14, 19, 27)';
 
 test.describe('Theme', () => {
-  test('the switch shows both, starts on the system\'s, and keeps your choice through a reload and Reset', async ({ page }) => {
+  test('the menu\'s switch starts on the system\'s, and keeps your choice through a reload and Reset', async ({ page }) => {
     await page.emulateMedia({ colorScheme: 'light' });
     const { errors } = await openApp(page, { hash: '#python' });
-    const light = page.locator('#theme [data-theme-choice="light"]'), dark = page.locator('#theme [data-theme-choice="dark"]');
-    const html = page.locator('html');
-    await expect(page.getByRole('group', { name: 'Theme' })).toBeVisible();
-    await expect(light).toHaveAttribute('aria-pressed', 'true');
-    await expect(dark).toHaveAttribute('aria-pressed', 'false');
+    const dark = page.locator('#theme'), html = page.locator('html');
+    await page.click('#menuBtn');
+    await expect(page.getByRole('menuitemcheckbox', { name: 'Dark theme' })).toBeVisible();
+    await expect(dark).toHaveAttribute('aria-checked', 'false');
     await expect(html).not.toHaveAttribute('data-theme');
     expect(await bg(page)).toBe(LIGHT_BG);
 
     await dark.click();
     await expect(html).toHaveAttribute('data-theme', 'dark');
-    await expect(dark).toHaveAttribute('aria-pressed', 'true');
-    await expect(light).toHaveAttribute('aria-pressed', 'false');
+    await expect(dark).toHaveAttribute('aria-checked', 'true');
+    // Chosen, the menu closes
+    await expect(page.locator('#appMenu')).toBeHidden();
     expect(await bg(page)).toBe(DARK_BG);
     // the parts the browser draws follow it too
     expect(await page.evaluate(() => getComputedStyle(document.documentElement).colorScheme)).toBe('dark');
@@ -34,13 +34,13 @@ test.describe('Theme', () => {
     await page.reload();
     await page.waitForFunction(() => typeof window.livetest?.theme?.get === 'function');
     expect(await page.evaluate(() => window.__themeAtParse)).toBe('dark');
-    await expect(dark).toHaveAttribute('aria-pressed', 'true');
+    await expect(dark).toHaveAttribute('aria-checked', 'true');
 
     // Reset clears your work, not your theme
-    await page.click('#reset');
+    await fromMenu(page, '#reset');
     await expect(html).toHaveAttribute('data-theme', 'dark');
 
-    await light.click();
+    await fromMenu(page, '#theme');
     await expect(html).toHaveAttribute('data-theme', 'light');
     expect(await page.evaluate(() => localStorage.getItem('live-test-runner:theme'))).toBe('light');
     expect(await bg(page)).toBe(LIGHT_BG);
@@ -50,8 +50,7 @@ test.describe('Theme', () => {
   test('on a dark system it starts on Dark', async ({ page }) => {
     await page.emulateMedia({ colorScheme: 'dark' });
     await openApp(page, { hash: '#python' });
-    await expect(page.locator('#theme [data-theme-choice="dark"]')).toHaveAttribute('aria-pressed', 'true');
-    await expect(page.locator('#theme [data-theme-choice="light"]')).toHaveAttribute('aria-pressed', 'false');
+    await expect(page.locator('#theme')).toHaveAttribute('aria-checked', 'true');
   });
 
   test('Light holds on a dark system, and the example sites keep their own colours', async ({ page }) => {
@@ -66,17 +65,24 @@ test.describe('Theme', () => {
     expect(errors).toEqual([]);
   });
 
-  test('on a phone the switch ends the row of Unit and E2E, worth tapping, and the first row keeps its three', async ({ page }) => {
+  test('on a phone the menu ends the first row, on the right, worth tapping, and opens inside the screen', async ({ page }) => {
     await openApp(page, { hash: '#python' });
-    const top = async s => Math.round((await page.locator(s).boundingBox()).y);
-    for (const width of [360, 390, 430]){
+    const box = s => page.locator(s).boundingBox();
+    const mid = b => Math.round(b.y + b.height / 2);
+    for (const width of [360, 390, 430, 520]){
       await page.setViewportSize({ width, height: 740 });
-      const first = await Promise.all(['#reset', '#share', '.repo-link'].map(top));
-      expect(new Set(first).size, `${width}px: ${first}`).toBe(1);
-      const area = await page.locator('.area-seg').boundingBox(), theme = await page.locator('#theme').boundingBox();
-      expect(Math.abs(area.y + area.height / 2 - (theme.y + theme.height / 2)), `${width}px`).toBeLessThanOrEqual(2);
-      expect(theme.x).toBeGreaterThan(area.x + area.width);
-      for (const b of await page.locator('#theme button').all()) expect((await b.boundingBox()).height).toBeGreaterThanOrEqual(28);
+      const [brand, repo, menu] = await Promise.all(['.brand', '.repo-link', '#menuBtn'].map(box));
+      expect(Math.max(mid(brand), mid(repo), mid(menu)) - Math.min(mid(brand), mid(repo), mid(menu)), `${width}px`).toBeLessThanOrEqual(2);
+      expect(menu.x).toBeGreaterThan(repo.x + repo.width);
+      expect(menu.x + menu.width).toBeGreaterThan(width - 24);
+      expect(menu.height).toBeGreaterThanOrEqual(28);
+      // Unit and E2E keep the second row to themselves
+      expect((await box('.area-seg')).y).toBeGreaterThan(menu.y + menu.height);
+      await page.click('#menuBtn');
+      const list = await box('#appMenu');
+      expect(list.x).toBeGreaterThanOrEqual(0);
+      expect(list.x + list.width).toBeLessThanOrEqual(width);
+      await page.keyboard.press('Escape');
       expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(1);
     }
   });

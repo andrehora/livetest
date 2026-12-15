@@ -101,7 +101,23 @@ function row(t){
   } else chev.classList.add('blank');
   return sec;
 }
+// The file's count until every test has run; then grey turns green when all
+// passed, red when any failed, and the words say which
+let fileCount = 0;
+function renderCount(){
+  const n = fileCount, states = tests.map(t => t.state);
+  const failed = states.filter(x => x === 'failed' || x === 'error').length;
+  const passed = states.filter(x => x === 'passed').length;
+  const done = states.length && states.every(x => ['passed', 'failed', 'error', 'skipped'].includes(x));
+  let text = n ? plural(n, 'test') : 'No tests', cls = 'file-status';
+  if (collectError){ text = 'Did not load'; cls += ' bad'; }
+  else if (failed){ text = `${failed} of ${states.length} failed`; cls += ' bad'; }
+  else if (done && passed){ text = `${passed} passed`; cls += ' good'; }
+  countEl.textContent = text;
+  countEl.className = cls;
+}
 function renderResults(){
+  renderCount();
   listEl.innerHTML = '';
   if (collectError){
     const sec = document.createElement('section');
@@ -119,9 +135,7 @@ function readTests(){
   if (!active) return;                // an edit's late re-read, after leaving the mode
   const was = new Map(tests.map(t => [t.id, t]));
   tests = P().testsIn(testsEd.value, files().tests, S().framework).map(t => ({ state: 'idle', ...was.get(t.id), ...t }));
-  const n = tests.length;
-  countEl.textContent = n ? plural(n, 'test') : 'No tests';
-  countEl.className = n ? 'file-status' : 'file-status none';
+  fileCount = tests.length;
   renderResults();
 }
 let readTimer;
@@ -164,7 +178,7 @@ function onTest(data){
 }
 
 
-/* ---------- Create, results, console, coverage, mutation, smells or lesson: one panel, seven views ---------- */
+/* ---------- Create, results, console, coverage, mutation, smells or goal: one panel, seven views ---------- */
 export function setCodeView(v){
   // All examples is read again each time the tab opens
   if (v === 'smells' && view !== 'smells' && smellView === 'all') scanAll();
@@ -414,24 +428,26 @@ function stash(){
 // The framework and language switches, drawn for the mode on screen
 function drawSwitches(){
   const p = P(), s = S();
-  // The languages are told apart by their logos alone; the name is still what a
-  // screen reader says.
+  // The languages are told apart by their logos alone, the name still what a
+  // screen reader says; the frameworks by name alone.
+  // A lesson shows Python's, Python and pytest chosen, locked as the bar is
+  // until Practice lets go (modes.js)
+  const lesson = !!p.practice;
   const draw = (el, items, cur, attr, { logoOnly = false, has = () => true } = {}) => {
     el.innerHTML = '';
     for (const it of items){
       const b = document.createElement('button');
       b.type = 'button'; b.dataset[attr] = it.id;
       b.setAttribute('aria-pressed', String(it.id === cur));
-      b.disabled = !has(it.id);
-      b.title = b.disabled ? `Not written for ${it.label}` : it.title;
-      b.innerHTML = LOGOS[it.logo] || '';
-      if (logoOnly) b.setAttribute('aria-label', it.label);
-      else b.append(Object.assign(document.createElement('span'), { textContent: it.label }));
+      b.disabled = lesson || !has(it.id);
+      b.title = lesson ? 'Choose Example to leave the lesson' : b.disabled ? `Not written for ${it.label}` : it.title;
+      if (logoOnly){ b.innerHTML = LOGOS[it.logo] || ''; b.setAttribute('aria-label', it.label); }
+      else b.textContent = it.label;
       el.append(b);
     }
   };
-  draw(document.querySelector('.code-fw'), p.frameworks, s.framework, 'fw', { has: fw => fits(exampleOf(active), fw) });
-  const cur = LANGS.find(l => l.mode === active && (l.lang ?? null) === s.lang)?.id;
+  draw(document.querySelector('.code-fw'), lesson ? CODE_MODES.python.frameworks : p.frameworks, s.framework, 'fw', { has: fw => fits(exampleOf(active), fw) });
+  const cur = lesson ? 'python' : LANGS.find(l => l.mode === active && (l.lang ?? null) === s.lang)?.id;
   draw(document.querySelector('.code-lang'), LANGS, cur, 'lang', { logoOnly: true });
 }
 const fits = writtenFor;
@@ -605,10 +621,14 @@ for (const [which, { btn }] of Object.entries(FOLDS))
 $id('codeTestsEd').addEventListener('livetest:jump', () => setFolded('tests', false));
 $id('codeEd').addEventListener('livetest:jump', () => setFolded('source', false));
 document.querySelector('.code-fw').addEventListener('click', e => { const b = e.target.closest('[data-fw]'); if (b) setFramework(b.dataset.fw); });
-runBtn.addEventListener('click', () => (job ? stopCodeTests() : runCodeTests()));
+function askRun(){
+  if (job || !active) return;
+  runCodeTests();
+}
+runBtn.addEventListener('click', () => (job ? stopCodeTests() : askRun()));
 document.addEventListener('keydown', e => {
   if (!isCodeMode(mode)) return;
-  if ((e.metaKey || e.ctrlKey) && e.key === 'Enter'){ e.preventDefault(); runCodeTests(); }
+  if ((e.metaKey || e.ctrlKey) && e.key === 'Enter'){ e.preventDefault(); askRun(); }
   if (e.key === 'Escape' && job) stopCodeTests();
 });
 

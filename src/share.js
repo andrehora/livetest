@@ -8,16 +8,16 @@ import { editorSite, mode, recording, running } from './state.js';
 import { toast } from './ui.js';
 
 /* ---------- Shareable links: the mode and the example are the URL's hash ----
-   ".../livetest/#html-create#coupon-code" opens that example in that mode, so a link
+   ".../livetest/#e2e-create#coupon-code" opens that example in that mode, so a link
    points at what you were doing as well as what you were looking at — which is
    what makes an exercise something you can hand to somebody. The hash is used
    rather than a query so the link still works from a subfolder on GitHub Pages,
    with no server rule behind it.
 
    The hash is the mode, then the example: "#python", "#python-create",
-   "#javascript", "#javascript-create", "#html" and "#html-create", then the
+   "#javascript", "#javascript-create", "#e2e" and "#e2e-create", then the
    example, left out when it is the mode's first: "#python#stack",
-   "#html-create#coupon-code". Home is Python on its first example, so "/" and
+   "#e2e-create#coupon-code". Home is Python on its first example, so "/" and
    "#python" are both home, and both stay as typed. Any other hash is home.  */
 
 // The parts of the fragment, in the order they are written. A fragment is
@@ -28,7 +28,7 @@ const parts = (hash = location.hash) => hash.replace(/^#\/?/, '').split('#')
 
 // How a mode is written in a link: the code modes by their own names, the
 // sites' by their language
-const LINKS = { explore: 'html', create: 'html-create' };
+const LINKS = { explore: 'e2e', create: 'e2e-create' };
 const MODE_OF = Object.fromEntries(MODES.map(m => [LINKS[m] || m, m]));
 // What a hash says: the mode first, then the site or the code mode's example
 const read = (hash = location.hash) => {
@@ -45,7 +45,7 @@ export const modeFromHash = hash => read(hash).mode;
 // The mode a link opens: the one it names, else home's
 export const linkedMode = hash => modeFromHash(hash) || MODES[0];
 // "/index.html" and "/" are the same page, and the shorter one is the link worth
-// sharing, so the file name is dropped: ".../#html#newsletter-signup".
+// sharing, so the file name is dropped: ".../#e2e#newsletter-signup".
 const homePath = () => location.pathname.replace(/(^|\/)index\.html$/, '$1');
 // The mode is always named, and the example unless it is the mode's first. In
 // a code mode the example is the mode's own, whichever site is given.

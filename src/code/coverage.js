@@ -14,7 +14,8 @@ import { band, escH } from '../util.js';
    branches, as chosen on top of it. An edit to the code moves its
    lines, so it makes the measure stale until the next run. `note` says why
    there is none, on top of the code while the tab is open. In any other tab,
-   the Coverage check beside the code's name shades it by lines. */
+   the Coverage check beside the code's name shades it by lines. Practice
+   shows it always: its goals, above the tests, are about it. */
 const codeCov = $id('codeCov'), codeBranch = $id('codeBranch'), lineCov = $id('codeLineCov'), covNote = $id('codeCovNote');
 const covShow = $id('codeCovShow'), covToggle = covShow.closest('label');
 const covSeg = document.querySelector('.cov-seg'), viewSeg = document.querySelector('.code-flowseg'), flowEl = $id('codeFlow');
@@ -53,11 +54,11 @@ function boxClass(lines, decision){
   return !code.length ? 'none' : ran === code.length ? 'hit' : ran ? 'part' : 'miss';
 }
 export function renderCoverage(){
-  // The Coverage tab (Practice's Lesson tab is its), or any other tab with the
-  // check on, which shades by lines alone. A lesson shows lines alone, its
-  // goal, unless it is about branches (examples/practice.js).
-  const tab = view === 'coverage' || view === 'lesson', checked = !tab && shade, shown = tab || checked;
-  const linesOnly = view === 'lesson' && !shows('branches');
+  // The Coverage tab, or Practice in any tab, or any other tab with the check
+  // on, which shades by lines alone. A lesson shows lines alone, its goal,
+  // unless it is about branches (examples/practice.js).
+  const tab = view === 'coverage' || !!P().practice, checked = !tab && shade, shown = tab || checked;
+  const linesOnly = !!P().practice && !shows('branches');
   const live = coverage && !coverage.stale, on = live && shown, br = live && !linesOnly && coverage.branches;
   if (live){
     for (const el of [codeCov, lineCov]) score(el, coverage.lines.filter(l => coverage.hit.has(l)).length, coverage.lines.length);

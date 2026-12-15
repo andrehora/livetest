@@ -24,17 +24,16 @@
 //   "raises"        some test checks the code raises an exception
 //   "setup"         some test starts from shared setup, made once for every test
 //
-// Tools are what the panels show beyond the Lesson tab, Results, Output and
-// line coverage, which every lesson has. A lesson shows only what its idea needs, so a tool is named
+// Tools are what the panels show beyond the Lesson tab, Results, Output, line
+// coverage and Run tests' Repeat, which every lesson has. A lesson shows only what its idea needs, so a tool is named
 // where the lesson is about it:
-//   "repeat"     Run tests' Repeat, for a lesson about flaky tests
 //   "branches"   branch coverage beside line coverage, and the code's flow
-// A lesson opens from its example, with the Practice button beside the picker, which
-// keeps showing the example while you practise.
+// A lesson opens from its example, with the Example | Practice switch after the picker, which
+// locks the rest of the bar while you practise: Example is the way back.
 import { CODE_EXAMPLES } from "./code.js";
 
 export const GOALS = ["pass", "lines", "branches", "parametrized", "steady", "truefalse", "raises", "setup"];
-export const TOOLS = ["repeat", "branches"];
+export const TOOLS = ["branches"];
 
 const LESSONS = [
   ["username", "calculator"],
@@ -42,10 +41,10 @@ const LESSONS = [
   ["anagram", "palindrome", { goals: ["parametrized"] }],
   ["elevator", "bank-account", { goals: ["raises"] }],
   ["museum", "water", { goals: ["branches"], tools: ["branches"] }],
-  ["password", "dice", { goals: ["steady"], tools: ["repeat"] }],
-  ["coupon", "password-generator", { goals: ["steady"], tools: ["repeat"], answer: "code" }],
-  ["taxi", "bonus-points", { goals: ["steady"], tools: ["repeat"] }],
-  ["stock", "forecast", { goals: ["steady"], tools: ["repeat"], lines: false }],
+  ["password", "dice", { goals: ["steady"] }],
+  ["coupon", "password-generator", { goals: ["steady"], answer: "code" }],
+  ["taxi", "bonus-points", { goals: ["steady"] }],
+  ["stock", "forecast", { goals: ["steady"], lines: false }],
   ["jukebox", "stack", { goals: ["setup"] }],
 ];
 
@@ -60,5 +59,5 @@ export const PRACTICE = Object.fromEntries(LESSONS.map(([id, from, { goals = [],
 
 export const PRACTICE_IDS = Object.keys(PRACTICE);
 
-// Each example's lesson, by the example's id: the Practice button beside the picker opens it
+// Each example's lesson, by the example's id: the switch's Practice side opens it
 export const LESSON_OF = Object.fromEntries(LESSONS.map(([id, from]) => [from, id]));

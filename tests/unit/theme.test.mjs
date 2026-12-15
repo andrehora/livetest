@@ -1,4 +1,4 @@
-// The theme switch: light and dark side by side, pressed on the one showing,
+// The theme switch: Dark theme in the app bar's menu, checked while dark shows,
 // the system's until you choose, then yours, set on <html> and kept. That the
 // stored theme is on before the first paint, and survives a reload and Reset,
 // is theme.spec in a browser.
@@ -8,28 +8,25 @@ import { load } from './env.mjs';
 
 const { THEME, setTheme, theme } = await load('src/theme.js');
 const root = document.documentElement;
-const side = t => document.querySelector(`#theme [data-theme-choice="${t}"]`);
-const pressed = t => side(t).getAttribute('aria-pressed');
+const toggle = () => document.getElementById('theme');
+const checked = () => toggle().getAttribute('aria-checked');
 
 test('until you choose, the theme is the system\'s, and nothing is kept', () => {
   assert.equal(root.dataset.theme, undefined);
   assert.equal(theme(), 'light');               // the test system prefers light
-  assert.equal(pressed('light'), 'true');
-  assert.equal(pressed('dark'), 'false');
+  assert.equal(checked(), 'false');
   assert.equal(localStorage.getItem(THEME), null);
 });
 
-test('each side sets its theme on <html>, keeps it, and is the one pressed', () => {
-  side('dark').click();
+test('the switch flips the theme on <html>, keeps it, and is checked while dark', () => {
+  toggle().click();
   assert.equal(root.dataset.theme, 'dark');
   assert.equal(localStorage.getItem(THEME), 'dark');
-  assert.deepEqual([pressed('light'), pressed('dark')], ['false', 'true']);
-  side('dark').click();                         // the side you are on stays on
-  assert.equal(theme(), 'dark');
-  side('light').click();
+  assert.equal(checked(), 'true');
+  toggle().click();
   assert.equal(root.dataset.theme, 'light');
   assert.equal(localStorage.getItem(THEME), 'light');
-  assert.deepEqual([pressed('light'), pressed('dark')], ['true', 'false']);
+  assert.equal(checked(), 'false');
 });
 
 test('only light and dark are themes', () => {

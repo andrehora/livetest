@@ -36,10 +36,10 @@ import { mode, setAppMode, setCodeExample } from './state.js';
    on, and Code comes back to the language you left.
 
    **Practice**, "python-practice", is a Python example's lesson: its idea on
-   new code, whose tests you finish. The Practice button beside the picker
-   opens it, on an example that has one, and closes it; the bar stays on Unit
-   and the picker on the example. It is a code mode with a profile of its own
-   (code/python/practice.js), and no Create; the Lesson tab is its grader
+   new code, whose tests you finish. The Example | Practice switch after the
+   picker opens it, on an example that has one, and Example closes it; the
+   rest of the bar is locked meanwhile, on Unit and the example. It is a code mode with a profile of its own
+   (code/python/practice.js), and no Create; its Goal tab grades it
    (code/practice.js).                                                      */
 
 // In the bar's order, and the first is home: "/" opens Python on its first example.
@@ -96,15 +96,19 @@ export function setMode(m, { initial = false } = {}){
 const go = m => { if (m !== mode) setMode(m); };
 
 /* ---------- Practice: in and out of an example's lesson ---------- */
-const practiceBtn = document.getElementById('practiceBtn');
+const practiceBtn = document.getElementById('practiceBtn'), exampleBtn = document.getElementById('exampleBtn');
 // Out of the lesson, onto a Python example: its own, or the one the picker chose
 function leavePractice(id){
   if (mode === 'python') return selectExample(id);
   setCodeExample('python', id);
   go('python');
 }
+// The switch's two sides: Example leaves the lesson, Practice opens it
+exampleBtn.addEventListener('click', () => {
+  if (isPractice(mode)) leavePractice(PRACTICE[exampleOf(mode)].from);
+});
 practiceBtn.addEventListener('click', () => {
-  if (isPractice(mode)) return leavePractice(PRACTICE[exampleOf(mode)].from);
+  if (isPractice(mode)) return;
   const lesson = mode === 'python' && LESSON_OF[exampleOf(mode)];
   if (!lesson) return;
   setCodeExample('python-practice', lesson);
@@ -112,13 +116,25 @@ practiceBtn.addEventListener('click', () => {
 });
 // The picker, while a lesson is open, lists the examples, and choosing one leaves it
 document.addEventListener('livetest:leave-practice', e => leavePractice(e.detail.example));
-// Shown on a Python example that has a lesson, and in the lesson, pressed
+// Always shown; Practice is locked on an example with no lesson
 function syncPractice(){
   const on = isPractice(mode);
-  practiceBtn.hidden = !on && !(mode === 'python' && LESSON_OF[exampleOf(mode)]);
+  const lesson = on || (mode === 'python' && LESSON_OF[exampleOf(mode)]);
+  practiceBtn.disabled = !lesson;
   practiceBtn.setAttribute('aria-pressed', String(on));
-  practiceBtn.title = on ? 'Back to the example' : 'Practise this idea on new code';
+  exampleBtn.setAttribute('aria-pressed', String(!on));
+  const from = on && CODE_MODES.python.examples[PRACTICE[exampleOf(mode)].from]?.name;
+  exampleBtn.title = on ? `Back to ${from}` : 'The example';
+  practiceBtn.title = on ? 'The lesson' : lesson ? 'Practise this idea on new code' : 'No lesson for this example yet';
+  // A lesson holds the bar: the mode, the example, New and Open large wait
+  // until Example takes you back. The run's own lock (html/run.js) keeps to this as well.
+  for (const el of LESSON_LOCKS()) el.disabled = on;
+  for (const el of document.querySelectorAll('.area-seg, .picker-box'))
+    if (on) el.title = LEAVE; else el.removeAttribute('title');
 }
+export const LEAVE = 'Choose Example to leave the lesson';
+const LESSON_LOCKS = () => [...document.querySelectorAll('.area-seg [data-area]'),
+  ...['siteBtn', 'prevSite', 'nextSite', 'newCode', 'codeTestsOpen'].map(id => document.getElementById(id))];
 document.addEventListener('livetest:mode', syncPractice);
 document.addEventListener('livetest:code-example', syncPractice);
 document.querySelectorAll('.area-seg [data-area]')

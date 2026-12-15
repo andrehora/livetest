@@ -18,26 +18,18 @@ test('the header names the mode, the example and its actions', async ({ page }) 
     - button "Previous example"
     - button "Login"
     - button "Next example"
-    - group "Theme":
-      - button "Light" [pressed]
-      - button "Dark"
-    - button "Reset"
-    - button "Share"
     - link "LiveTest on GitHub"
+    - button "Menu" [expanded=false]
   `);
 });
 
-test('the example picker filters as you type and marks the open one', async ({ page }) => {
+test('the example picker lists the examples by group and marks the open one', async ({ page }) => {
   await openApp(page, { site: 'login' });
   await page.click('#siteBtn');
-  await page.fill('#siteSearch', 'log');
   await expect(page.locator('#sitePop')).toMatchAriaSnapshot(`
-    - searchbox "Search examples": log
     - group "Example sites":
       - text: Accounts
       - button "Login" [pressed]
-      - text: Admin
-      - button "Confirm dialog"
   `);
 });
 
@@ -161,16 +153,23 @@ test('create turns each title into a to-do linked to its line', async ({ page })
 test('unit mode offers language, framework and its extra tabs', async ({ page }) => {
   await openApp(page);
   await setMode(page, 'python');
+  await expect(page.getByRole('banner')).toMatchAriaSnapshot(`
+    - group "What to test":
+      - button "Unit" [pressed]
+      - button "E2E"
+    - group "Language":
+      - button "Python" [pressed]
+      - button "JavaScript"
+      - button "TypeScript"
+    - group "Test framework":
+      - button "pytest" [pressed]
+      - button "unittest"
+    - button "Previous example"
+    - button /Counter/
+  `);
   await expect(page.locator('main')).toMatchAriaSnapshot(`
     - main:
       - heading /Tests test_counter\\.py \\d+ tests/ [level=2]
-      - group "Language":
-        - button "Python" [pressed]
-        - button "JavaScript"
-        - button "TypeScript"
-      - group "Test framework":
-        - button "pytest" [pressed]
-        - button "unittest"
       - textbox "Tests in Python"
       - button "Run tests"
       - heading "What to show" [level=2]:

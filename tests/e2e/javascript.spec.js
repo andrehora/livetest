@@ -82,8 +82,7 @@ test.describe('JS/TS mode', () => {
     await expect(dlg.locator('.picker #prevSite')).toBeVisible();
     await expect(dlg.locator('.picker #nextSite')).toBeVisible();
     await dlg.locator('#siteBtn').click();
-    await page.fill('#siteSearch', 'stack');
-    await page.keyboard.press('Enter');
+    await page.click('#tabs .tab[data-site="stack"]');
     await expect(mine.locator('.code-file')).toHaveText('test_stack.py');
     await expect(mine.locator('.cmp-code')).toContainText('@pytest.fixture');
     await expect(page.locator('#siteName')).toHaveText('Stack');
@@ -244,9 +243,9 @@ test.describe('JS/TS mode', () => {
       for (const id of await steadyCodeIds(ids)){
         await page.evaluate(id => window.livetest.code.select(id), id);
         await expect(page.locator('#codeFile')).toHaveText(`${id}.${lang}`);
-        const said = await run(page);
         // Palindrome writes one test that runs once per case, so a run may count more
         const n = Number((await page.locator('#codeCount').textContent()).split(' ')[0]);
+        const said = await run(page);
         // A skipped test did not run, so it is not counted
         const skipped = await page.locator('#codeResults .test[data-state="skipped"]').count();
         if (!(allPassed(said) >= n - skipped))

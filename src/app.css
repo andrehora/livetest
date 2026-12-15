@@ -47,9 +47,27 @@ svg.i{width:16px;height:16px;flex:none;stroke:currentColor;fill:none;stroke-widt
 .brand-name{font-weight:600;font-size:15px;white-space:nowrap}
 .tagline{color:var(--muted);font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .appbar .spacer{flex:1}
+/* Unit mode's language and framework, between the mode and the example: as tall as the mode */
+.code-switches{display:flex;align-items:center;gap:8px;flex:none}
+.code-switches .seg button{min-height:var(--tap);font-size:var(--btn-font)}
+/* Example or its lesson, after the picker: as tall as the mode, each side named */
+.practice-seg{flex:none}
+.practice-seg button{min-height:var(--tap);gap:6px;padding:0 10px;font-size:var(--btn-font);font-weight:600;justify-content:center}
+.practice-seg svg.i{width:16px;height:16px}
 .repo-link{display:inline-flex;align-items:center;gap:7px;min-height:var(--tap);padding:0 10px;border-radius:var(--btn-r);color:var(--muted);text-decoration:none;font-size:var(--btn-font);white-space:nowrap;-webkit-tap-highlight-color:transparent}
 .repo-link:hover{background:color-mix(in srgb,var(--ink) 6%,transparent);color:var(--ink)}
 .repo-link svg.i{width:20px;height:20px}
+/* The app bar's menu, at its far right: the theme, a link and Reset */
+.app-menu{position:relative;flex:none}
+.menu{position:absolute;right:0;top:calc(100% + 6px);z-index:20;min-width:200px;display:grid;padding:4px;background:var(--panel);border:1px solid var(--line);border-radius:var(--btn-r);box-shadow:var(--shadow)}
+.menu [role^="menuitem"]{display:flex;align-items:center;gap:10px;width:100%;min-height:var(--tap);padding:0 10px;border:0;border-radius:var(--small-r);background:transparent;color:var(--ink);font-size:var(--btn-font);justify-content:flex-start;text-align:left}
+.menu [role^="menuitem"]:hover,.menu [role^="menuitem"]:focus-visible{background:var(--panel-2)}
+.menu [role^="menuitem"] svg.i{width:17px;height:17px;color:var(--muted)}
+.menu-sep{height:1px;margin:4px 6px;background:var(--line)}
+#newCode[hidden] + .menu-sep{display:none}
+/* The theme's switch says it is on with a tick, not its colour alone */
+.menu [role="menuitemcheckbox"]::after{content:"";margin-left:auto;width:14px;text-align:center;color:var(--run);font-weight:700}
+.menu [role="menuitemcheckbox"][aria-checked="true"]::after{content:"✓"}
 
 /* ---------- Buttons and controls ---------- */
 button{font:inherit;font-size:var(--btn-font);line-height:1;border-radius:var(--btn-r);padding:var(--btn-pad);min-height:var(--tap);cursor:pointer;border:1px solid var(--line);background:var(--panel);color:var(--ink);display:inline-flex;align-items:center;justify-content:center;gap:7px;white-space:nowrap;-webkit-tap-highlight-color:transparent}
@@ -63,6 +81,8 @@ button:disabled{opacity:.45;cursor:not-allowed}
 button:focus-visible,select:focus-visible,input:focus-visible,a:focus-visible,[tabindex]:focus-visible{outline:2px solid var(--run);outline-offset:2px}
 kbd{font:500 11px "IBM Plex Mono",ui-monospace,monospace;padding:2px 5px;border-radius:4px;background:color-mix(in srgb,var(--on-run) 18%,transparent)}
 select{font:inherit;font-size:var(--ctl-font);padding:var(--ctl-pad);min-height:var(--tap);border-radius:var(--small-r);border:1px solid var(--line);background:var(--panel);color:var(--ink)}
+/* Named for a screen reader, not on screen */
+.sr-only{position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip-path:inset(50%);white-space:nowrap;border:0}
 .field{display:inline-flex;align-items:center;gap:6px;color:var(--muted);font-size:var(--small-font)}
 #record .rec-dot{width:9px;height:9px;border-radius:50%;background:var(--rec)}
 #record.recording{background:var(--rec);border-color:var(--rec);color:#fff}
@@ -70,6 +90,8 @@ select{font:inherit;font-size:var(--ctl-font);padding:var(--ctl-pad);min-height:
 @keyframes pulse{50%{opacity:.35}}
 
 /* ---------- Workspace ---------- */
+/* Unit mode's tests are what students write, and its code is short: half each */
+:root:is([data-mode^="python"], [data-mode^="javascript"]){--left-w:minmax(480px,1fr)}
 main{display:grid;grid-template-columns:var(--left-w) 12px minmax(0,1fr);padding:14px 16px 16px;max-width:1800px;margin:0 auto;width:100%}
 .left{display:flex;flex-direction:column;min-width:0}
 .panel{background:var(--panel);border:1px solid var(--line);border-radius:12px;overflow:hidden;display:flex;flex-direction:column;min-width:0;box-shadow:var(--shadow)}
@@ -78,9 +100,10 @@ main{display:grid;grid-template-columns:var(--left-w) 12px minmax(0,1fr);padding
 .head-actions{display:flex;gap:4px;align-items:center;flex-wrap:wrap;justify-content:flex-end}
 .tests-panel .head-actions{flex-wrap:nowrap}
 .file-status{font-weight:400;font-size:12px;color:var(--muted);display:inline-flex;align-items:center;gap:5px;white-space:nowrap}
-.file-status::before{content:"";width:7px;height:7px;border-radius:50%;background:var(--pass)}
+.file-status::before{content:"";width:7px;height:7px;border-radius:50%;background:var(--muted)}
+/* Green only once a run passed; grey before, red on a failure */
+.file-status.good::before{background:var(--pass)}
 .file-status.bad{color:var(--fail)} .file-status.bad::before{background:var(--fail)}
-.file-status.none::before{background:var(--muted)}
 .file-status:empty{display:none}
 
 /* Resize handles */
@@ -344,9 +367,6 @@ button.smell-line:hover{background:color-mix(in srgb,var(--ink) 6%,transparent)}
 .cat-badge:empty{display:none}
 .site-head{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:10px 12px;border-bottom:1px solid var(--line)}
 .picker{position:relative;display:flex;align-items:center;gap:8px}
-.new-btn{flex:none}
-/* Practice, pressed while a lesson is open, as the controls' toggles are */
-.practice-btn[aria-pressed="true"]{background:color-mix(in srgb,var(--run) 16%,var(--panel));color:var(--ink);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--run) 60%,transparent)}
 /* One size whatever is chosen: a long name or goal is cut short instead */
 /* One box: the arrows at its ends, the list's button between them */
 .picker-box{flex:1 1 auto;min-width:0;display:flex;align-items:stretch;border:1px solid var(--line);border-radius:var(--btn-r);background:var(--panel)}
@@ -362,9 +382,10 @@ button.smell-line:hover{background:color-mix(in srgb,var(--ink) 6%,transparent)}
 /* What the example teaches; it gives way before the name when space is short */
 .site-goal{flex-shrink:100;font-weight:400;color:var(--muted);min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .site-goal:empty{display:none}
-/* An example of the unit modes leads with what it teaches, and the name gives way first */
+/* An example of the unit modes shows only what it teaches; its name is left
+   for screen readers (as .sr-only), and shows only if there is no idea */
 .site-btn.leads-goal .site-goal{flex-shrink:1;font-weight:600;color:var(--ink)}
-.site-btn.leads-goal .site-name{flex-shrink:100;font-weight:400;color:var(--muted)}
+.site-btn.leads-goal .site-goal:not(:empty) + .site-name{position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip-path:inset(50%);white-space:nowrap;border:0}
 /* The app bar and the picker's category heads both show the category's icon,
    tinted with its accent, so the colour still groups and the icon names. */
 .swatch{display:inline-flex;flex:none;color:var(--cat,var(--muted))}
@@ -374,10 +395,8 @@ button.smell-line:hover{background:color-mix(in srgb,var(--ink) 6%,transparent)}
 [data-status="pass"] .tres{color:var(--pass)} [data-status="pass"] .tres::before{content:"✓"}
 [data-status="fail"] .tres{color:var(--fail)} [data-status="fail"] .tres::before{content:"✕"}
 .pop{position:absolute;z-index:30;top:calc(100% + 6px);left:0;width:min(360px,86vw);max-height:min(72vh,560px);display:flex;flex-direction:column;background:var(--panel);border:1px solid var(--line);border-radius:12px;box-shadow:0 16px 48px rgba(16,24,40,.22);overflow:hidden}
-/* The search, and where the example showing is in the list */
+/* Where the example showing is in the list */
 .pop-head{display:flex;align-items:center;gap:6px;padding:8px}
-#siteSearch{flex:1 1 auto;min-width:0;margin:0;padding:var(--ctl-pad);min-height:var(--tap);border:1px solid var(--line);border-radius:8px;background:var(--panel-2);color:var(--ink);font:inherit;font-size:var(--ctl-font);outline:none}
-#siteSearch:focus{border-color:var(--run)}
 .pop-list{overflow:auto;padding:0 6px 8px;overscroll-behavior:contain}
 /* The category heads a band in its own accent, the same mix the Site panel's
    badge uses, so a scroll through a hundred examples reads as sixteen groups.
@@ -392,10 +411,11 @@ button.smell-line:hover{background:color-mix(in srgb,var(--ink) 6%,transparent)}
    band of its own, a second filled block would be one too many. */
 .pop-list .tab[aria-pressed="true"]{font-weight:600}
 .pop-list .tab .tres{margin-left:auto}
+/* Each example's place in the list, as the count beside the picker gives it */
+.pop-list .tab .tnum{flex:none;min-width:2ch;text-align:right;font-size:var(--small-font);font-weight:400;color:var(--muted);font-variant-numeric:tabular-nums}
 .pop-list .tab .tsub{margin-left:auto;font-size:var(--small-font);color:var(--muted)}
 .pop-list .tab.ex-tab .tsub{margin-left:0;font-size:inherit;color:var(--ink)}
 .pop-list .tab.ex-tab .tname{margin-left:auto;font-size:var(--small-font);font-weight:400;color:var(--muted)}
-.pop-empty{color:var(--muted);font-size:13px;padding:6px 14px 14px;margin:0}
 .site-count{flex:none;font-size:var(--small-font);color:var(--muted);font-variant-numeric:tabular-nums;padding-right:4px}
 .addr{display:flex;align-items:center;justify-content:flex-end;gap:8px;margin-left:auto}
 .icon-btn{padding:0;width:var(--icon-tap);height:var(--icon-tap);min-height:0;flex:none;border-radius:var(--small-r)}
@@ -405,8 +425,6 @@ button.smell-line:hover{background:color-mix(in srgb,var(--ink) 6%,transparent)}
    enough to find at a glance without the weight of a filled button */
 .seg button[aria-pressed="true"]{font-weight:600;background:color-mix(in srgb,var(--run) 16%,var(--panel));color:var(--ink);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--run) 60%,transparent)}
 /* Light and dark, both in view: the one showing is pressed */
-.theme-seg{flex:none}
-.theme-seg button{padding:5px 8px}
 /* The mode governs every panel below, not just what one of them shows, so its
    button is filled rather than merely lifted: the bar says which app this is
    from across the room. Ink on panel inverts with the theme, so it reads in
@@ -550,7 +568,7 @@ svg.flow{display:block;max-width:none;overflow:visible}
 .mut-score[data-band="bad"]{color:var(--fail)}
 .smell-score[data-band="warn"]{color:var(--running-ink)}
 .smell-score[data-band="ok"]{color:var(--pass)}
-/* Practice's Lesson tab: the lesson's name, its goals
+/* Practice's Goal tab: the lesson's name, its goals
    (a tick when met, a ring when not, so the mark says it without its colour),
    and the answer, in a dialog, once both are */
 .lesson-head{justify-content:space-between;flex-wrap:wrap}
@@ -618,7 +636,7 @@ th[aria-sort="ascending"] .rank-sort svg.i{transform:rotate(180deg)}
 .code-tests-panel .panel-head h2{flex:0 1 auto;overflow:hidden}
 .code-tests-panel .code-file{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 :is(.code-fw,.code-lang,.cmp-fw,.cmp-lang) button{font-size:12.5px;font-weight:600;gap:5px;padding-block:2px}
-/* The frameworks' own logos, from devicon, inline because the CSP allows no remote images */
+/* The languages' logos, from devicon, inline because the CSP allows no remote images */
 :is(.code-fw,.code-lang,.cmp-fw,.cmp-lang) button svg{width:19px;height:19px;flex:none;background:var(--logo-bg,transparent);border-radius:4px;padding:var(--logo-pad,0)}
 /* The others' logos step back, so the choice in force stands out */
 .seg:is(.code-fw,.code-lang,.cmp-fw,.cmp-lang) button[aria-pressed="false"] svg{opacity:.55}
@@ -693,7 +711,6 @@ dialog::backdrop{background:rgba(10,14,22,.5)}
 .cmp-terms a.api:hover{text-decoration-style:solid}
 /* The app bar's picker, lent to the head while one side shows; New stays home */
 .cmp-head .picker{flex:0 1 auto;min-width:0}
-.cmp-head :is(#newCode, #practiceBtn){display:none}
 .toast{position:fixed;left:50%;max-width:calc(100vw - 32px);text-align:center;bottom:calc(20px + env(safe-area-inset-bottom,0px));transform:translate(-50%,12px);background:var(--ink);color:var(--panel);padding:8px 14px;border-radius:8px;font-size:13px;opacity:0;pointer-events:none;transition:opacity .2s,transform .2s;z-index:10}
 .toast.show{opacity:1;transform:translate(-50%,0)}
 
@@ -742,9 +759,32 @@ dialog::backdrop{background:rgba(10,14,22,.5)}
      column ends rather than stretch Tests over a hidden editor */
   .left[data-codetests="collapsed"] #codeResizer{visibility:hidden}
   .left[data-codetests="collapsed"][data-code="collapsed"] .code-tests-panel{flex:0 1 auto}
-  /* One width whatever the example and the window: a long name is cut short */
+  /* One width whatever the example: a long name is cut short. A narrow window
+     shrinks it, so the bar's other controls keep theirs */
   .site-btn{padding:7px 10px;flex:none;width:344px}
   .site-name{flex-shrink:0}
+  /* In the bar the picker has the width, as its button measures nothing of its
+     own: the box, and New beside it in Unit. A narrow window takes from the box */
+  .appbar .picker{flex:0 1 418px;min-width:340px}
+  /* Unit's picker names only the idea, so it needs less */
+  :root:is([data-mode^="python"], [data-mode^="javascript"]) .appbar .picker{flex-basis:340px;min-width:280px}
+  /* A little room between the name and the mode */
+  .appbar .area-seg{margin-left:16px}
+  .appbar .site-btn{flex:1 1 0;width:auto;min-width:0}
+  .appbar .brand{flex:none}
+}
+/* A narrower desktop: the mark drops its name */
+@media (min-width:1100px) and (max-width:1279px){
+  .appbar .brand-name{display:none}
+  .appbar{gap:8px}
+}
+/* Narrower still, Unit's language and framework leave the example too little:
+   it takes a row of its own, the whole width, as on a tablet */
+@media (min-width:901px) and (max-width:1199px){
+  :root:is([data-mode^="python"], [data-mode^="javascript"]) .appbar{flex-wrap:wrap;row-gap:8px}
+  :root:is([data-mode^="python"], [data-mode^="javascript"]) .appbar .picker{order:1;flex:1 1 100%}
+  /* and the workspace's floor gives back the row the bar took */
+  :root:is([data-mode^="python"], [data-mode^="javascript"]) main{min-height:518px}
 }
 /* ---------- Narrow screens: one column, site right after the editor ---------- */
 @media (max-width:900px){
@@ -762,12 +802,9 @@ dialog::backdrop{background:rgba(10,14,22,.5)}
   .appbar{flex-wrap:wrap;row-gap:8px;padding:8px max(12px,env(safe-area-inset-right,0px)) 8px max(12px,env(safe-area-inset-left,0px))}
   .tagline{display:none}
 
-  /* The trailing actions keep their names: the example takes the second row,
-     so the first is theirs. They tighten to fit three names beside the mark. */
-  .appbar #share,.appbar #reset,.repo-link{height:var(--icon-tap);min-height:0;padding:0 6px;gap:5px;font-size:13px;border-radius:var(--small-r)}
-  .appbar #share svg.i,.appbar #reset svg.i,.repo-link svg.i{width:17px;height:17px}
-  /* The theme's two sides as tall as the actions beside them, inside the group's border */
-  .theme-seg button{min-height:calc(var(--icon-tap) - 6px);padding:0 8px}
+  /* The repository tightens beside the menu, as tall as its button */
+  .repo-link{height:var(--icon-tap);min-height:0;padding:0 6px;gap:5px;font-size:13px;border-radius:var(--small-r)}
+  .repo-link svg.i{width:17px;height:17px}
 
   /* Panel heads: the actions get a line of their own rather than being squeezed */
   .panel-head{flex-wrap:wrap;row-gap:2px;padding:8px 10px}
@@ -797,21 +834,29 @@ dialog::backdrop{background:rgba(10,14,22,.5)}
   /* The example takes a row of its own, the whole width: its button measures
      nothing of its own (it is a size container), so it needs a width to be given */
   .appbar{flex-wrap:wrap}
-  .appbar .picker{order:3;flex:1 1 100%;min-width:0;margin-left:0}
+  /* Rows that each use the whole width: the name, then the repository and
+     the menu at the right end of the first, then the mode, the language and
+     the example's list a row each. */
+  .appbar{column-gap:8px}
+  .appbar .spacer{display:none}
+  .appbar .repo-link{margin-left:auto}
+  .appbar .area-seg{order:2;flex:1 1 100%;min-width:0;margin-left:0}
+  .appbar .area-seg button{flex:1 1 0;min-width:0;padding:0 4px}
+  .appbar .code-switches{order:3;flex:1 1 100%}
+  .appbar .code-switches .seg{flex:1 1 0}
+  .appbar .code-switches .seg button{flex:1 1 0;justify-content:center}
+  .appbar .picker{order:4;flex:1 1 100%;min-width:0;margin-left:0}
+  /* and the switch a row of its own below it, its two sides sharing it */
+  .appbar .practice-seg{order:5;flex:1 1 100%}
+  .appbar .practice-seg button{flex:1 1 0}
   .site-btn{min-width:0}
   /* The screen-size toggle goes, but Site/HTML stays, at a size worth tapping */
-  .seg{display:none} .area-seg{display:inline-grid} .view-seg,.theme-seg,.res-seg,.code-seg,.code-fw,.code-lang,.code-flowseg,.cov-seg,.cmp-fw,.cmp-lang{display:inline-flex}
+  .seg{display:none} .area-seg{display:inline-grid} .view-seg,.res-seg,.practice-seg,.code-seg,.code-fw,.code-lang,.code-flowseg,.cov-seg,.cmp-fw,.cmp-lang{display:inline-flex}
   .view-seg button,.res-seg button,.code-seg button,.code-fw button,.code-lang button,.cmp-fw button,.cmp-lang button{min-height:var(--small-tap);padding:0 12px;font-size:var(--small-font)}
   .code-lang button,.cmp-lang button{padding:0 6px}
-  /* On a phone the frameworks are told apart by name; the languages keep their logos, their only label */
-  :is(.code-fw,.cmp-fw) button svg{display:none}
-  /* The tests' switches share a row of their own; Open large, Reset and the fold end
-     the name's row above it */
   .code-tests-panel .head-actions{display:contents}
   .code-tests-panel .panel-head h2{flex:1 1 calc(100% - 3 * var(--icon-tap) - 24px);min-width:0}
   .code-tests-panel .head-actions>.icon-btn{order:1}
-  .code-tests-panel .head-actions>.seg{order:2;flex:1}
-  .code-tests-panel .head-actions>.seg button{flex:1;justify-content:center}
   /* The code's coverage row: Code/Flow, the scores and the note fill it */
   .code-module-panel .panel-head{flex-wrap:nowrap}
   .code-module-panel .head-actions{flex:none;flex-wrap:nowrap}
@@ -863,7 +908,7 @@ dialog::backdrop{background:rgba(10,14,22,.5)}
   /* Text that is comfortable at arm's length rather than at desk distance */
   .panel-head h2,.site-head h2{font-size:15px}
   .file-status{font-size:13px}
-  .empty,.pop-empty{font-size:14px}
+  .empty{font-size:14px}
   .desc{font-size:14.5px}
   .err,.warn,#error{font-size:13.5px}
   .ms{font-size:12px}
@@ -886,20 +931,10 @@ dialog::backdrop{background:rgba(10,14,22,.5)}
 }
 /* ---------- Phones: one control per row rather than a crowded line ---------- */
 @media (max-width:600px){
+  /* Code a little smaller, so more of each line fits before it scrolls sideways */
+  :root{--code-font:12px; --code-line:18px}
   /* No room for the group beside the code's name: the picker shows it */
   .code-module-panel .panel-head .cat-badge{display:none}
-  /* Two rows that each use the whole width: the name, then Reset, Share and the
-     repository spread across the rest of the first, then the example's list
-     across the whole second. */
-  .appbar{column-gap:8px}
-  .appbar .spacer{display:none}
-  .appbar #share,.appbar #reset,.appbar .repo-link{flex:1 1 auto;justify-content:center}
-  /* The language and the mode are what every panel below answers to, so they
-     take the second row between them, 60/40 like the example's row below. */
-  .appbar .area-seg{order:2;flex:1 1 calc(100% - 110px);min-width:0}
-  /* The theme's two icons end that row, so the first keeps its three names */
-  .appbar .theme-seg{order:2;flex:none}
-  .appbar .area-seg button{flex:1 1 0;min-width:0;padding:0 4px}
   /* No Create on a phone: writing tests from nothing needs a keyboard and
      room. The code modes' other five tabs share one row with the fold. */
   [data-resview="create"],[data-codetab="create"]{display:none}
@@ -907,9 +942,6 @@ dialog::backdrop{background:rgba(10,14,22,.5)}
   .console-panel .code-seg{gap:0}
   .console-panel .code-seg button{flex:1 1 auto;padding:0 3px}
   .console-panel #foldCode{width:var(--small-tap)}
-  /* Long lines wrap rather than run off the side: the highlight wraps as the
-     text does, and each line number takes its line's height (util.js) */
-  #hl,#spec,.code-ed .hl,.code-ed textarea{white-space:pre-wrap;overflow-wrap:anywhere;scrollbar-gutter:stable}
   /* Too narrow for a score on one line: its count goes on the next */
   .code-module-panel .cov-seg button{display:block;padding:3px 2px;text-align:center}
   .code-module-panel .cov-score span{display:block}
@@ -933,10 +965,7 @@ dialog::backdrop{background:rgba(10,14,22,.5)}
   /* Its buttons fill their rows: the run beside its score, the guide below */
   .mut-head > button{flex:1 1 auto}
   .mut-head .mut-view{margin-left:0}
-  .appbar .picker{order:3;flex:1 1 100%;min-width:0;margin-left:0}
-  /* Phones leave out starting a new example: the example list is enough.
-     Practice stays: it is the only way into a lesson. */
-  #newCode{display:none}
+  .appbar .picker{order:4;flex:1 1 100%;min-width:0;margin-left:0}
 
   /* Run tests (Stop while running) is the primary target, so it takes whatever
      room the row has spare */
@@ -945,16 +974,16 @@ dialog::backdrop{background:rgba(10,14,22,.5)}
      exporting to an IDE, the speed and repeats of a run, and the tests large,
      which the panel already is. A recording under way keeps its Stop */
   #record:not(.recording),#export,.toolbar .opts,.repeat-field,#codeTestsOpen{display:none}
-  /* The code modes': Run tests takes the row. What runs the tests is left
-     out; only a failure takes a row */
+  /* The code modes': Run tests takes the row. What
+     runs the tests is left out; only a failure takes a row */
   .code-tests-panel .toolbar{display:grid;grid-template-columns:1fr}
   .code-tests-panel .toolbar > button{min-width:0;justify-content:center}
   .code-tests-panel .code-state{grid-column:1/-1;margin-left:0}
   .code-tests-panel .code-state:not(.bad){display:none}
 }
-/* The narrowest phones: the repository keeps its mark, so the bar's first row holds */
+/* The narrowest phones: Export keeps its icon */
 @media (max-width:359px){
-  .appbar .repo-label,#export .lbl{display:none}
+  #export .lbl{display:none}
   /* Six tabs and the fold are too many for one row: the tabs take it all,
      and the fold ends the row of what the run said */
   .console-panel .code-seg{flex:1 1 100%}

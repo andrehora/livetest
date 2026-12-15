@@ -162,29 +162,29 @@ test.describe('Modes', () => {
   // what you were looking at. The example is left out when it is the mode's first.
   test('the mode is half the link, and the default half is left out', async ({ page }) => {
     await openApp(page, { site: SITE });
-    expect(new URL(page.url()).hash).toBe('#html#coupon-code');
+    expect(new URL(page.url()).hash).toBe('#e2e#coupon-code');
 
     await setMode(page, 'create');
-    await expect.poll(() => new URL(page.url()).hash).toBe('#html-create#coupon-code');
-    expect(await page.evaluate(() => window.livetest.share.url())).toMatch(/#html-create#coupon-code$/);
+    await expect.poll(() => new URL(page.url()).hash).toBe('#e2e-create#coupon-code');
+    expect(await page.evaluate(() => window.livetest.share.url())).toMatch(/#e2e-create#coupon-code$/);
 
     // Home is the first example, so a link to it in a mode names only the mode.
     await page.evaluate(() => window.livetest.selectSite(window.livetest.SITE_IDS[0]));
-    await expect.poll(() => new URL(page.url()).hash).toBe('#html-create');
+    await expect.poll(() => new URL(page.url()).hash).toBe('#e2e-create');
     // Home is Python, so Explore on the first example names the mode too.
     await setMode(page, 'explore');
-    await expect.poll(() => new URL(page.url()).hash).toBe('#html');
+    await expect.poll(() => new URL(page.url()).hash).toBe('#e2e');
   });
 
   test('a pasted link opens the mode and the example it names', async ({ page }) => {
     await openApp(page);
-    await page.evaluate(() => { location.hash = '#html-create#coupon-code'; });
+    await page.evaluate(() => { location.hash = '#e2e-create#coupon-code'; });
     await expect.poll(() => page.evaluate(() => window.livetest.modes.get())).toBe('create');
     await expect(page.locator('#siteName')).toHaveText('Coupon code');
     await expect(page.locator('#createTab')).toBeVisible();
 
     // Explore names the sites' language and the example
-    await page.evaluate(() => { location.hash = '#html#click-counter'; });
+    await page.evaluate(() => { location.hash = '#e2e#click-counter'; });
     await expect.poll(() => page.evaluate(() => window.livetest.modes.get())).toBe('explore');
     await expect(page.locator('#siteName')).toHaveText('Counter');
 
@@ -195,10 +195,10 @@ test.describe('Modes', () => {
     await expect.poll(() => new URL(page.url()).hash).toBe('#python-create#stack');
 
     // And opening one cold works the same way.
-    const { errors } = await openApp(page, { hash: '#html#login' });
+    const { errors } = await openApp(page, { hash: '#e2e#login' });
     expect(await page.evaluate(() => window.livetest.modes.get())).toBe('explore');
     await expect(page.locator('#siteName')).toHaveText('Login');
-    expect(new URL(page.url()).hash).toBe('#html#login');
+    expect(new URL(page.url()).hash).toBe('#e2e#login');
 
     // A hash in any other shape is home, and says so
     for (const hash of ['#login', '#explore', '#create#login', '#stack']){

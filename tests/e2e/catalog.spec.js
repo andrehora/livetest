@@ -3,7 +3,7 @@
 // every one of the hundred example pages, with its own scripts run, offers
 // only targets that exist and parse, and that a run adds the screens it opens.
 import { test, expect } from '@playwright/test';
-import { openApp, runAll, selectSite, setSpeed, siteIds } from './app.mjs';
+import { openApp, runAll, selectSite, setSpeed, siteIds, fromMenu } from './app.mjs';
 
 const ids = await siteIds();
 
@@ -83,7 +83,7 @@ test.describe('Site catalog', () => {
     // The run went through states the plain page never shows, and they are kept
     expect((await targets()).length).toBeGreaterThan(fresh.length);
 
-    await page.click('#reset');
+    await fromMenu(page, '#reset');
     await expect(page.locator('#summary')).toHaveText('');
     await frameReady(page, 'login');
     // Back to what the reloaded page offers, with the run's leftovers gone

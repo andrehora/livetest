@@ -7,6 +7,7 @@ import { renderHtmlView } from './htmlview.js';
 import { paintHistory, recordHistory } from './history.js';
 import { validate } from './parse.js';
 import { closePicker, setView, siteBtn } from '../picker.js';
+import { isPractice } from '../code/core.js';
 import { renderCreate } from './create.js';
 import { renderSmells } from './smells.js';
 import { markStep, renderResults } from './results.js';
@@ -174,7 +175,8 @@ export function syncUI(){
   recBar.hidden = !recording;
   specEl.readOnly = recording;
   resetBtn.disabled = reloadBtn.disabled = $id('resetSpec').disabled = busy;
-  [siteBtn, $id('prevSite'), $id('nextSite'), ...tabsEl.querySelectorAll('button')].forEach(b => b.disabled = busy);
+  // A lesson keeps the example locked whatever the runner says (modes.js)
+  [siteBtn, $id('prevSite'), $id('nextSite'), ...tabsEl.querySelectorAll('button')].forEach(b => b.disabled = busy || isPractice(mode));
   if (busy) closePicker();
   resultsEl.querySelectorAll('.run-one').forEach(b => b.disabled = busy);
   // Panels that are only there in some modes keep their own controls in step

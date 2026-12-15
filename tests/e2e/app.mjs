@@ -51,7 +51,7 @@ export async function siteName(id){
 // Loads the app and starts collecting errors from the page that hosts it.
 // The iframe's own errors are collected by the app and surfaced as warnings.
 // Home is Python, so the sites are opened in Explore unless a test names a link.
-export async function openApp(page, { site, hash = '#html', mode, tab } = {}){
+export async function openApp(page, { site, hash = '#e2e', mode, tab } = {}){
   const errors = [];
   page.on('pageerror', e => errors.push(`pageerror: ${e.message}`));
   page.on('console', m => { if (m.type() === 'error') errors.push(`console.error: ${m.text()}`); });
@@ -152,6 +152,11 @@ export const CODE_LOAD = 120_000;
 // Until the runtime says it is ready: a label such as "Python 3.14.2"
 export const codeReady = (page, label, timeout = CODE_LOAD) => expect(page.locator('#codeState')).toHaveText(label, { timeout });
 // Run the tests on screen, and what the summary says when they are done
+// The app bar's menu holds the theme, Copy link and Reset: open it, then choose one
+export async function fromMenu(page, item){
+  await page.click('#menuBtn');
+  await page.click(item);
+}
 export async function codeRun(page, timeout = CODE_LOAD){
   await page.click('#codeRun');
   await expect(page.locator('#codeSummary')).not.toHaveText(/Running|^$/, { timeout });

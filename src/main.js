@@ -25,6 +25,7 @@ import './html/dialog.js';          // registers the export dialog and its Copy 
 import './html/complete.js';       // registers the editor's suggestion list
 import './code/complete.js';   // and the code modes' one
 import './code/compare.js';    // the code modes' tests, large and side by side
+import './menu.js';           // the app bar's menu: the theme, a link and Reset
 import { setTheme, theme } from './theme.js';
 
 /* ---------- Wiring ---------- */
@@ -111,7 +112,7 @@ $id('resetSpec').addEventListener('click', async () => {
   }
   toast('Tests reset');
 });
-// A link like "#html#coupon-code" names the mode and the example to open; with
+// A link like "#e2e#coupon-code" names the mode and the example to open; with
 // no hash the page opens home
 const linked = siteFromHash(), opening = linkedMode(), linkedCodeExample = codeExampleFromHash();
 if (linked) setEditorSite(linked);

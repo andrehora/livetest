@@ -214,8 +214,8 @@ export const PYTHON = {
   // What runs the tests, language first: unittest is Python's own, with no version of its
   label: (v, fw) => `Python ${v.python} · ${fw === 'pytest' ? `pytest ${v.pytest}` : 'unittest'}`,
   frameworks: [
-    { id: 'pytest', label: 'pytest', logo: 'pytest', title: 'Tests with pytest' },
-    { id: 'unittest', label: 'unittest', logo: 'python', title: 'Tests with unittest' }
+    { id: 'pytest', label: 'pytest', title: 'Tests with pytest' },
+    { id: 'unittest', label: 'unittest', title: 'Tests with unittest' }
   ],
   langs: null,
   codeTitle: () => 'Python source',

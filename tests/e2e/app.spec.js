@@ -1,7 +1,7 @@
 // End-to-end tests of the app itself: picker, editor, running, stopping,
 // step by step, time travel, the HTML view, recorder, export, reset, persistence, layout.
 import { test, expect } from '@playwright/test';
-import { describeFailures, openApp, runAll, selectSite, setMode, setSpeed, siteIds, siteName } from './app.mjs';
+import { describeFailures, openApp, runAll, selectSite, setMode, setSpeed, siteIds, siteName, fromMenu } from './app.mjs';
 
 const ids = await siteIds();
 // Home is whatever the manifest lists first, so reordering the examples cannot stale these tests.
@@ -29,28 +29,22 @@ test.describe('Boot', () => {
 });
 
 test.describe('Site picker', () => {
-  test('searches, picks a site and keeps each site its own tests', async ({ page }) => {
+  test('numbers the sites, picks one and keeps each site its own tests', async ({ page }) => {
     await openApp(page);
     await page.click('#siteBtn');
     await expect(page.locator('#siteBtn')).toHaveAttribute('aria-expanded', 'true');
-    await expect(page.locator('#siteSearch')).toHaveAttribute('placeholder', 'Search examples');
-
-    await page.fill('#siteSearch', 'coupon');
-    await expect(page.locator('#tabs .tab:visible')).toHaveCount(1);
-    await expect(page.locator('#popEmpty')).toBeHidden();
-
-    await page.fill('#siteSearch', 'nothing matches this');
-    await expect(page.locator('#tabs .tab:visible')).toHaveCount(0);
-    await expect(page.locator('#popEmpty')).toBeVisible();
+    // No search: every site is listed, numbered 1 to n in the list's order
+    await expect(page.locator('#tabs .tab:visible')).toHaveCount(ids.length);
+    await expect(page.locator('#tabs .tab .tnum')).toHaveText(ids.map((_, i) => String(i + 1)));
+    // The open one has focus, for the arrows to walk from
+    await expect(page.locator('#tabs .tab[aria-pressed="true"]')).toBeFocused();
 
     // Each category heads a band in its own accent, so the groups are told apart
     // by more than a gap.
-    await page.fill('#siteSearch', '');
     const bands = await page.$$eval('#tabs .pop-cat', hs => hs.map(h => getComputedStyle(h).backgroundColor));
     expect(bands.every(c => c !== 'rgba(0, 0, 0, 0)')).toBe(true);
     expect(new Set(bands).size).toBeGreaterThan(1);
 
-    await page.fill('#siteSearch', 'coupon');
     await page.click('#tabs .tab[data-site="coupon-code"]');
     await expect(page.locator('#sitePop')).toBeHidden();
     await expect(page.locator('#siteName')).toHaveText('Coupon code');
@@ -69,7 +63,7 @@ test.describe('Site picker', () => {
   test('Escape closes the picker and the arrows walk the list without opening it', async ({ page }) => {
     await openApp(page);
     await page.click('#siteBtn');
-    await page.locator('#siteSearch').press('Escape');
+    await page.keyboard.press('Escape');
     await expect(page.locator('#sitePop')).toBeHidden();
     await expect(page.locator('#siteBtn')).toHaveAttribute('aria-expanded', 'false');
 
@@ -86,7 +80,7 @@ test.describe('Site picker', () => {
 
 test.describe('Shareable links', () => {
   test('a link with an example in the hash opens that example', async ({ page }) => {
-    const { errors } = await openApp(page, { hash: '#html#coupon-code' });
+    const { errors } = await openApp(page, { hash: '#e2e#coupon-code' });
     await expect(page.locator('#siteName')).toHaveText('Coupon code');
     await expect(page.locator('#tabs .tab[data-site="coupon-code"]')).toHaveAttribute('aria-pressed', 'true');
     expect(await page.inputValue('#spec')).toContain('test:');
@@ -102,7 +96,7 @@ test.describe('Shareable links', () => {
     expect(errors).toEqual([]);
   });
 
-  test('home is Python on its first example, and the first site is "#html"', async ({ page }) => {
+  test('home is Python on its first example, and the first site is "#e2e"', async ({ page }) => {
     // "/" is Python on its first example and stays "/".
     const { errors } = await openApp(page, { hash: '' });
     expect(await page.evaluate(() => window.livetest.modes.get())).toBe('python');
@@ -120,33 +114,33 @@ test.describe('Shareable links', () => {
       expect(new URL(page.url()).hash).toBe(hash);
     }
 
-    // The first site is "#html", and naming it is the same place, kept as typed
-    await openApp(page, { hash: '#html#' + HOME });
+    // The first site is "#e2e", and naming it is the same place, kept as typed
+    await openApp(page, { hash: '#e2e#' + HOME });
     expect(await page.evaluate(() => window.livetest.modes.get())).toBe('explore');
     await expect(page.locator('#siteName')).toHaveText(homeName);
     expect(new URL(page.url()).pathname).toBe('/');
-    expect(new URL(page.url()).hash).toBe('#html#' + HOME);
-    expect(await page.evaluate(() => window.livetest.share.url())).toMatch(/\/#html$/);
+    expect(new URL(page.url()).hash).toBe('#e2e#' + HOME);
+    expect(await page.evaluate(() => window.livetest.share.url())).toMatch(/\/#e2e$/);
     await expect(page.frameLocator('#app').locator('h1')).toBeVisible();
     expect(errors).toEqual([]);
   });
 
   test('walking back to the first example leaves only the mode in the hash', async ({ page }) => {
     await openApp(page, { site: 'newsletter-signup' });
-    expect(new URL(page.url()).hash).toBe('#html#newsletter-signup');
+    expect(new URL(page.url()).hash).toBe('#e2e#newsletter-signup');
     await selectSite(page, HOME);
-    expect(new URL(page.url()).hash).toBe('#html');
+    expect(new URL(page.url()).hash).toBe('#e2e');
   });
 
   test('opening the page again starts at the first example, not the last one visited', async ({ page }) => {
     await openApp(page, { site: 'coupon-code' });
     await openApp(page);
     await expect(page.locator('#siteName')).toHaveText(homeName);
-    expect(new URL(page.url()).hash).toBe('#html');
+    expect(new URL(page.url()).hash).toBe('#e2e');
   });
 
   test('the name and icon link home', async ({ page }) => {
-    await openApp(page, { hash: '#html#coupon-code' });
+    await openApp(page, { hash: '#e2e#coupon-code' });
     await page.click('.brand');
     await expect.poll(() => page.evaluate(() => window.livetest?.modes.get())).toBe('python');
     await expect(page.locator('#siteName')).toHaveText('Counter');
@@ -154,14 +148,14 @@ test.describe('Shareable links', () => {
     expect(new URL(page.url()).hash).toBe('');
   });
 
-  test('the URL drops index.html, so a link reads ".../#html#newsletter-signup"', async ({ page }) => {
+  test('the URL drops index.html, so a link reads ".../#e2e#newsletter-signup"', async ({ page }) => {
     const { errors } = await openApp(page);
     await selectSite(page, 'newsletter-signup');
     const url = new URL(page.url());
     expect(url.pathname).toBe('/');
-    expect(url.hash).toBe('#html#newsletter-signup');
+    expect(url.hash).toBe('#e2e#newsletter-signup');
     expect(await page.evaluate(() => window.livetest.share.url('newsletter-signup')))
-      .toBe(`${url.origin}/#html#newsletter-signup`);
+      .toBe(`${url.origin}/#e2e#newsletter-signup`);
     // The page is still the page: relative paths resolve from the same folder.
     await expect(page.frameLocator('#app').locator('h1')).toBeVisible();
     expect(errors).toEqual([]);
@@ -169,9 +163,9 @@ test.describe('Shareable links', () => {
 
   test('choosing an example writes it to the URL without filling the back button', async ({ page }) => {
     await openApp(page);
-    expect(new URL(page.url()).hash).toBe('#html');
+    expect(new URL(page.url()).hash).toBe('#e2e');
     await selectSite(page, 'coupon-code');
-    expect(new URL(page.url()).hash).toBe('#html#coupon-code');
+    expect(new URL(page.url()).hash).toBe('#e2e#coupon-code');
 
   });
 
@@ -193,15 +187,15 @@ test.describe('Shareable links', () => {
   test('editing the hash switches the example, and Share copies the link', async ({ page, context }) => {
     await context.grantPermissions(['clipboard-read', 'clipboard-write']);
     await openApp(page);
-    await page.evaluate(() => { location.hash = '#html#coupon-code'; });
+    await page.evaluate(() => { location.hash = '#e2e#coupon-code'; });
     await expect(page.locator('#siteName')).toHaveText('Coupon code');
     await expect(page.locator('#spec')).not.toHaveValue('');
 
-    await page.click('#share');
+    await fromMenu(page, '#share');
     await expect(page.locator('#toast')).toHaveText('Link copied!');
     const copied = await page.evaluate(() => navigator.clipboard.readText());
     expect(copied).toBe(page.url());
-    expect(copied.endsWith('/#html#coupon-code')).toBe(true);
+    expect(copied.endsWith('/#e2e#coupon-code')).toBe(true);
   });
 });
 
@@ -463,7 +457,7 @@ test.describe('HTML view', () => {
     await expect(page.frameLocator('#app').locator('#err')).toHaveText(/Wrong email or password/);
 
     await page.click('.view-seg [data-view="html"]');
-    await page.click('#reset');
+    await fromMenu(page, '#reset');
     await expect(page.frameLocator('#app').locator('#loginBtn')).toHaveText('Log in');
     expect(await page.inputValue('#htmlEdit')).toContain('>Log in</button>');
     expect(errors).toEqual([]);
@@ -484,7 +478,7 @@ test.describe('HTML view', () => {
     await expect(page.frameLocator('#app').locator('#note')).toHaveText('Edited page');
     expect(await page.inputValue('#htmlEdit')).toContain('Edited page');
 
-    await page.click('#reset');
+    await fromMenu(page, '#reset');
     await expect(page.frameLocator('#app').locator('#note')).toHaveCount(0);
     expect(await page.inputValue('#htmlEdit')).not.toContain('Edited page');
   });
@@ -767,7 +761,7 @@ test.describe('Reset', () => {
     const example = await page.inputValue('#spec');
     await page.fill('#spec', 'test: Mine\nsteps:\n  - expectText: Contact\n');
 
-    await page.click('#reset');
+    await fromMenu(page, '#reset');
     expect(await page.inputValue('#spec')).toBe(example);
     await expect(page.locator('#toast')).toHaveText('Code reset and cache cleared');
   });
@@ -785,7 +779,7 @@ test.describe('Reset', () => {
     // A run leaves a status dot and a history behind for this site
     await expect(page.locator('#tabs .tab[data-site="contact-form"]')).toHaveAttribute('data-status', /pass|fail/);
 
-    await page.click('#reset');
+    await fromMenu(page, '#reset');
     expect(await page.inputValue('#spec')).toBe(formExample);
     await expect(page.locator('#tabs .tab[data-site="contact-form"]')).not.toHaveAttribute('data-status', /.*/);
     // Nothing of ours is left in storage, bar the layout, which is about this browser
@@ -910,7 +904,7 @@ test.describe('Layout and theming', () => {
       await expect(page.locator('#sitePop')).toBeVisible();
 
       const small = await page.$$eval(
-        'button:not([hidden]), select, #siteSearch, .pop-list .tab',
+        'button:not([hidden]), select, .pop-list .tab',
         els => els
           .filter(e => e.offsetParent !== null && !e.closest('[hidden]'))
           .map(e => ({ what: e.id || e.className || e.tagName, h: e.getBoundingClientRect().height }))
@@ -935,45 +929,41 @@ test.describe('Layout and theming', () => {
     await expect(page.locator('#codeRun')).toBeVisible();
   });
 
-  test('a phone brings the site into view while the tests run, then Results', async ({ page }) => {
-    await page.setViewportSize({ width: 390, height: 844 });
-    await openApp(page, { site: 'contact-form' });
-    const top = sel => page.locator(sel).evaluate(el => Math.round(el.getBoundingClientRect().top));
-    await page.click('#run');
-    await expect(page.locator('#run .lbl')).toHaveText('Stop');
-    // The site is last on the page, so it shows whole rather than at the top
-    const inView = () => page.locator('.browser').evaluate(el => {
-      const r = el.getBoundingClientRect();
-      return r.top >= -1 && (r.bottom <= innerHeight + 1 || r.top <= 1);
-    });
-    await expect.poll(inView).toBe(true);
-    expect(await page.evaluate(() => scrollY)).toBeGreaterThan(0);
-    await expect(page.locator('#run .lbl')).toHaveText('Run tests', { timeout: 60_000 });
-    await expect.poll(() => top('.results-panel')).toBeLessThanOrEqual(1);
-    expect(await top('.results-panel')).toBeGreaterThanOrEqual(-1);
-  });
-
-  // Long lines wrap on a phone: nothing runs off the side, the text and its
-  // highlight wrap alike, and each number sits beside its own line
-  for (const [mode, ed, ta] of [['html', '.editor', '#spec'], ['python', '#codeTestsEd', '#codeTestsEd textarea']]){
-    test(`a phone wraps long lines in the ${mode} tests`, async ({ page }) => {
+  // A run leaves the page where it is: the tests stay under your thumb
+  for (const [mode, open, run, stop] of [['html', { site: 'contact-form' }, '#run', '#run .lbl'], ['python', { hash: '#python' }, '#codeRun', '#codeRun .lbl']]){
+    test(`a phone does not scroll when the ${mode} tests run`, async ({ page }) => {
       await page.setViewportSize({ width: 390, height: 844 });
-      await openApp(page, mode === 'html' ? { site: 'contact-form' } : { mode });
+      await openApp(page, open);
+      await page.click(run);
+      await expect(page.locator(stop)).toHaveText('Stop');
+      await expect(page.locator(stop)).toHaveText('Run tests', { timeout: 60_000 });
+      await page.waitForTimeout(300);
+      expect(await page.evaluate(() => scrollY)).toBe(0);
+    });
+  }
+
+  // Long lines stay whole on a phone: the code scrolls sideways, and the
+  // highlight and each line number stay beside their own line
+  for (const [mode, open, ed, ta] of [['html', { site: 'contact-form' }, '.editor', '#spec'], ['python', { hash: '#python#backup' }, '#codeTestsEd', '#codeTestsEd textarea']]){
+    test(`a phone scrolls long lines sideways in the ${mode} tests`, async ({ page }) => {
+      await page.setViewportSize({ width: 390, height: 844 });
+      await openApp(page, open);
       const m = await page.evaluate(([ed, ta]) => {
         const root = document.querySelector(ed), t = document.querySelector(ta);
         const hl = root.querySelector('.hl'), lines = [...hl.children], nums = [...root.querySelector('.gutter').children];
         const lh = parseFloat(getComputedStyle(t).lineHeight);
+        t.scrollLeft = 40; t.dispatchEvent(new Event('scroll'));
         return {
           sideways: t.scrollWidth - t.clientWidth,
           tall: lines.filter(l => l.offsetHeight > lh * 1.5).length,
           off: lines.map((l, i) => Math.abs(l.offsetTop - lines[0].offsetTop - (nums[i].offsetTop - nums[0].offsetTop))).filter(d => d > 1).length,
-          heights: Math.abs(t.scrollHeight - hl.scrollHeight)
+          scrolled: Math.abs(hl.scrollLeft - t.scrollLeft)
         };
       }, [ed, ta]);
-      expect(m.sideways).toBeLessThanOrEqual(1);
-      expect(m.tall).toBeGreaterThan(0);
+      expect(m.sideways).toBeGreaterThan(0);
+      expect(m.tall).toBe(0);
       expect(m.off).toBe(0);
-      expect(m.heights).toBeLessThanOrEqual(2);
+      expect(m.scrolled).toBeLessThanOrEqual(1);
     });
   }
 
@@ -993,11 +983,14 @@ test.describe('Layout and theming', () => {
     await expect(page.locator('.code-seg [data-codetab="results"]')).toHaveAttribute('aria-pressed', 'true');
   });
 
-  test('a phone leaves out the New button', async ({ page }) => {
+  test('a phone keeps the menu\'s New', async ({ page }) => {
     await openApp(page, { mode: 'python' });
+    await page.click('#menuBtn');
     await expect(page.locator('#newCode')).toBeVisible();
     await page.setViewportSize({ width: 390, height: 844 });
-    await expect(page.locator('#newCode')).toBeHidden();
+    await expect(page.locator('#appMenu')).toBeVisible();
+    await expect(page.locator('#newCode')).toBeVisible();
+    await expect(page.locator('#appMenu .menu-sep')).toBeVisible();
   });
 
   test('a phone gets one column, no sideways scrolling, and the example list on screen', async ({ page }) => {
@@ -1058,40 +1051,40 @@ test.describe('Layout and theming', () => {
     await expect(page.locator('#editor')).toBeVisible();
   });
 
-  test('the app bar keeps Reset, Share and the repository named on a phone', async ({ page }) => {
+  test('the app bar keeps the repository named and its menu tappable on a phone', async ({ page }) => {
     await page.setViewportSize({ width: 360, height: 800 });
-    await openApp(page);
-    for (const [sel, label] of [['#reset', 'Reset'], ['#share', 'Share'], ['.repo-link', 'GitHub']]){
+    await openApp(page, { mode: 'python' });
+    for (const [sel, label] of [['.repo-link', /GitHub/], ['#menuBtn', 'Menu']]){
       const el = page.locator(sel);
       await expect(el).toBeVisible();
-      await expect(el).toContainText(label);
+      await expect(el).toHaveAccessibleName(label);
       // The published page allows no remote images, so each mark is inline.
       await expect(el.locator('svg')).toHaveCount(1);
       expect((await el.boundingBox()).height, `${sel} is too small to tap`).toBeGreaterThanOrEqual(34);
     }
-    // Reset comes before Share, and the repository last.
-    const order = await page.$$eval('.appbar #reset, .appbar #share, .appbar .repo-link',
-      els => els.map(e => e.id || e.className));
-    expect(order).toEqual(['reset', 'share', 'repo-link']);
+    // The menu is last, after the repository, and holds the theme, the link and Reset, in that order
+    const order = await page.$$eval('.appbar .repo-link, .appbar #menuBtn', els => els.map(e => e.id || e.className));
+    expect(order).toEqual(['repo-link', 'menuBtn']);
+    await page.click('#menuBtn');
+    await expect(page.getByRole('menu', { name: 'Menu' }).locator('[role^="menuitem"]')).toHaveText(['New example', 'Dark theme', 'Copy link', 'Reset everything']);
+    for (const item of await page.locator('#appMenu [role^="menuitem"]').all())
+      expect((await item.boundingBox()).height).toBeGreaterThanOrEqual(34);
   });
 
-  test('the app bar is two rows on a phone: the name with the icons, then the example', async ({ page }) => {
+  test('the app bar is rows on a phone: the name with GitHub and the menu, then the example', async ({ page }) => {
     for (const width of [360, 390]){
       await page.setViewportSize({ width, height: 844 });
       await openApp(page);
       const box = async sel => page.locator(sel).boundingBox();
-      const [brand, share, reset, repo, picker] =
-        await Promise.all(['.brand', '#share', '#reset', '.repo-link', '.picker'].map(box));
-      // First row: the name and the three icons.
-      for (const [what, b] of [['Share', share], ['Reset', reset], ['the repository', repo]])
+      const [brand, repo, menu, picker] = await Promise.all(['.brand', '.repo-link', '#menuBtn', '.picker'].map(box));
+      // First row: the name, then the repository and the menu at its right end
+      for (const [what, b] of [['the repository', repo], ['the menu', menu]])
         expect(Math.abs(b.y - brand.y), `${what} is not on the brand's row at ${width}px`).toBeLessThan(20);
-      // Second row: the example.
+      // The example has a row of its own
       expect(picker.y, `the example is not on its own row at ${width}px`).toBeGreaterThan(brand.y + brand.height);
-
-      // Both rows use the whole bar: the names spread across the first, and the
-      // example takes the second.
+      // Both rows use the whole bar
       const bar = await box('.appbar');
-      for (const [what, row] of [['the names', [brand, repo]], ['the example', [picker, picker]]]){
+      for (const [what, row] of [['the first row', [brand, menu]], ['the example', [picker, picker]]]){
         expect(row[0].x, `${what} does not start at the edge at ${width}px`).toBeLessThan(bar.x + 14);
         expect(row[1].x + row[1].width, `${what} does not reach the edge at ${width}px`)
           .toBeGreaterThan(bar.x + bar.width - 14);
@@ -1222,4 +1215,31 @@ test.describe('Accessibility basics', () => {
       els => els.filter(e => !(e.innerText.trim() || e.getAttribute('aria-label') || e.title)).length);
     expect(unnamed).toBe(0);
   });
+});
+
+test('the app bar menu opens and moves by keyboard, and Escape closes it back on its button', async ({ page }) => {
+  const { errors } = await openApp(page, { mode: 'python' });
+  const btn = page.locator('#menuBtn'), menu = page.locator('#appMenu');
+  await btn.focus();
+  await page.keyboard.press('ArrowDown');
+  await expect(menu).toBeVisible();
+  await expect(btn).toHaveAttribute('aria-expanded', 'true');
+  // New first, as Python offers it, then the theme
+  await expect(page.locator('#newCode')).toBeFocused();
+  await page.keyboard.press('ArrowDown');
+  await expect(page.locator('#theme')).toBeFocused();
+  await page.keyboard.press('End');
+  await expect(page.locator('#reset')).toBeFocused();
+  await page.keyboard.press('ArrowDown');
+  await expect(page.locator('#newCode')).toBeFocused();
+  await page.keyboard.press('Escape');
+  await expect(menu).toBeHidden();
+  await expect(btn).toHaveAttribute('aria-expanded', 'false');
+  await expect(btn).toBeFocused();
+  // A click elsewhere closes it too
+  await btn.click();
+  await expect(menu).toBeVisible();
+  await page.locator('main').click({ position: { x: 5, y: 5 } });
+  await expect(menu).toBeHidden();
+  expect(errors).toEqual([]);
 });
