@@ -2,8 +2,7 @@
 
 https://andrehora.github.io/livetest/
 
-LiveTest runs live tests in the browser.
-Write tests in a small YAML format.
+LiveTest runs unit and e2e tests in the browser.
 
 ## Running it
 
