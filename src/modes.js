@@ -1,7 +1,7 @@
 import { repair } from './html/bugs.js';
 import { enterCreate, leaveCreate } from './html/create.js';
 import { reclamp } from './layout.js';
-import { chooseLang, enterCodeMode, leaveCodeMode, selectExample, setCodeView } from './code/code.js';
+import { chooseFramework, chooseLang, enterCodeMode, leaveCodeMode, selectExample, setCodeView } from './code/code.js';
 import { LESSON_OF, PRACTICE } from '../examples/practice.js';
 import { resultsTab, setResultsTab } from './html/results.js';
 import { CODE_MODES, LANGS, isCodeMode, isCodeCreate, isPractice, codeModeOf, exampleOf } from './code/core.js';
@@ -130,12 +130,12 @@ function syncPractice(){
   // A lesson holds the bar: the mode, the example, New and Open large wait
   // until Example takes you back. The run's own lock (html/run.js) keeps to this as well.
   for (const el of LESSON_LOCKS()) el.disabled = on;
-  for (const el of document.querySelectorAll('.area-seg, .picker-box'))
+  for (const el of document.querySelectorAll('.area-seg, .code-switches, .picker-box'))
     if (on) el.title = LEAVE; else el.removeAttribute('title');
 }
 export const LEAVE = 'Choose Example to leave the lesson';
 const LESSON_LOCKS = () => [...document.querySelectorAll('.area-seg [data-area]'),
-  ...['siteBtn', 'prevSite', 'nextSite', 'newCode', 'codeTestsOpen'].map(id => document.getElementById(id))];
+  ...['setupBtn', 'siteBtn', 'prevSite', 'nextSite', 'newCode', 'codeTestsOpen'].map(id => document.getElementById(id))];
 document.addEventListener('livetest:mode', syncPractice);
 document.addEventListener('livetest:code-example', syncPractice);
 document.querySelectorAll('.area-seg [data-area]')
@@ -144,10 +144,13 @@ document.querySelectorAll('.area-seg [data-area]')
     if (area === barOf(areaOf(mode))) return;
     go(modeFor(area === 'code' ? lastCode : 'html', side));
   }));
-document.querySelector('.code-lang').addEventListener('click', e => {
-  const l = LANGS.find(x => x.id === e.target.closest('[data-lang]')?.dataset.lang);
+// A row of the setup chip's list: its language and framework at once
+document.getElementById('setupList').addEventListener('click', e => {
+  const row = e.target.closest('[data-lang][data-fw]');
+  const l = LANGS.find(x => x.id === row?.dataset.lang);
   if (!l) return;
   if (l.lang) chooseLang(l.mode, l.lang);
+  chooseFramework(l.mode, row.dataset.fw);
   go(modeFor(l.mode, side));
 });
 // The Create tab is Create, and every other tab is Explore. The tab's own

@@ -2,7 +2,7 @@
 // modules, run in the browser. The frameworks and the TypeScript compiler come
 // from cdnjs, so like js-yaml these need network access.
 import { test, expect } from '@playwright/test';
-import { CODE_LOAD as LOAD, allPassed, codeReady, codeRun as run, openApp, setMode, steadyCodeIds } from './app.mjs';
+import { CODE_LOAD as LOAD, allPassed, codeReady, codeRun as run, openApp, setMode, steadyCodeIds, chooseSetup } from './app.mjs';
 
 const overflow = page => page.evaluate(() => document.documentElement.scrollHeight - document.documentElement.clientHeight);
 // Language first, then framework: "JavaScript (Chrome 141) · Jasmine 7.0.2"
@@ -57,7 +57,7 @@ test.describe('JS/TS mode', () => {
     await page.keyboard.press('Escape');
     await expect(dlg).toBeHidden();
     // The modal never changed the panel's own choice
-    await expect(page.locator('.code-fw [data-fw="pytest"]')).toHaveAttribute('aria-pressed', 'true');
+    await expect(page.locator('#setupBtn')).toHaveAttribute('data-fw', 'pytest');
 
     // JavaScript: Jasmine, and Mocha beside it; your edits are what is shown
     await setMode(page, 'javascript');
@@ -132,17 +132,17 @@ test.describe('JS/TS mode', () => {
     await expect(page.locator('#codeTitle')).toHaveText('JS source');
     await expect(page.locator('#codeFile')).toHaveText('counter.js');
     await expect(page.locator('#codeTestsFile')).toHaveText('counter.spec.js');
-    await expect(page.locator('.code-fw [data-fw="jasmine"]')).toHaveAttribute('aria-pressed', 'true');
-    await expect(page.locator('.code-lang [data-lang="js"]')).toHaveAttribute('aria-pressed', 'true');
+    await expect(page.locator('#setupBtn')).toHaveAttribute('data-fw', 'jasmine');
+    await expect(page.locator('#setupBtn')).toHaveAttribute('data-lang', 'js');
     await expect(page.locator('#codeCount')).toHaveText('5 tests');
     await expect(page.locator('#codeResults .code-name').first()).toHaveText('starts at zero');
     expect(new URL(page.url()).hash).toBe('#javascript#jasmine#counter');
 
     // The other framework and language, and the files they name
-    await page.click('.code-fw [data-fw="mocha"]');
+    await chooseSetup(page, { fw: 'mocha' });
     await expect(page.locator('#codeTestsFile')).toHaveText('counter.test.js');
     await expect(page.locator('#codeTestsEd textarea')).toHaveValue(/require\("chai"\)/);
-    await page.click('.code-lang [data-lang="ts"]');
+    await chooseSetup(page, { lang: 'ts' });
     await expect(page.locator('#codeTitle')).toHaveText('TS source');
     await expect(page.locator('#codeFile')).toHaveText('counter.ts');
     expect(new URL(page.url()).hash).toBe('#typescript#mocha#counter');
@@ -151,8 +151,8 @@ test.describe('JS/TS mode', () => {
     // Python keeps its own framework, and coming back finds this one as it was
     await setMode(page, 'python');
     await expect(page.locator('#codeFile')).toHaveText('counter.py');
-    await expect(page.locator('.code-lang [data-lang="python"]')).toHaveAttribute('aria-pressed', 'true');
-    await page.click('.code-lang [data-lang="ts"]');
+    await expect(page.locator('#setupBtn')).toHaveAttribute('data-lang', 'python');
+    await chooseSetup(page, { lang: 'ts' });
     await expect(page.locator('#codeFile')).toHaveText('counter.ts');
     await expect(page.locator('#codeTestsFile')).toHaveText('counter.test.ts');
 
@@ -160,11 +160,11 @@ test.describe('JS/TS mode', () => {
     await page.evaluate(() => window.livetest.code.select('stack'));
     await setMode(page, 'python');
     await expect(page.locator('#codeFile')).toHaveText('stack.py');
-    await page.click('.code-lang [data-lang="ts"]');
+    await chooseSetup(page, { lang: 'ts' });
     await expect(page.locator('#codeFile')).toHaveText('stack.ts');
     await setMode(page, 'explore');
     await page.click('.area-seg [data-area="code"]');
-    await expect(page.locator('.code-lang [data-lang="ts"]')).toHaveAttribute('aria-pressed', 'true');
+    await expect(page.locator('#setupBtn')).toHaveAttribute('data-lang', 'ts');
     await expect(page.locator('#codeFile')).toHaveText('stack.ts');
     expect(errors).toEqual([]);
   });
@@ -200,7 +200,7 @@ test.describe('JS/TS mode', () => {
 
     // TypeScript runs compiled, and the lines are mapped back to what was written
     await tab('results');
-    await page.click('.code-lang [data-lang="ts"]');
+    await chooseSetup(page, { lang: 'ts' });
     await expect(page.locator('#codeFile')).toHaveText('bank-account.ts');
     await expect(score).toBeHidden();
     await ready(page, /^TypeScript/);
@@ -212,7 +212,7 @@ test.describe('JS/TS mode', () => {
 
     // Mocha measures the same lines as Jasmine
     await tab('results');
-    await page.click('.code-fw [data-fw="mocha"]');
+    await chooseSetup(page, { fw: 'mocha' });
     await ready(page, /Mocha/);
     await run(page);
     await tab('coverage');
@@ -335,7 +335,7 @@ test.describe('JS/TS mode', () => {
     expect(pcts).toEqual([...pcts].sort((a, b) => b - a));
     await expect(panel.locator('.rank-row', { hasText: 'water.js' }).locator('.rank-lines')).not.toHaveText('100%');
     // Another language forgets the ranking, and is measured on its own files
-    await page.click('.code-lang [data-lang="ts"]');
+    await chooseSetup(page, { lang: 'ts' });
     await expect(score).toHaveText(/^\d+ of 73 files fully covered$/, { timeout: 2 * LOAD });
     await expect(panel.locator('.rank-line').first()).toHaveText(/\.ts$/);
     expect(errors).toEqual([]);
@@ -467,7 +467,7 @@ describe("Mine", () => {
     await ready(page);
     expect(allPassed(await run(page))).toBe(13);
     // Mocha offers Chai's chains instead
-    await page.click('.code-fw [data-fw="mocha"]');
+    await chooseSetup(page, { fw: 'mocha' });
     await expect(tests).toHaveValue(/require\("chai"\)/);
     await tests.evaluate(t => { t.focus(); const at = t.value.indexOf('.to.equal(5)'); t.setSelectionRange(at, at + '.to.equal(5)'.length); });
     await page.keyboard.press('Backspace');
@@ -495,7 +495,7 @@ describe("Mine", () => {
     await page.click('.code-seg [data-codetab="results"]');
 
     // Mocha with Chai: the same bug, in Chai's words
-    await page.click('.code-fw [data-fw="mocha"]');
+    await chooseSetup(page, { fw: 'mocha' });
     await ready(page, /^JavaScript \(\w+ \d+\) · Mocha \d+\.\d+\.\d+ \+ Chai \d+\.\d+\.\d+ \+ Sinon \d+\.\d+\.\d+$/);
     expect(await run(page)).toMatch(/^1 of 4 tests failed \([\d.]+s\)$/);
     await expect(failed.locator('.err')).toHaveText('AssertionError: expected 44 to equal 36');
@@ -504,7 +504,7 @@ describe("Mine", () => {
     await page.click('.code-seg [data-codetab="results"]');
 
     // TypeScript is compiled, and a line in the code is still the line written
-    await page.click('.code-lang [data-lang="ts"]');
+    await chooseSetup(page, { lang: 'ts' });
     await ready(page, /^TypeScript \d+\.\d+\.\d+ · Mocha \d+\.\d+\.\d+ \+ Chai \d+\.\d+\.\d+ \+ Sinon \d+\.\d+\.\d+$/);
     const ts = (await code.inputValue()).replace('let subtotal = 0;', 'let subtotal = 0;\n    throw new Error("broken total");');
     await code.fill(ts);
@@ -526,10 +526,10 @@ describe("Mine", () => {
 
   test('a link names the language and the framework, and a switch writes them back', async ({ page }) => {
     const { errors } = await openApp(page, { hash: '#typescript#jasmine#stack' });
-    await expect(page.locator('.code-lang [data-lang="ts"]')).toHaveAttribute('aria-pressed', 'true');
+    await expect(page.locator('#setupBtn')).toHaveAttribute('data-lang', 'ts');
     await expect(page.locator('#codeFile')).toHaveText('stack.ts');
     expect(new URL(page.url()).hash).toBe('#typescript#jasmine#stack');
-    await page.click('.code-lang [data-lang="js"]');
+    await chooseSetup(page, { lang: 'js' });
     await expect(page.locator('#codeFile')).toHaveText('stack.js');
     expect(new URL(page.url()).hash).toBe('#javascript#jasmine#stack');
     await page.evaluate(() => { location.hash = '#typescript-create#jasmine#stack'; });
@@ -538,7 +538,7 @@ describe("Mine", () => {
     await page.evaluate(() => { location.hash = '#javascript#mocha#stack'; });
     await expect(page.locator('#codeTestsFile')).toHaveText('stack.test.js');
     await page.evaluate(() => { location.hash = '#javascript#jasmine#stack'; });
-    await expect(page.locator('.code-fw [data-fw="jasmine"]')).toHaveAttribute('aria-pressed', 'true');
+    await expect(page.locator('#setupBtn')).toHaveAttribute('data-fw', 'jasmine');
     expect(errors).toEqual([]);
   });
 });

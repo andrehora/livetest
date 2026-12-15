@@ -2,7 +2,7 @@
 // Pyodide. These download Python from jsDelivr, so like js-yaml they need
 // network access.
 import { test, expect } from '@playwright/test';
-import { CODE_LOAD as PYTHON, allPassed, codeReady, codeRun, mutatedCodeIds, openApp, realWorldCode, setMode, steadyCodeIds, fromMenu } from './app.mjs';
+import { CODE_LOAD as PYTHON, allPassed, codeReady, codeRun, mutatedCodeIds, openApp, realWorldCode, setMode, steadyCodeIds, fromMenu, chooseSetup } from './app.mjs';
 
 const overflow = page => page.evaluate(() => document.documentElement.scrollHeight - document.documentElement.clientHeight);
 // Language first, then framework: "Python 3.14.2 · unittest"
@@ -29,8 +29,8 @@ test.describe('Python mode', () => {
     await expect(page.locator('#siteCount')).toHaveText('1 of 88');
     await expect(page.locator('#codeFile')).toHaveText('counter.py');
     await expect(page.locator('#codeTestsFile')).toHaveText('test_counter.py');
-    await expect(page.locator('.code-fw [data-fw="pytest"]')).toHaveAttribute('aria-pressed', 'true');
-    await expect(page.locator('.code-fw button').first()).toHaveAttribute('data-fw', 'pytest');
+    await expect(page.locator('#setupBtn')).toHaveAttribute('data-fw', 'pytest');
+    await expect(page.locator('#setupList [data-lang="python"]').first()).toHaveAttribute('data-fw', 'pytest');
     await expect(page.locator('#codeTestsEd textarea')).toHaveValue(/^def test_starts_at_zero\(\)/m);
     await expect(page.locator('#codeCount')).toHaveText('5 tests');
     await expect(page.locator('#codeResults .code-name').first()).toHaveText('test_starts_at_zero');
@@ -49,9 +49,9 @@ test.describe('Python mode', () => {
     const tests = page.locator('#codeTestsEd textarea');
     await expect(tests).toHaveValue(/def test_saved_notes_load_back\(tmp_path\)/);
     await tests.fill((await tests.inputValue()) + '\n# mine\n');
-    await page.click('.code-fw [data-fw="unittest"]');
+    await chooseSetup(page, { fw: 'unittest' });
     await expect(tests).toHaveValue(/class NotesFileTest/);
-    await page.click('.code-fw [data-fw="pytest"]');
+    await chooseSetup(page, { fw: 'pytest' });
     await expect(tests).toHaveValue(/# mine/);
 
     // Leaving the mode brings the sites back to the picker
@@ -85,10 +85,10 @@ test.describe('Python mode', () => {
     expect(allPassed(await codeRun(page))).toBe(1);
 
     // The language switch keeps you on New, in that language
-    await page.click('.code-lang [data-lang="ts"]');
+    await chooseSetup(page, { lang: 'ts' });
     await expect(page.locator('#codeFile')).toHaveText('new.ts');
     await expect(code).toHaveValue('');
-    await page.click('.code-lang [data-lang="python"]');
+    await chooseSetup(page, { lang: 'python' });
     await expect(code).toHaveValue(/def double/);
 
     // The arrows step back into the list
@@ -228,7 +228,7 @@ test.describe('Python mode', () => {
   test('the tests, large, link the framework\'s names they use to a search in a new tab, and close by an icon', async ({ page }) => {
     await openApp(page);
     await setMode(page, 'python');
-    await page.click('.code-fw [data-fw="unittest"]');
+    await chooseSetup(page, { fw: 'unittest' });
     await page.click('#codeTestsOpen');
     const link = page.locator('#cmpMine .cmp-terms a.api', { hasText: /^assertEqual$/ });
     await expect(link).toHaveAttribute('href', 'https://www.google.com/search?btnI=1&q=assertEqual%20site%3Adocs.python.org');
@@ -296,7 +296,7 @@ test.describe('Python mode', () => {
     test.setTimeout(4 * PYTHON);
     const { errors } = await openApp(page, { mode: 'python' });
     await choose(page, 'Cart');
-    await page.click('.code-fw [data-fw="unittest"]');
+    await chooseSetup(page, { fw: 'unittest' });
     await ready(page);
     const summary = page.locator('#codeSummary'), rows = page.locator('#codeResults .test');
 
@@ -323,7 +323,7 @@ test.describe('Python mode', () => {
 
     await expect(page.locator('#codeState')).toHaveText(/^Python 3\.\d+\.\d+ · unittest$/);
     // pytest says the same thing in its own words, and the label names its version
-    await page.click('.code-fw [data-fw="pytest"]');
+    await chooseSetup(page, { fw: 'pytest' });
     await expect(page.locator('#codeState')).toHaveText(/^Python 3\.\d+\.\d+ · pytest \d+\.\d+\.\d+$/);
     await page.click('#codeRun');
     await expect(summary).toHaveText(/^1 of 4 tests failed \([\d.]+s\)$/, { timeout: PYTHON });
@@ -387,7 +387,7 @@ test.describe('Python mode', () => {
     test.setTimeout(3 * PYTHON);
     const { errors } = await openApp(page, { mode: 'python' });
     await choose(page, 'Bank account');
-    await page.click('.code-fw [data-fw="unittest"]');
+    await chooseSetup(page, { fw: 'unittest' });
     await ready(page);
     const tab = t => page.click(`.code-seg [data-codetab="${t}"]`), score = page.locator('#codeCov'), branch = page.locator('#codeBranch');
     const note = page.locator('#codeCovNote');
@@ -472,7 +472,7 @@ test.describe('Python mode', () => {
     test.setTimeout(3 * PYTHON);
     const { errors } = await openApp(page, { mode: 'python' });
     await choose(page, 'Bank account');
-    await page.click('.code-fw [data-fw="unittest"]');
+    await chooseSetup(page, { fw: 'unittest' });
     await ready(page);
     const panel = page.locator('#codeMutation'), runBtn = panel.locator('.mut-run'), score = panel.locator('.mut-score');
     const group = state => panel.locator(`.bug-group[data-state="${state}"]`);
@@ -629,7 +629,7 @@ test.describe('Python mode', () => {
     test.setTimeout(3 * PYTHON);
     const { errors } = await openApp(page, { mode: 'python' });
     await choose(page, 'Bank account');
-    await page.click('.code-fw [data-fw="unittest"]');
+    await chooseSetup(page, { fw: 'unittest' });
     await ready(page);
     const panel = page.locator('#codeSmells'), score = panel.locator('.smell-score');
     const group = id => panel.locator(`.smell-group[data-smell="${id}"]`);
@@ -662,7 +662,7 @@ test.describe('Python mode', () => {
     await expect(panel).toContainText('Fix the tests first');
 
     // pytest: a fixture a test replaces at once
-    await page.click('.code-fw [data-fw="pytest"]');
+    await chooseSetup(page, { fw: 'pytest' });
     await expect(score).toHaveText('1 smell in 3 tests');
     await edit('def test_deposit_adds_to_the_balance', [
       '@pytest.fixture', 'def account():', '    return Account(100)', '', '', 'def test_given(account):', '    account = Account(5)',
@@ -706,7 +706,7 @@ test.describe('Python mode', () => {
     await expect(panel.locator('[data-codesmells="catalog"]')).toHaveAttribute('aria-pressed', 'false');
 
     // pytest has its own list
-    await page.click('.code-fw [data-fw="pytest"]');
+    await chooseSetup(page, { fw: 'pytest' });
     await panel.locator('[data-codesmells="all"]').click();
     await expect(group('duplication-of-setup').locator('.smell-why')).toContainText('a fixture');
     await expect(group('duplication-of-setup').locator('.smell-what')).toContainText(['Cart', 'Bank account']);
@@ -835,7 +835,7 @@ test.describe('Python mode', () => {
     await choose(page, 'Rich truncate');
     await expect(page.locator('#codeFile')).toHaveText('text.py');
     await expect(page.locator('#codeTestsFile')).toHaveText('test_rich_truncate.py');
-    await expect(page.locator('.code-fw [data-fw="unittest"]')).toBeDisabled();
+    await expect(page.locator('#setupList [data-lang="python"][data-fw="unittest"]')).toBeDisabled();
     // Nothing mutates a package's code
     await expect(page.locator('.code-seg [data-codetab="mutation"]')).toBeHidden();
     await expect(page.locator('.code-seg [data-codetab="create"]')).toBeHidden();
@@ -861,8 +861,8 @@ test.describe('Python mode', () => {
     const { errors } = await openApp(page, { mode: 'python' });
     await choose(page, 'Calendar isleap');
     await expect(page.locator('#codeFile')).toHaveText('calendar.py');
-    await expect(page.locator('.code-fw [data-fw="unittest"]')).toHaveAttribute('aria-pressed', 'true');
-    await expect(page.locator('.code-fw [data-fw="pytest"]')).toBeDisabled();
+    await expect(page.locator('#setupBtn')).toHaveAttribute('data-fw', 'unittest');
+    await expect(page.locator('#setupList [data-lang="python"][data-fw="pytest"]')).toBeDisabled();
     await ready(page);
     expect(allPassed(await codeRun(page))).toBe(1);
     // 2000 is a leap year only by the 400 rule
@@ -903,12 +903,12 @@ test.describe('Python mode', () => {
     await page.evaluate(() => window.livetest.code.framework('unittest'));
     await page.evaluate(() => window.livetest.code.select('todo-api'));
     await expect(page.locator('#codeTestsFile')).toHaveText('test_todo_api.py');
-    await expect(page.locator('.code-fw [data-fw="pytest"]')).toHaveAttribute('aria-pressed', 'true');
-    await expect(page.locator('.code-fw [data-fw="unittest"]')).toBeDisabled();
+    await expect(page.locator('#setupBtn')).toHaveAttribute('data-fw', 'pytest');
+    await expect(page.locator('#setupList [data-lang="python"][data-fw="unittest"]')).toBeDisabled();
     await ready(page);
     expect(allPassed(await codeRun(page))).toBe(6);
     await page.evaluate(() => window.livetest.code.select('calculator'));
-    await expect(page.locator('.code-fw [data-fw="unittest"]')).toBeEnabled();
+    await expect(page.locator('#setupList [data-lang="python"][data-fw="unittest"]')).toBeEnabled();
     await expect(page.locator('#codeFile a')).toHaveCount(0);
     expect(errors).toEqual([]);
   });
@@ -942,10 +942,10 @@ test.describe('Python mode', () => {
     test.setTimeout(2 * PYTHON);
     const { errors } = await openApp(page, { hash: '#python-create#pytest#calculator' });
     await expect(page.locator('.area-seg [data-area="code"]')).toHaveAttribute('aria-pressed', 'true');
-    await expect(page.locator('.code-lang [data-lang="python"]')).toHaveAttribute('aria-pressed', 'true');
+    await expect(page.locator('#setupBtn')).toHaveAttribute('data-lang', 'python');
     await expect(page.locator('.code-seg [data-codetab="create"]')).toHaveAttribute('aria-pressed', 'true');
     const tests = page.locator('#codeTestsEd textarea');
-    await page.click('.code-fw [data-fw="unittest"]');
+    await chooseSetup(page, { fw: 'unittest' });
     await expect(tests).toHaveValue(/^import unittest\nfrom calculator import add, subtract, multiply, divide\n\n\n# test_calculator\n/);
     const group = state => page.locator(`#codeCreate .create-group[data-state="${state}"] .create-what`);
     await expect(group('todo')).toHaveText([
@@ -1037,7 +1037,7 @@ class MyTest(unittest.TestCase):
     await page.keyboard.type('multiply(2, 3)');
     expect(await tests.inputValue()).toContain('def test_doubles():\n    assert multiply(2, 3) == expected');
     // unittest offers its own asserts, not pytest's
-    await page.click('.code-fw [data-fw="unittest"]');
+    await chooseSetup(page, { fw: 'unittest' });
     await expect(tests).toHaveValue(/import unittest/);
     await tests.evaluate(t => { t.focus(); const at = t.value.indexOf('self.assertEqual(add(2, 3), 5)'); t.setSelectionRange(at, at); });
     await page.keyboard.press('Enter');
@@ -1052,7 +1052,7 @@ class MyTest(unittest.TestCase):
   test('⌘/Ctrl+/ comments the selected lines, again uncomments them, and ⌘/Ctrl+Z undoes', async ({ page }) => {
     await openApp(page, { mode: 'python' });
     const tests = page.locator('#codeTestsEd textarea');
-    await page.click('.code-fw [data-fw="unittest"]');
+    await chooseSetup(page, { fw: 'unittest' });
     await expect(tests).toHaveValue(/import unittest/);
     await tests.evaluate(t => { t.focus(); t.setSelectionRange(0, 0); });
     await page.keyboard.press('ControlOrMeta+/');

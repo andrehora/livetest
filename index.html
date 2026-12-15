@@ -24,16 +24,27 @@
         </svg></span>
       <span class="brand-name">LiveTest</span>
     </a>
-    <div class="seg area-seg" role="group" aria-label="What to test">
+    <!-- The app's two tabs: the bar's one choice that changes every panel -->
+    <div class="area-seg" role="group" aria-label="What to test">
       <button type="button" data-area="code" aria-pressed="true"
-        title="Unit tests in Python, JavaScript or TypeScript">Unit</button>
+        title="Unit tests in Python, JavaScript or TypeScript"><svg class="i" viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M8 7l-5 5 5 5M16 7l5 5-5 5" /></svg>Unit</button>
       <button type="button" data-area="html" aria-pressed="false"
-        title="End-to-end tests on example sites">E2E</button>
+        title="End-to-end tests on example sites"><svg class="i" viewBox="0 0 24 24" aria-hidden="true">
+          <rect x="3" y="4" width="18" height="16" rx="2" /><path d="M3 9h18" /></svg>E2E</button>
     </div>
-    <!-- Unit mode's language and framework: what every panel below answers to -->
+    <span class="bar-sep" aria-hidden="true"></span>
+    <!-- Unit mode's language and framework, one chip: set once, so they wait in its pop-up -->
     <div class="code-switches code-panel">
-      <div class="seg code-lang" role="group" aria-label="Language" data-tool="lang"></div>
-      <div class="seg code-fw" role="group" aria-label="Test framework"></div>
+      <button id="setupBtn" type="button" class="setup-btn" aria-haspopup="true" aria-expanded="false"
+        aria-controls="setupPop"><span id="setupLogo" class="setup-logo"
+          aria-hidden="true"></span><span id="setupFw" class="setup-fw"></span><svg class="i caret" viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M6 9l6 6 6-6" /></svg><svg class="i lock" viewBox="0 0 24 24" aria-hidden="true">
+          <rect x="5" y="11" width="14" height="9" rx="2" /><path d="M8 11V8a4 4 0 0 1 8 0v3" /></svg></button>
+      <div class="pop setup-pop" id="setupPop" hidden>
+        <!-- Each language, and under it its frameworks: one click sets both -->
+        <div class="setup-list" id="setupList" data-tool="lang"></div>
+      </div>
     </div>
     <div class="picker">
       <!-- The arrows step through the list without opening it, inside its box -->
@@ -47,7 +58,8 @@
             aria-hidden="true"></span><span id="siteName" class="site-name"></span><span id="siteGoal" class="site-goal"></span><span class="tres"
             aria-hidden="true"></span><svg class="i caret" viewBox="0 0 24 24">
             <path d="M6 9l6 6 6-6" />
-          </svg></button>
+          </svg><svg class="i lock" viewBox="0 0 24 24" aria-hidden="true">
+            <rect x="5" y="11" width="14" height="9" rx="2" /><path d="M8 11V8a4 4 0 0 1 8 0v3" /></svg></button>
         <button id="nextSite" type="button" class="ghost step-btn" aria-label="Next example" title="Next example"><svg
             class="i" viewBox="0 0 24 24">
             <path d="M9 6l6 6-6 6" />

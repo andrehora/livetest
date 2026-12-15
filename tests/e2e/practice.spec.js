@@ -2,7 +2,7 @@
 // passes and covers every line. These run Python in Pyodide, from jsDelivr,
 // so like python.spec they need network access.
 import { test, expect } from '@playwright/test';
-import { CODE_LOAD, allPassed, codeReady, codeRun, openApp } from './app.mjs';
+import { CODE_LOAD, allPassed, codeReady, codeRun, openApp, chooseSetup } from './app.mjs';
 
 test.describe('Practice', () => {
   test('opens the answer once every test passes and covers every line', async ({ page }) => {
@@ -121,21 +121,20 @@ def test_suggests_the_next_free_username():
     const practice = page.locator('#practiceBtn'), now = () => page.evaluate(() => window.livetest.modes.get());
     await expect(practice).toBeEnabled();
     await expect(practice).toHaveAttribute('aria-pressed', 'false');
-    // Counter has no lesson, and JS/TS and E2E have none at all: shown, but locked
+    // Counter has no lesson, and JS/TS none at all: shown, but locked. E2E has no lessons: the switch leaves
     await page.evaluate(() => window.livetest.code.select('counter'));
     await expect(page.locator('#siteName')).toHaveText('Counter');
     await expect(practice).toBeVisible();
     await expect(practice).toBeDisabled();
     await page.evaluate(() => window.livetest.code.select('palindrome'));
     await expect(practice).toBeEnabled();
-    await page.click('.code-lang [data-lang="js"]');
+    await chooseSetup(page, { lang: 'js' });
     await expect(practice).toBeVisible();
     await expect(practice).toBeDisabled();
     await page.click('.area-seg [data-area="html"]');
-    await expect(practice).toBeVisible();
-    await expect(practice).toBeDisabled();
+    await expect(practice).toBeHidden();
     await page.click('.area-seg [data-area="code"]');
-    await page.click('.code-lang [data-lang="python"]');
+    await chooseSetup(page, { lang: 'python' });
 
     // Palindrome's lesson is Anagram, which the picker names, its list still on Palindrome
     await expect(practice).toBeEnabled();
@@ -148,7 +147,7 @@ def test_suggests_the_next_free_username():
     await expect(page.locator('#codeFile')).toHaveText('anagram.py');
 
     // The lesson holds the bar: no other mode, example or New until Practice lets go
-    for (const el of ['.area-seg [data-area="code"]', '.area-seg [data-area="html"]', '#siteBtn', '#prevSite', '#nextSite', '#newCode'])
+    for (const el of ['.area-seg [data-area="code"]', '.area-seg [data-area="html"]', '#setupBtn', '#siteBtn', '#prevSite', '#nextSite', '#newCode'])
       await expect(page.locator(el), el).toBeDisabled();
     await expect(page.locator('#siteBtn')).toHaveAttribute('title', 'Choose Example to leave the lesson');
     // The menu's other items still work, and skip New
@@ -186,10 +185,10 @@ def test_suggests_the_next_free_username():
   }
   // A lesson's language and framework: Python and pytest, chosen, and locked
   async function expectPythonPytest(page){
-    await expect(page.locator('.code-lang button')).toHaveCount(3);
-    await expect(page.locator('.code-lang [aria-pressed="true"]')).toHaveAccessibleName('Python');
-    await expect(page.locator('.code-fw button')).toHaveText(['pytest', 'unittest']);
-    await expect(page.locator('.code-fw [aria-pressed="true"]')).toHaveText('pytest');
+    await expect(page.locator('#setupBtn')).toHaveAccessibleName('Python · pytest');
+    await expect(page.locator('#setupList [aria-pressed="true"]')).toHaveCount(1);
+    await expect(page.locator('#setupList [aria-pressed="true"]')).toHaveAttribute('data-fw', 'pytest');
+    await expect(page.locator('#setupList [aria-pressed="true"]')).toHaveAttribute('data-lang', 'python');
     for (const b of await page.locator('.code-switches button').all()) await expect(b).toBeDisabled();
   }
   // A lesson's goals, by whether each is met: [text, done]

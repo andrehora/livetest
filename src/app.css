@@ -47,14 +47,54 @@ svg.i{width:16px;height:16px;flex:none;stroke:currentColor;fill:none;stroke-widt
 .brand-name{font-weight:600;font-size:15px;white-space:nowrap}
 .tagline{color:var(--muted);font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .appbar .spacer{flex:1}
-/* Unit mode's language and framework, between the mode and the example: as tall as the mode */
-.code-switches{display:flex;align-items:center;gap:8px;flex:none}
-.code-switches .seg button{min-height:var(--tap);font-size:var(--btn-font)}
-/* Example or its lesson, after the picker: as tall as the mode, each side named */
+/* Unit or E2E: the app's two tabs, as tall as the bar, the one open underlined
+   and in bold. It changes every panel below, so it reads before the rest. */
+.area-seg{display:flex;align-self:stretch;margin-block:-10px}
+.area-seg button{border:0;border-block:2px solid transparent;border-radius:0;background:transparent;min-height:0;padding:0 12px;gap:8px;color:var(--muted);font-weight:500}
+.area-seg button:hover:not(:disabled){color:var(--ink)}
+.area-seg button[aria-pressed="true"]{color:var(--ink);font-weight:600;border-bottom-color:var(--run)}
+.area-seg button:focus-visible{outline-offset:-4px}
+/* After it, everything about the example on screen */
+.bar-sep{width:1px;height:24px;flex:none;background:var(--line)}
+/* Unit mode's language and framework, one chip; they are set once, so they
+   wait in its pop-up */
+.code-switches{position:relative;display:flex;align-items:center;flex:none}
+.setup-btn{gap:7px;padding:0 10px;font-weight:600;min-height:calc(var(--tap) + 2px);justify-content:flex-start;min-width:0}
+.setup-btn .setup-fw{min-width:0;overflow:hidden;text-overflow:ellipsis}
+.setup-btn .caret{flex:none}
+.setup-btn :is(.caret,.lock){margin-left:auto}
+.setup-logo{display:inline-flex}
+.setup-logo svg{width:19px;height:19px;background:var(--logo-bg,transparent);border-radius:4px;padding:var(--logo-pad,0)}
+.setup-btn .caret{color:var(--muted)}
+/* A lesson holds the bar: what it holds shows a lock, not only grey */
+:is(.setup-btn,.site-btn) .lock{display:none;color:var(--muted)}
+:is(.setup-btn,.site-btn):disabled .caret{display:none}
+:is(.setup-btn,.site-btn):disabled .lock{display:block}
+.site-btn .lock{margin-left:auto}
+/* Its pop-up is a dropdown list, no wider than its rows: each language a
+   heading, its frameworks rows under it, so one click sets both. The pair
+   in force is ticked as well as tinted. */
+.pop.setup-pop{width:max-content;min-width:100%;max-height:none;padding:4px;gap:0;overflow:visible}
+.setup-group{display:flex;flex-direction:column}
+.setup-group + .setup-group{margin-top:4px;padding-top:4px;border-top:1px solid var(--line)}
+.setup-head{display:flex;align-items:center;gap:8px;padding:6px 10px 2px;font-size:var(--small-font);font-weight:600;color:var(--muted)}
+.setup-head svg{width:17px;height:17px;flex:none;background:var(--logo-bg,transparent);border-radius:4px;padding:var(--logo-pad,0)}
+.setup-list button{justify-content:flex-start;gap:10px;width:100%;min-height:var(--tap);padding:0 10px 0 35px;border:0;border-radius:var(--small-r);background:transparent;font-size:var(--btn-font);color:var(--ink)}
+.setup-list button:hover:not(:disabled),.setup-list button:focus-visible{background:var(--panel-2)}
+.setup-list button:focus-visible{outline-offset:-2px}
+.setup-list button[aria-pressed="true"]{font-weight:600;background:color-mix(in srgb,var(--run) 12%,var(--panel))}
+.setup-list .tick{margin-left:auto;color:var(--run);visibility:hidden}
+.setup-list button[aria-pressed="true"] .tick{visibility:visible}
+/* Example or its lesson, after the picker: as tall as the picker's box (its
+   buttons, the box's 2px padding and its border), each side named. The bar's
+   controls share one height, so it keeps its own when E2E leaves this out */
 .practice-seg{flex:none}
-.seg.practice-seg button{min-height:var(--tap);gap:6px;padding:0 10px;font-size:var(--btn-font);font-weight:600;justify-content:center}
+.seg.practice-seg button{min-height:calc(var(--tap) - 4px);gap:6px;padding:0 10px;font-size:var(--btn-font);font-weight:600;justify-content:center}
 .practice-seg svg.i{width:16px;height:16px}
-.repo-link{display:inline-flex;align-items:center;gap:7px;min-height:var(--tap);padding:0 10px;border-radius:var(--btn-r);color:var(--muted);text-decoration:none;font-size:var(--btn-font);white-space:nowrap;-webkit-tap-highlight-color:transparent}
+/* E2E has no lessons, so the switch leaves rather than sit locked */
+:root:is([data-mode="explore"],[data-mode="create"]) .practice-seg{display:none}
+.repo-label{display:none}
+.repo-link{display:inline-flex;align-items:center;justify-content:center;gap:7px;min-height:var(--tap);min-width:var(--tap);padding:0;border-radius:var(--btn-r);color:var(--muted);text-decoration:none;font-size:var(--btn-font);white-space:nowrap;-webkit-tap-highlight-color:transparent}
 .repo-link:hover{background:color-mix(in srgb,var(--ink) 6%,transparent);color:var(--ink)}
 .repo-link svg.i{width:20px;height:20px}
 /* The app bar's menu, at its far right: the theme, a link and Reset */
@@ -425,11 +465,6 @@ button.smell-line:hover{background:color-mix(in srgb,var(--ink) 6%,transparent)}
    enough to find at a glance without the weight of a filled button */
 .seg button[aria-pressed="true"]{font-weight:600;background:color-mix(in srgb,var(--run) 16%,var(--panel));color:var(--ink);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--run) 60%,transparent)}
 /* Light and dark, both in view: the one showing is pressed */
-/* The mode governs every panel below, not just what one of them shows, so its
-   button is filled rather than merely lifted: the bar says which app this is
-   from across the room. Ink on panel inverts with the theme, so it reads in
-   both without a colour of its own. */
-.area-seg button[aria-pressed="true"]{background:var(--ink);color:var(--panel);box-shadow:none}
 /* Equal widths, at full button size: "E2E" is shorter than "Unit" and
    would otherwise read as the lesser choice */
 .area-seg{display:inline-grid;grid-auto-flow:column;grid-auto-columns:1fr}
@@ -635,12 +670,12 @@ th[aria-sort="ascending"] .rank-sort svg.i{transform:rotate(180deg)}
 .code-tests-panel .head-actions{flex-wrap:nowrap}
 .code-tests-panel .panel-head h2{flex:0 1 auto;overflow:hidden}
 .code-tests-panel .code-file{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-:is(.code-fw,.code-lang,.cmp-fw,.cmp-lang) button{font-size:12.5px;font-weight:600;gap:5px;padding-block:2px}
+:is(.cmp-fw,.cmp-lang) button{font-size:12.5px;font-weight:600;gap:5px;padding-block:2px}
 /* The languages' logos, from devicon, inline because the CSP allows no remote images */
-:is(.code-fw,.code-lang,.cmp-fw,.cmp-lang) button svg{width:19px;height:19px;flex:none;background:var(--logo-bg,transparent);border-radius:4px;padding:var(--logo-pad,0)}
+:is(.cmp-fw,.cmp-lang) button svg{width:19px;height:19px;flex:none;background:var(--logo-bg,transparent);border-radius:4px;padding:var(--logo-pad,0)}
 /* The others' logos step back, so the choice in force stands out */
-.seg:is(.code-fw,.code-lang,.cmp-fw,.cmp-lang) button[aria-pressed="false"] svg{opacity:.55}
-.seg:is(.code-fw,.code-lang,.cmp-fw,.cmp-lang) button[aria-pressed="false"]:hover svg{opacity:1}
+.seg:is(.cmp-fw,.cmp-lang) button[aria-pressed="false"] svg{opacity:.55}
+.seg:is(.cmp-fw,.cmp-lang) button[aria-pressed="false"]:hover svg{opacity:1}
 .console-panel .panel-head{flex-wrap:nowrap}
 .console-panel .panel-head h2{gap:10px;flex:0 1 auto;min-width:0;overflow:hidden}
 .console-panel .head-actions{flex:none;flex-wrap:nowrap}
@@ -768,9 +803,12 @@ dialog::backdrop{background:rgba(10,14,22,.5)}
   .appbar .picker{flex:0 1 418px;min-width:340px}
   /* Unit's picker names only the idea, so it needs less */
   :root:is([data-mode^="python"], [data-mode^="javascript"]) .appbar .picker{flex-basis:340px;min-width:280px}
-  /* A little room between the name and the mode */
-  .appbar .area-seg{margin-left:16px}
+  /* A little room between the name and the tabs */
+  .appbar .area-seg{margin-left:8px}
   .appbar .site-btn{flex:1 1 0;width:auto;min-width:0}
+  /* One width whatever the pair, as the picker has: the longest, Jasmine,
+     fits, so a choice never moves the bar */
+  .appbar .setup-btn{width:126px}
   .appbar .brand{flex:none}
 }
 /* A narrower desktop: the mark drops its name */
@@ -778,11 +816,13 @@ dialog::backdrop{background:rgba(10,14,22,.5)}
   .appbar .brand-name{display:none}
   .appbar{gap:8px}
 }
-/* Narrower still, Unit's language and framework leave the example too little:
+/* Narrower still, Unit's setup chip leaves the example too little:
    it takes a row of its own, the whole width, as on a tablet */
-@media (min-width:901px) and (max-width:1199px){
+@media (min-width:901px) and (max-width:1099px){
   :root:is([data-mode^="python"], [data-mode^="javascript"]) .appbar{flex-wrap:wrap;row-gap:8px}
   :root:is([data-mode^="python"], [data-mode^="javascript"]) .appbar .picker{order:1;flex:1 1 100%}
+  /* The tabs' underline ends their own row, above the example's */
+  :root:is([data-mode^="python"], [data-mode^="javascript"]) .appbar .area-seg{margin-bottom:0}
   /* and the workspace's floor gives back the row the bar took */
   :root:is([data-mode^="python"], [data-mode^="javascript"]) main{min-height:518px}
 }
@@ -840,20 +880,21 @@ dialog::backdrop{background:rgba(10,14,22,.5)}
   .appbar{column-gap:8px}
   .appbar .spacer{display:none}
   .appbar .repo-link{margin-left:auto}
-  .appbar .area-seg{order:2;flex:1 1 100%;min-width:0;margin-left:0}
-  .appbar .area-seg button{flex:1 1 0;min-width:0;padding:0 4px}
+  .appbar .area-seg{order:2;flex:1 1 100%;min-width:0;margin:0;border-bottom:1px solid var(--line)}
+  .appbar .area-seg button{flex:1 1 0;min-width:0;min-height:var(--small-tap);padding:0 4px;justify-content:center}
+  .appbar .bar-sep{display:none}
   .appbar .code-switches{order:3;flex:1 1 100%}
-  .appbar .code-switches .seg{flex:1 1 0}
-  .appbar .code-switches .seg button{flex:1 1 0;justify-content:center}
+  .appbar .setup-btn{flex:1 1 auto;justify-content:flex-start}
+  .pop.setup-pop{width:auto}
   .appbar .picker{order:4;flex:1 1 100%;min-width:0;margin-left:0}
   /* and the switch a row of its own below it, its two sides sharing it */
   .appbar .practice-seg{order:5;flex:1 1 100%}
   .appbar .practice-seg button{flex:1 1 0}
   .site-btn{min-width:0}
   /* The screen-size toggle goes, but Site/HTML stays, at a size worth tapping */
-  .seg{display:none} .area-seg{display:inline-grid} .view-seg,.res-seg,.practice-seg,.code-seg,.code-fw,.code-lang,.code-flowseg,.cov-seg,.cmp-fw,.cmp-lang{display:inline-flex}
-  .view-seg button,.res-seg button,.code-seg button,.code-fw button,.code-lang button,.cmp-fw button,.cmp-lang button{min-height:var(--small-tap);padding:0 12px;font-size:var(--small-font)}
-  .code-lang button,.cmp-lang button{padding:0 6px}
+  .seg{display:none} .view-seg,.res-seg,.practice-seg,.code-seg,.code-flowseg,.cov-seg,.cmp-fw,.cmp-lang{display:inline-flex}
+  .view-seg button,.res-seg button,.code-seg button,.cmp-fw button,.cmp-lang button{min-height:var(--small-tap);padding:0 12px;font-size:var(--small-font)}
+  .cmp-lang button{padding:0 6px}
   .code-tests-panel .head-actions{display:contents}
   .code-tests-panel .panel-head h2{flex:1 1 calc(100% - 3 * var(--icon-tap) - 24px);min-width:0}
   .code-tests-panel .head-actions>.icon-btn{order:1}

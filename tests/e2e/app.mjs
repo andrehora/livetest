@@ -84,6 +84,15 @@ export async function setSpeed(page, value){
   await page.selectOption('#speed', value);
 }
 
+// Unit mode's language and framework wait in the setup chip's list, a row per
+// pair: open it, then click the row. A language alone is its row with the
+// framework it would open on; a framework alone, its row in the language on screen.
+export async function chooseSetup(page, { lang, fw }){
+  if (await page.locator('#setupPop').isHidden()) await page.click('#setupBtn');
+  lang ??= await page.locator('#setupBtn').getAttribute('data-lang');
+  await page.click(`#setupList [data-lang="${lang}"]${fw ? `[data-fw="${fw}"]` : '[data-kept]'}`);
+}
+
 // The mode decides what the editor holds. The bar asks Code or Site; in Site,
 // the Results panel's Create tab is Create and any other tab Explore; in Code,
 // the Tests panel's switch picks the language ("javascript" here is its JavaScript).
@@ -93,8 +102,8 @@ export async function setMode(page, value){
   await expect(page.locator(`.area-seg [data-area="${area}"]`)).toHaveAttribute('aria-pressed', 'true');
   if (area === 'code'){
     const lang = value === 'python' ? 'python' : 'js';
-    await page.click(`.code-lang [data-lang="${lang}"]`);
-    await expect(page.locator(`.code-lang [data-lang="${lang}"]`)).toHaveAttribute('aria-pressed', 'true');
+    await chooseSetup(page, { lang });
+    await expect(page.locator('#setupBtn')).toHaveAttribute('data-lang', lang);
     return;
   }
   // Create is the Results panel's Create tab, and Explore any other tab

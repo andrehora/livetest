@@ -1,7 +1,7 @@
 // End-to-end tests of the app itself: picker, editor, running, stopping,
 // step by step, time travel, the HTML view, recorder, export, reset, persistence, layout.
 import { test, expect } from '@playwright/test';
-import { describeFailures, openApp, runAll, selectSite, setMode, setSpeed, siteIds, siteName, fromMenu } from './app.mjs';
+import { describeFailures, openApp, runAll, selectSite, setMode, setSpeed, siteIds, siteName, fromMenu, chooseSetup } from './app.mjs';
 
 const ids = await siteIds();
 // Home is whatever the manifest lists first, so reordering the examples cannot stale these tests.
@@ -101,7 +101,7 @@ test.describe('Shareable links', () => {
     const { errors } = await openApp(page, { hash: '' });
     expect(await page.evaluate(() => window.livetest.modes.get())).toBe('python');
     await expect(page.locator('.area-seg [data-area="code"]')).toHaveAttribute('aria-pressed', 'true');
-    await expect(page.locator('.code-lang [data-lang="python"]')).toHaveAttribute('aria-pressed', 'true');
+    await expect(page.locator('#setupBtn')).toHaveAttribute('data-lang', 'python');
     await expect(page.locator('#siteName')).toHaveText('Counter');
     expect(new URL(page.url()).pathname).toBe('/');
     expect(new URL(page.url()).hash).toBe('');
@@ -1241,5 +1241,63 @@ test('the app bar menu opens and moves by keyboard, and Escape closes it back on
   await expect(menu).toBeVisible();
   await page.locator('main').click({ position: { x: 5, y: 5 } });
   await expect(menu).toBeHidden();
+  expect(errors).toEqual([]);
+});
+
+test('the setup chip names the language and framework, and its pop-up closes back on it', async ({ page }) => {
+  const { errors } = await openApp(page, { mode: 'python' });
+  const btn = page.locator('#setupBtn'), pop = page.locator('#setupPop');
+  await expect(btn).toHaveAccessibleName('Python · pytest');
+  // Opened, it focuses the language in force; Escape closes it onto the chip
+  await btn.click();
+  await expect(btn).toHaveAttribute('aria-expanded', 'true');
+  const row = (l, f) => page.locator(`#setupList [data-lang="${l}"][data-fw="${f}"]`);
+  await expect(row('python', 'pytest')).toBeFocused();
+  // A row per language and framework: up and down move through every row, and wrap
+  await page.keyboard.press('ArrowDown');
+  await expect(row('python', 'unittest')).toBeFocused();
+  await page.keyboard.press('End');
+  await expect(row('ts', 'mocha')).toBeFocused();
+  await page.keyboard.press('ArrowDown');
+  await expect(row('python', 'pytest')).toBeFocused();
+  await page.keyboard.press('Escape');
+  await expect(pop).toBeHidden();
+  await expect(btn).toBeFocused();
+  // One click sets both, closes it, and the chip says what was chosen
+  await btn.click();
+  await row('ts', 'mocha').click();
+  await expect(pop).toBeHidden();
+  await expect(btn).toBeFocused();
+  await expect(btn).toHaveAccessibleName('TypeScript · Mocha');
+  expect(new URL(page.url()).hash).toBe('#typescript#mocha#counter');
+  await btn.click();
+  await row('python', 'unittest').click();
+  await expect(btn).toHaveAccessibleName('Python · unittest');
+  // and so does a click elsewhere
+  await btn.click();
+  await page.locator('main').click({ position: { x: 5, y: 5 } });
+  await expect(pop).toBeHidden();
+  // E2E has no chip, and no Practice
+  await page.click('.area-seg [data-area="html"]');
+  await expect(btn).toBeHidden();
+  await expect(page.locator('#practiceBtn')).toBeHidden();
+  expect(errors).toEqual([]);
+});
+
+test('the app bar keeps its height from Unit to E2E, its controls one height, the setup chip one width', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  const { errors } = await openApp(page, { mode: 'python' });
+  const height = sel => page.locator(sel).evaluate(el => el.getBoundingClientRect().height);
+  const unit = await height('.appbar');
+  for (const sel of ['.setup-btn', '.practice-seg']) expect(await height(sel), sel).toBe(await height('.picker-box'));
+  // The setup chip keeps one width, whatever the pair, as the picker does
+  const width = () => page.locator('#setupBtn').evaluate(el => el.getBoundingClientRect().width);
+  const narrow = await width();
+  await chooseSetup(page, { lang: 'ts', fw: 'jasmine' });
+  await expect(page.locator('#setupBtn')).toHaveAccessibleName('TypeScript · Jasmine');
+  expect(await width()).toBe(narrow);
+  await page.click('.area-seg [data-area="html"]');
+  await expect(page.locator('.area-seg [data-area="html"]')).toHaveAttribute('aria-pressed', 'true');
+  expect(await height('.appbar')).toBe(unit);
   expect(errors).toEqual([]);
 });

@@ -157,16 +157,23 @@ test('unit mode offers language, framework and its extra tabs', async ({ page })
     - group "What to test":
       - button "Unit" [pressed]
       - button "E2E"
-    - group "Language":
-      - button "Python" [pressed]
-      - button "JavaScript"
-      - button "TypeScript"
-    - group "Test framework":
-      - button "pytest" [pressed]
-      - button "unittest"
+    - button "Python · pytest" [expanded=false]
     - button "Previous example"
     - button /Counter/
   `);
+  await page.click('#setupBtn');
+  await expect(page.locator('#setupPop')).toMatchAriaSnapshot(`
+    - group "Python":
+      - button "pytest" [pressed]
+      - button "unittest"
+    - group "JavaScript":
+      - button "Jasmine"
+      - button "Mocha"
+    - group "TypeScript":
+      - button "Jasmine"
+      - button "Mocha"
+  `);
+  await page.keyboard.press('Escape');
   await expect(page.locator('main')).toMatchAriaSnapshot(`
     - main:
       - heading /Tests test_counter\\.py \\d+ tests/ [level=2]

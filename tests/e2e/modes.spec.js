@@ -3,7 +3,7 @@
 // example, because every panel below answers to it. Mutation and Smells are
 // tabs beside Results in both.
 import { test, expect } from '@playwright/test';
-import { openApp, runAll, setMode, setSpeed, setTab } from './app.mjs';
+import { openApp, runAll, setMode, setSpeed, setTab, chooseSetup } from './app.mjs';
 
 const SITE = 'coupon-code';
 const overflow = page => page.evaluate(() => document.documentElement.scrollHeight - document.documentElement.clientHeight);
@@ -213,7 +213,6 @@ test.describe('Modes', () => {
   test('the bar asks Code or Site, the Create tab Explore or Create, and the Tests panel the language', async ({ page }) => {
     const { errors } = await openApp(page, { site: SITE });
     const area = a => page.locator(`.area-seg [data-area="${a}"]`);
-    const lang = l => page.locator(`.code-lang [data-lang="${l}"]`);
     const create = page.locator('.code-seg [data-codetab="create"]');
     await expect(area('html')).toHaveAttribute('aria-pressed', 'true');
     await setMode(page, 'create');
@@ -223,8 +222,8 @@ test.describe('Modes', () => {
     await area('code').click();
     expect(await now()).toBe('python-create');
     await expect(create).toHaveAttribute('aria-pressed', 'true');
-    await expect(lang('python')).toHaveAttribute('aria-pressed', 'true');
-    await lang('js').click();
+    await expect(page.locator('#setupBtn')).toHaveAttribute('data-lang', 'python');
+    await chooseSetup(page, { lang: 'js' });
     expect(await now()).toBe('javascript-create');
     expect(new URL(page.url()).hash).toBe('#javascript-create#jasmine#counter');
     await page.click('.code-seg [data-codetab="results"]');
@@ -267,17 +266,17 @@ test.describe('Links', () => {
     return {
       mode: document.documentElement.dataset.mode, example: text('#siteName'),
       ...(code && { code: text('#codeFile'), tests: text('#codeTestsFile'),
-        framework: document.querySelector('.code-fw [aria-pressed="true"]')?.dataset.fw,
-        lang: document.querySelector('.code-lang [aria-pressed="true"]')?.dataset.lang })
+        framework: document.querySelector('#setupList [aria-pressed="true"]')?.dataset.fw,
+        lang: document.querySelector('#setupList [aria-pressed="true"]')?.dataset.lang })
     };
   });
   const places = [
-    ['Python, unittest', '#python#pytest#stack', page => page.click('.code-fw [data-fw="unittest"]')],
+    ['Python, unittest', '#python#pytest#stack', page => chooseSetup(page, { fw: 'unittest' })],
     ['TypeScript, Mocha, first example', '#javascript#jasmine#counter', async page => {
-      await page.click('.code-lang [data-lang="ts"]');
-      await page.click('.code-fw [data-fw="mocha"]');
+      await chooseSetup(page, { lang: 'ts' });
+      await chooseSetup(page, { fw: 'mocha' });
     }],
-    ['TypeScript Create', '#javascript-create#jasmine#calculator', page => page.click('.code-lang [data-lang="ts"]')],
+    ['TypeScript Create', '#javascript-create#jasmine#calculator', page => chooseSetup(page, { lang: 'ts' })],
     ['the first lesson', '#python#pytest#calculator', page => page.click('#practiceBtn')],
     ['a site', '#e2e#coupon-code', async () => {}]
   ];
