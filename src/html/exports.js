@@ -1,6 +1,10 @@
 import { SITES } from '../../examples/html/examples.js';
 import { editorSite } from '../state.js';
 
+// Where every test starts: the site's root, or the page its manifest row names
+// (LiveTest itself, opened on one of its examples)
+const start = site => '/' + (SITES[site].page || '');
+
 /* ---------- Export to Playwright: the same tests as code for CI ---------- */
 export function toPlaywright(spec){
   const q = s => JSON.stringify(String(s));
@@ -40,7 +44,7 @@ export function toPlaywright(spec){
   spec.tests.forEach(t => {
     out.push(`  test(${q(t.title)}, async ({ page }) => {`);
     if (JSON.stringify(t.steps).includes('${unique}')) out.push('    const unique = Date.now().toString(36);');
-    out.push(`    await page.goto('/');`);          // every test starts from a fresh page
+    out.push(`    await page.goto('${start(site)}');`);   // every test starts from a fresh page
     t.steps.forEach(st => out.push('    ' + line(st)));
     out.push('  });', '');
   });
@@ -90,7 +94,7 @@ export function toCypress(spec){
   spec.tests.forEach(t => {
     out.push(`  it(${q(t.title)}, () => {`);
     if (JSON.stringify(t.steps).includes('${unique}')) out.push('    const unique = Date.now().toString(36);');
-    out.push(`    cy.visit(BASE + '/');`);          // every test starts from a fresh page
+    out.push(`    cy.visit(BASE + '${start(site)}');`);   // every test starts from a fresh page
     t.steps.forEach(st => out.push('    ' + line(st)));
     out.push('  });', '');
   });

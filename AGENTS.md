@@ -42,7 +42,7 @@ A module lives in its mode's folder; shared ones in `src/`. Drop the folder pref
 
 ## Module rules
 
-- Only `main.js` boots. Others never call across modules at load time. The exception is `theme-boot.js`, a classic script in `<head>` that sets the stored theme before the first paint.
+- Only `main.js` boots. Others never call across modules at load time. The exception is `theme-boot.js`, a classic script in `<head>` that sets the stored theme before the first paint, and gives a copy of LiveTest framed by itself its own in-memory storage.
 - Shared state in `state.js` (`code/core.js` for unit modes), changed via setters.
 - Unimported modules never run.
 - Modules talk via `livetest:*` events.
@@ -83,7 +83,9 @@ steps:
 - Ports, order and accents are pinned in `examples.test.mjs`.
 - Plain, accessible HTML: real labels and buttons. Deterministic.
 - Each `bugs.js` `find` matches exactly once.
-- Categories are one word naming a kind of app, max 16, each with an icon. **Flaky** stays last, the only random site.
+- Categories are one word naming a kind of app, max 16, each with an icon. **Flaky** comes after them, the only random site. **LiveTest** is last.
+
+**LiveTest site** (category LiveTest, last): one per feature of LiveTest, not per example. Its `page` is the app opened at a hash (`index.html#python#pytest#counter`), its host the app's (`localhost:4173`), and its folder holds only `tests.yaml`. The copy in the frame keeps its storage in memory (`theme-boot.js`). The menu's Test LiveTest opens the first one, Navigation, which only clicks around (no runs) and may have up to 10 tests.
 
 **Unit example:**
 - Same tests, same names, in every framework (and language for JS/TS), all passing.

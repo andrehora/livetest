@@ -104,6 +104,15 @@ export const SITES = {
   "tic-tac-toe": { name: "Tic tac toe", category: "Games", host: "localhost:3098", accent: "#9f1239" },
   "word-scramble": { name: "Word scramble", category: "Games", host: "localhost:3099", accent: "#9f1239" },
   "weather-app": { name: "Weather app", category: "Flaky", host: "localhost:3100", accent: "#b91c1c" },
+  // LiveTest itself, last: one site per feature, whose page is the app opened
+  // where the feature is (page), so its folder holds only tests.yaml. It is
+  // served where the app is, so its host is the app's. In the order a student
+  // meets the features, running tests first, not by name.
+  "navigation": { name: "Navigation", category: "LiveTest", host: "localhost:4173", accent: "#2563eb", page: "index.html#python#pytest#counter" },
+  "unit-tests": { name: "Unit tests", category: "LiveTest", host: "localhost:4173", accent: "#2563eb", page: "index.html#python#pytest#counter" },
+  "coverage": { name: "Coverage", category: "LiveTest", host: "localhost:4173", accent: "#2563eb", page: "index.html#python#pytest#water" },
+  "mutation": { name: "Mutation", category: "LiveTest", host: "localhost:4173", accent: "#2563eb", page: "index.html#python#unittest#bank-account" },
+  "smells": { name: "Smells", category: "LiveTest", host: "localhost:4173", accent: "#2563eb", page: "index.html#python#unittest#bank-account" },
 };
 
 export const SITE_IDS = Object.keys(SITES);

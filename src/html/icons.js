@@ -29,6 +29,8 @@ const PATHS = {
   fallback: '<circle cx="12" cy="12" r="8.5"/><path d="M8.5 12h.01M12 12h.01M15.5 12h.01"/>',
   // The code modes' examples, Python's and JS/TS's alike: code, between brackets
   Code: '<path d="M8 7l-5 5 5 5M16 7l5 5-5 5M13.5 5l-3 14"/>',
+  // LiveTest testing itself: its play mark, in a box
+  LiveTest: '<rect x="3.5" y="3.5" width="17" height="17" rx="3"/><path d="M10 8.5v7l5.5-3.5L10 8.5z"/>',
   // A run that will not hold still: a trace that spikes where the others are flat.
   Flaky: '<path d="M3 12h3.5l2.5-6.5L13 18l2.5-6 1.5 3H21"/>',
 };

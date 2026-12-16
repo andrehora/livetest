@@ -1,12 +1,12 @@
 import { $id } from './dom.js';
 
-/* ---------- The app bar's menu: New, the theme, a link and Reset ----------
+/* ---------- The app bar's menu: New, the theme, a link, Test LiveTest and Reset ----------
    A menu button, as ARIA's pattern has it: Enter, Space or the arrows open it
    on an item, the arrows, Home and End move between its items, Escape closes
    it back onto the button, and Tab or a click elsewhere closes it. Choosing an
    item closes it too; what the item does is its own module's (picker.js's
-   New, theme.js, share.js, main.js's Reset). An item not showing (New, but
-   in the unit modes) is skipped.                                           */
+   New, theme.js, share.js, main.js's Test LiveTest and Reset). An item not
+   showing (New, but in the unit modes) is skipped.                         */
 const btn = $id('menuBtn'), menu = $id('appMenu');
 const items = () => [...menu.querySelectorAll('[role^="menuitem"]:not([disabled])')].filter(el => el.getClientRects().length);
 const isOpen = () => !menu.hidden;

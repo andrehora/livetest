@@ -70,6 +70,22 @@ test.describe('Site catalog', () => {
     // Nothing is ever forgotten, and the run has been through the logged-in screen
     expect(after).toEqual(expect.arrayContaining(before));
     expect(after.length).toBeGreaterThan(before.length);
+    // The labels a run puts beside each step's element are LiveTest's, not the site's
+    expect(after.filter(t => /^(click|fill|select|check|uncheck|expect\w+)$/.test(t))).toEqual([]);
+  });
+
+  test('what a page adds later is offered without a run', async ({ page }) => {
+    await openApp(page, { site: 'login' });
+    await frameReady(page, 'login');
+    // Long after load, as a slow fetch would
+    await page.evaluate(() => {
+      const d = document.getElementById('app').contentDocument;
+      d.defaultView.setTimeout(() => {
+        const b = d.createElement('button'); b.textContent = 'Arrived late'; d.body.append(b);
+      }, 600);
+    });
+    await expect.poll(() => page.evaluate(() => window.livetest.catalog.snapshot('login').click.map(e => e.target)))
+      .toContain('{ role: button, name: Arrived late }');
   });
 
   test('Reset forgets the site, since its data shapes the page', async ({ page }) => {

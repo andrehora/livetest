@@ -56,7 +56,7 @@ test.describe('Python mode', () => {
     // Leaving the mode brings the sites back to the picker
     await setMode(page, 'explore');
     await expect(page.locator('.browser')).toBeVisible();
-    await expect(page.locator('#siteCount')).toHaveText(/ of 100$/);
+    await expect(page.locator('#siteCount')).toHaveText(/ of 105$/);
     expect(errors).toEqual([]);
   });
 

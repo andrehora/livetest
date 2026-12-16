@@ -94,6 +94,13 @@ resetBtn.addEventListener('click', () => {
   if (running || recording) return;
   resetAll();
 });
+// Test LiveTest = the picker's LiveTest category, LiveTest's own tests run on a
+// copy of it in the site's frame: a shortcut to its first site, in E2E mode.
+$id('selfTest').addEventListener('click', async () => {
+  if (running || recording) return;
+  if (mode !== 'explore') setMode('explore');
+  await selectSite(SITE_IDS.find(id => SITES[id].category === 'LiveTest'));
+});
 // Reload = this site's page again from the start, keeping the tests, saved data
 // and history. Edited markup is still the page; Reset is what brings the file back.
 reloadBtn.addEventListener('click', () => {

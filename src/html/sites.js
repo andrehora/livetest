@@ -37,10 +37,13 @@ export async function testsFor(id, m = mode){
 export const stashEditor = (id = editorSite, m = mode) => { bufferFor(m)[id] = specEl.value; };
 // The site's markup as it ships, fetched once: what a bug patch is applied to
 const sourceCache = {};
+// A site's page: its folder's index.html, or the one its manifest row names
+// (LiveTest itself, opened on one of its examples by the hash)
+export const pageOf = id => SITES[id].page || `examples/html/${id}/index.html`;
 export async function pageSource(id){
   if (sourceCache[id] === undefined){
     try {
-      const res = await fetch(`examples/html/${id}/index.html`);
+      const res = await fetch(pageOf(id).replace(/#.*/, ''));
       sourceCache[id] = res.ok ? await res.text() : '';
     } catch { sourceCache[id] = ''; }
   }
@@ -112,6 +115,10 @@ export function loadApp(){
     // so a run starts every test from the page as it was edited.
     if (bugHtml[currentSite]) frame.srcdoc = bugHtml[currentSite];
     else if (editedHtml[currentSite]) frame.srcdoc = editedHtml[currentSite];
-    else frame.src = `examples/html/${currentSite}/index.html?load=${++loadCount}`;
+    else {
+      // The query goes before a hash the page is opened at
+      const [, path, hash] = pageOf(currentSite).match(/^([^#]*)(.*)$/);
+      frame.src = `${path}?load=${++loadCount}${hash}`;
+    }
   });
 }

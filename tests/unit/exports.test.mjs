@@ -51,7 +51,7 @@ test('every example exports valid JavaScript for both frameworks', async () => {
       batch.push({ label: `${id} ${key}`, code });
     }
   }
-  assert.equal(batch.length, 200, 'both exports of all hundred examples');
+  assert.equal(batch.length, 210, 'both exports of all hundred examples and of LiveTest\'s five sites');
   checkSyntax(batch);
 });
 

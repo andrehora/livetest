@@ -111,6 +111,8 @@ svg.i{width:16px;height:16px;flex:none;stroke:currentColor;fill:none;stroke-widt
 .menu [role^="menuitem"] svg.i{width:17px;height:17px;color:var(--muted)}
 .menu-sep{height:1px;margin:4px 6px;background:var(--line)}
 #newCode[hidden] + .menu-sep{display:none}
+/* LiveTest testing itself: the copy in the frame cannot open itself again */
+[data-embedded] #selfTest{display:none}
 /* The theme's switch says it is on with a tick, not its colour alone */
 .menu [role="menuitemcheckbox"]::after{content:"";margin-left:auto;width:14px;text-align:center;color:var(--run);font-weight:700}
 .menu [role="menuitemcheckbox"][aria-checked="true"]::after{content:"✓"}

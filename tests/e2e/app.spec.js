@@ -1081,11 +1081,11 @@ test.describe('Layout and theming', () => {
       await expect(el.locator('svg')).toHaveCount(1);
       expect((await el.boundingBox()).height, `${sel} is too small to tap`).toBeGreaterThanOrEqual(34);
     }
-    // The menu is last, after the repository, and holds the theme, the link and Reset, in that order
+    // The menu is last, after the repository, and holds the theme, the link, Test LiveTest and Reset, in that order
     const order = await page.$$eval('.appbar .repo-link, .appbar #menuBtn', els => els.map(e => e.id || e.className));
     expect(order).toEqual(['repo-link', 'menuBtn']);
     await page.click('#menuBtn');
-    await expect(page.getByRole('menu', { name: 'Menu' }).locator('[role^="menuitem"]')).toHaveText(['New example', 'Dark theme', 'Copy link', 'Reset everything']);
+    await expect(page.getByRole('menu', { name: 'Menu' }).locator('[role^="menuitem"]')).toHaveText(['New example', 'Dark theme', 'Copy link', 'Test LiveTest', 'Reset everything']);
     for (const item of await page.locator('#appMenu [role^="menuitem"]').all())
       expect((await item.boundingBox()).height).toBeGreaterThanOrEqual(34);
   });

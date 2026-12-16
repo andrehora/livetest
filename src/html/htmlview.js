@@ -1,3 +1,4 @@
+import { SITES } from '../../examples/html/examples.js';
 import { $id, doc, frame } from '../dom.js';
 import { caretLine, commentKey, gutterSelect, undoable } from '../editkeys.js';
 import { escH } from '../util.js';
@@ -183,8 +184,10 @@ function setHtmlDirty(on){ dirty = on; }
 // and its buttons keep working. What the page kept in its variables starts over.
 // It stays the site's page from here on, so a run starts every test from it;
 // Reset brings the file on disk back.
+// LiveTest testing itself is the app, not a page to rewrite: its markup is
+// shown but never applied.
 export function applyHtml(){
-  if (!dirty) return;
+  if (!dirty || SITES[currentSite].page) return;
   const d = doc(); if (!d) return;
   setEditedHtml(currentSite, withBase(htmlEdit.value, d.baseURI));
   loadApp();                           // the load reads the page again and clears the edited mark

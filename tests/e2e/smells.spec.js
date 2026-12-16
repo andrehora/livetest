@@ -33,24 +33,24 @@ test.describe('Test smells', () => {
     await openApp(page, { site: SITE });
     const listed = () => page.$$eval('#tabs .tab:not([hidden])', t => t.map(x => x.dataset.site));
     await page.click('#siteBtn');
-    expect(await listed()).toHaveLength(100);
-    await expect(page.locator('#siteCount')).toHaveText('8 of 100');
+    expect(await listed()).toHaveLength(105);
+    await expect(page.locator('#siteCount')).toHaveText('8 of 105');
     await page.keyboard.press('Escape');
 
     await setTab(page, 'smells');
     await expect.poll(async () => (await page.evaluate(() => window.livetest.smells.sites())).length).toBe(8);
     await page.click('#siteBtn');
     const all = await listed();
-    expect(all).toHaveLength(100);
+    expect(all).toHaveLength(105);
     expect(all).toContain('click-counter');          // has one
     expect(all).toContain('coupon-code');            // has none, and is still listed
     await page.keyboard.press('Escape');
-    await expect(page.locator('#siteCount')).toHaveText('8 of 100');
+    await expect(page.locator('#siteCount')).toHaveText('8 of 105');
 
     // And the stepper walks all of them, in manifest order.
     await page.click('#nextSite');
     await expect(page.locator('#siteName')).toHaveText('FAQ accordion');
-    await expect(page.locator('#siteCount')).toHaveText('9 of 100');
+    await expect(page.locator('#siteCount')).toHaveText('9 of 105');
   });
 
   // The catalogue is read from the files, and the file on screen is the one
@@ -59,7 +59,7 @@ test.describe('Test smells', () => {
   test('the All examples tab follows a smell typed into the editor', async ({ page }) => {
     await openApp(page, { site: SITE, tab: 'smells' });
     await page.click('[data-smellview="all"]');
-    await expect(score(page)).toHaveText('8 of 100 examples have one');
+    await expect(score(page)).toHaveText('8 of 105 examples have one');
     const unknown = page.locator('.smell-group[data-smell="unknown-test"]');
     await expect(unknown.locator('.list-n')).toHaveText('2');
     await expect(unknown.locator('.smell-what')).toHaveText(['Like button', 'Counter']);
@@ -68,7 +68,7 @@ test.describe('Test smells', () => {
     await page.fill('#spec', 'test: Does a thing\nsteps:\n  - click: { role: button, name: Send }\n');
     await expect(unknown.locator('.list-n')).toHaveText('3');
     await expect(unknown.locator('.smell-what')).toHaveText(['Contact form', 'Like button', 'Counter']);
-    await expect(score(page)).toHaveText('9 of 100 examples have one');
+    await expect(score(page)).toHaveText('9 of 105 examples have one');
   });
 
   test('a file that does not parse is left to the error box', async ({ page }) => {
@@ -92,7 +92,7 @@ test.describe('Test smells', () => {
     await page.click('[data-smellview="all"]');
     await expect(page.locator('[data-smellview="all"]')).toHaveAttribute('aria-pressed', 'true');
     // Every smell is named and explained, the most common first.
-    await expect(score(page)).toHaveText('8 of 100 examples have one');
+    await expect(score(page)).toHaveText('8 of 105 examples have one');
     const names = await page.$$eval('.smell-group .list-title', t => t.map(x => x.textContent));
     expect([...names].sort()).toEqual(['Assertion Roulette', 'Duplication of Setup', 'General Fixture', 'Unknown Test']);
     const counts = await page.$$eval('.smell-group', gs => gs.map(g => Number(g.querySelector('.list-n')?.textContent) || 0));
