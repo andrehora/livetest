@@ -189,7 +189,7 @@ def test_suggests_the_next_free_username():
     await expect(page.locator('#setupList [aria-pressed="true"]')).toHaveCount(1);
     await expect(page.locator('#setupList [aria-pressed="true"]')).toHaveAttribute('data-fw', 'pytest');
     await expect(page.locator('#setupList [aria-pressed="true"]')).toHaveAttribute('data-lang', 'python');
-    for (const b of await page.locator('.code-switches button').all()) await expect(b).toBeDisabled();
+    for (const b of await page.locator('.appbar .code-switches button').all()) await expect(b).toBeDisabled();
   }
   // A lesson's goals, by whether each is met: [text, done]
   const goals = page => page.locator('#codeLesson .lesson-goals li').evaluateAll(lis =>

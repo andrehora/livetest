@@ -43,6 +43,8 @@ test('a page shows each idea, its code coloured, and links that open apart', () 
   const html = renderGuide(GUIDE.pytest);
   SECTIONS.forEach((t, i) => assert.ok(html.includes(`<h3>${i + 1}. ${t}</h3>`), t));
   assert.match(html, /<i class="k">def<\/i>/);
+  assert.match(html, /a file named <code>test_\*\.py<\/code>/);
+  assert.ok(![...ORDER.map(fw => GUIDE[fw]), YAML_GUIDE].some(g => g.sections.some(s => (s.text.match(/`/g) || []).length % 2)), 'every ` is closed');
   assert.match(html, /href="https:\/\/docs\.pytest\.org\/en\/stable\/how-to\/fixtures\.html" target="_blank" rel="noopener"/);
 });
 

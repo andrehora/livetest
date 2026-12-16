@@ -6,17 +6,19 @@ import { GUIDE, ORDER } from './code/guide.js';
 import { YAML_GUIDE } from './html/guide.js';
 
 /* ---------- The basics: how to write a test, with links to the real docs ----------
-   Each Tests panel's ? opens it. In the unit modes it opens on the framework
+   The app bar's ?, before GitHub, opens it. In the unit modes it opens on the framework
    in use, with tabs for the others (code/guide.js); in E2E it shows how to
    write the YAML (html/guide.js), with no tabs. The tab shown is not stored. */
 
+// `code` in a section's text is code
+const inline = text => escH(text).replace(/`([^`]+)`/g, '<code>$1</code>');
 const link = ({ label, url }) => `<a href="${escH(url)}" target="_blank" rel="noopener">${escH(label)}</a>`;
 
 // One guide's page, as HTML: each section's idea, numbered, its code coloured, and its docs
 export function renderGuide(g){
   return g.sections.map((s, i) => `<section class="guide-sec">
 <h3>${i + 1}. ${escH(s.title)}</h3>
-<p>${escH(s.text)}</p>
+<p>${inline(s.text)}</p>
 <pre class="code-view guide-code">${g.hl(s.code).join('\n')}</pre>
 <p class="guide-links">Docs: ${s.links.map(link).join(' · ')}</p>
 </section>`).join('') + `<p class="guide-more">More: ${link({ label: g.docs.replace(/^https:\/\/|\/$/g, ''), url: g.docs })}</p>`;
@@ -39,7 +41,8 @@ ORDER.forEach((fw, i) => {
   const b = document.createElement('button');
   b.type = 'button'; b.id = tabId(fw);
   b.setAttribute('role', 'tab'); b.setAttribute('aria-controls', 'guideBody');
-  b.textContent = GUIDE[fw].label;
+  b.innerHTML = GUIDE[fw].logo;
+  b.append(GUIDE[fw].label);
   b.addEventListener('click', () => show(GUIDE[fw], b.id));
   b.addEventListener('keydown', e => {
     const step = { ArrowRight: 1, ArrowLeft: -1 }[e.key];
@@ -64,5 +67,12 @@ export function openGuide(fw = isCodeMode(mode) ? S()?.framework : null){
 }
 $id('guideClose').addEventListener('click', () => dlg.close());
 dlg.addEventListener('click', e => { if (e.target === dlg) dlg.close(); });
-$id('codeGuide').addEventListener('click', () => openGuide());
-$id('specGuide').addEventListener('click', () => openGuide());
+// The app bar's ?, named for the guide it opens
+const btn = $id('guideBtn');
+btn.addEventListener('click', () => openGuide());
+function name(){
+  const label = isCodeMode(mode) ? 'Framework basics' : 'YAML test basics';
+  btn.setAttribute('aria-label', label);
+  btn.title = label;
+}
+document.addEventListener('livetest:mode', name);

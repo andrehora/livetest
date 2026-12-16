@@ -99,6 +99,10 @@ svg.i{width:16px;height:16px;flex:none;stroke:currentColor;fill:none;stroke-widt
 .repo-link{display:inline-flex;align-items:center;justify-content:center;gap:7px;min-height:var(--tap);min-width:var(--tap);padding:0;border-radius:var(--btn-r);color:var(--muted);text-decoration:none;font-size:var(--btn-font);white-space:nowrap;-webkit-tap-highlight-color:transparent}
 .repo-link:hover{background:color-mix(in srgb,var(--ink) 6%,transparent);color:var(--ink)}
 .repo-link svg.i{width:20px;height:20px}
+/* The ?, beside GitHub and as quiet */
+.guide-btn{color:var(--muted)}
+.guide-btn:hover:not(:disabled){color:var(--ink)}
+.guide-btn svg.i{width:20px;height:20px}
 /* The app bar's menu, at its far right: the theme, a link and Reset */
 .app-menu{position:relative;flex:none}
 .menu{position:absolute;right:0;top:calc(100% + 6px);z-index:20;min-width:200px;display:grid;padding:4px;background:var(--panel);border:1px solid var(--line);border-radius:var(--btn-r);box-shadow:var(--shadow)}
@@ -465,6 +469,9 @@ button.smell-line:hover{background:color-mix(in srgb,var(--ink) 6%,transparent)}
 .site-count{flex:none;font-size:var(--small-font);color:var(--muted);font-variant-numeric:tabular-nums;padding-right:4px}
 .addr{display:flex;align-items:center;justify-content:flex-end;gap:8px;margin-left:auto}
 .icon-btn{padding:0;width:var(--icon-tap);height:var(--icon-tap);min-height:0;flex:none;border-radius:var(--small-r)}
+/* Export shows the Playwright and Cypress logos, side by side */
+#export{width:auto;padding:0 6px;gap:2px}
+#export svg{width:18px;height:18px;flex:none;background:var(--logo-bg,transparent);border-radius:4px;padding:var(--logo-pad,0)}
 .seg{display:inline-flex;border:1px solid var(--line);border-radius:8px;padding:2px;gap:2px;background:var(--panel-2)}
 .seg button{border:0;background:transparent;padding:5px 7px;min-height:0;border-radius:6px;color:var(--muted)}
 /* The choice in force, in every switch: tinted and edged in the controls' blue,
@@ -720,6 +727,7 @@ dialog::backdrop{background:rgba(10,14,22,.5)}
 .guide-code .v{color:var(--syn-var);font-weight:500}
 .guide-code .tt-v{font-weight:600}
 .guide-links,.guide-more{color:var(--muted)}
+.guide-sec p code{padding:1px 5px;border:1px solid var(--line);border-radius:5px;background:var(--panel-2);font:.92em "IBM Plex Mono",ui-monospace,Menlo,Consolas,monospace;white-space:nowrap}
 .guide-more{margin:16px 0 0;font-size:var(--small-font)}
 .guide-body a{color:var(--run)}
 /* The code modes' tests, large, alone or beside another framework's. Each
@@ -918,7 +926,7 @@ dialog::backdrop{background:rgba(10,14,22,.5)}
   .seg{display:none} .view-seg,.res-seg,.practice-seg,.code-seg,.code-flowseg,.cov-seg{display:inline-flex}
   .view-seg button,.res-seg button,.code-seg button{min-height:var(--small-tap);padding:0 12px;font-size:var(--small-font)}
   .code-tests-panel .head-actions{display:contents}
-  .code-tests-panel .panel-head h2{flex:1 1 calc(100% - 4 * var(--icon-tap) - 30px);min-width:0}
+  .code-tests-panel .panel-head h2{flex:1 1 calc(100% - 3 * var(--icon-tap) - 24px);min-width:0}
   .code-tests-panel .head-actions>.icon-btn{order:1}
   /* The code's coverage row: Code/Flow, the scores and the note fill it */
   .code-module-panel .panel-head{flex-wrap:nowrap}
@@ -1044,9 +1052,8 @@ dialog::backdrop{background:rgba(10,14,22,.5)}
 @media (max-width:419px){
   .appbar :is(.area-seg,.practice-seg) button svg.i{display:none}
 }
-/* The narrowest phones: Export keeps its icon */
+/* The narrowest phones */
 @media (max-width:359px){
-  #export .lbl{display:none}
   /* and Example/Practice tighten so the language's name stays whole */
   .appbar .practice-seg button{padding:0 7px}
   /* Six tabs and the fold are too many for one row: the tabs take it all,

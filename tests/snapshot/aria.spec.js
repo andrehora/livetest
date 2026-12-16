@@ -195,7 +195,7 @@ test('unit mode offers language, framework and its extra tabs', async ({ page })
 
 test('framework basics offers each framework as a tab, and its ideas', async ({ page }) => {
   await openApp(page, { hash: '#python#pytest#calculator' });
-  await page.click('#codeGuide');
+  await page.click('#guideBtn');
   await expect(page.getByRole('dialog', { name: 'Framework basics' })).toMatchAriaSnapshot(`
     - heading "Framework basics" [level=2]
     - button "Close"
@@ -211,7 +211,7 @@ test('framework basics offers each framework as a tab, and its ideas', async ({ 
 
 test('YAML test basics names each idea, with no tabs', async ({ page }) => {
   await openApp(page, { site: 'login' });
-  await page.click('#specGuide');
+  await page.click('#guideBtn');
   await expect(page.getByRole('dialog', { name: 'YAML test basics' })).toMatchAriaSnapshot(`
     - heading "YAML test basics" [level=2]
     - button "Close"

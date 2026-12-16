@@ -1131,7 +1131,7 @@ class MyTest(unittest.TestCase):
 
   test('the ? opens the framework\'s basics on the one in use, with links to its docs', async ({ page }) => {
     const { errors } = await openApp(page, { hash: '#python#unittest#calculator' });
-    await page.click('#codeGuide');
+    await page.click('#guideBtn');
     const dlg = page.getByRole('dialog', { name: 'Framework basics' });
     await expect(dlg).toBeVisible();
     await expect(dlg.getByRole('tab', { name: 'unittest' })).toHaveAttribute('aria-selected', 'true');

@@ -1116,14 +1116,14 @@ test.describe('Layout and theming', () => {
     for (const width of [320, 360, 390, 700]){
       await page.setViewportSize({ width, height: 844 });
       const box = async sel => page.locator(sel).boundingBox();
-      const [menu, chip, seg, picker, bar] = await Promise.all(['#menuBtn', '.setup-btn', '.practice-seg', '.picker', '.appbar'].map(box));
+      const [menu, chip, seg, picker, bar] = await Promise.all(['#menuBtn', '#setupBtn', '.practice-seg', '.picker', '.appbar'].map(box));
       expect(Math.abs(chip.y - seg.y), `${width}px`).toBeLessThan(6);
       expect(chip.y, `${width}px`).toBeGreaterThan(menu.y + menu.height);
       expect(picker.y, `${width}px`).toBeGreaterThan(chip.y + chip.height);
       expect(chip.x, `${width}px`).toBeLessThan(bar.x + 14);
       expect(seg.x + seg.width, `${width}px`).toBeGreaterThan(bar.x + bar.width - 14);
       // The framework's name stays whole
-      expect(await page.locator('.setup-fw').evaluate(el => {
+      expect(await page.locator('#setupFw').evaluate(el => {
         const r = document.createRange(); r.selectNodeContents(el);
         return r.getBoundingClientRect().right <= el.getBoundingClientRect().right + 1;
       }), `${width}px`).toBe(true);
@@ -1335,7 +1335,7 @@ test('the app bar keeps its height from Unit to E2E, its controls one height, th
   const { errors } = await openApp(page, { mode: 'python' });
   const height = sel => page.locator(sel).evaluate(el => el.getBoundingClientRect().height);
   const unit = await height('.appbar');
-  for (const sel of ['.setup-btn', '.practice-seg']) expect(await height(sel), sel).toBe(await height('.picker-box'));
+  for (const sel of ['#setupBtn', '.practice-seg']) expect(await height(sel), sel).toBe(await height('.picker-box'));
   // The setup chip keeps one width, whatever the pair, as the picker does
   const width = () => page.locator('#setupBtn').evaluate(el => el.getBoundingClientRect().width);
   const narrow = await width();
@@ -1348,9 +1348,12 @@ test('the app bar keeps its height from Unit to E2E, its controls one height, th
   expect(errors).toEqual([]);
 });
 
-test('the ? beside Export shows how to write the YAML, with links to Playwright\'s and Cypress\'s docs', async ({ page }) => {
+test('the app bar\'s ? shows how to write the YAML, with links to Playwright\'s and Cypress\'s docs', async ({ page }) => {
   const { errors } = await openApp(page, { site: 'login' });
-  await page.click('#specGuide');
+  // In the app bar, before GitHub, named for the guide it opens
+  await expect(page.locator('.appbar #guideBtn + .repo-link')).toHaveCount(1);
+  await expect(page.locator('#guideBtn')).toHaveAccessibleName('YAML test basics');
+  await page.click('#guideBtn');
   const dlg = page.getByRole('dialog', { name: 'YAML test basics' });
   await expect(dlg).toBeVisible();
   await expect(dlg.getByRole('tablist')).toBeHidden();
@@ -1360,9 +1363,10 @@ test('the ? beside Export shows how to write the YAML, with links to Playwright\
   await expect(dlg.getByRole('link', { name: 'Cypress assertions' })).toHaveAttribute('href', 'https://docs.cypress.io/app/references/assertions');
   await page.keyboard.press('Escape');
   await expect(dlg).toBeHidden();
-  // The unit modes' ? opens the same dialog on their frameworks
+  // In the unit modes the same ? opens it on their frameworks
   await setMode(page, 'python');
-  await page.click('#codeGuide');
+  await expect(page.locator('#guideBtn')).toHaveAccessibleName('Framework basics');
+  await page.click('#guideBtn');
   await expect(page.getByRole('dialog', { name: 'Framework basics' }).getByRole('tab', { name: 'pytest' })).toHaveAttribute('aria-selected', 'true');
   expect(errors).toEqual([]);
 });

@@ -555,11 +555,11 @@ describe("Mine", () => {
 
   test('the ? opens Mocha\'s basics, Chai\'s checks among them', async ({ page }) => {
     const { errors } = await openApp(page, { hash: '#javascript#mocha#stack' });
-    await page.click('#codeGuide');
+    await page.click('#guideBtn');
     const dlg = page.getByRole('dialog', { name: 'Framework basics' });
     await expect(dlg.getByRole('tab', { name: 'Mocha' })).toHaveAttribute('aria-selected', 'true');
     await expect(dlg.getByRole('link', { name: 'Hooks' })).toHaveAttribute('href', 'https://mochajs.org/features/hooks/');
-    await expect(dlg.getByRole('tabpanel')).toContainText('to.deep.equal');
+    await expect(dlg.getByRole('tabpanel')).toContainText('to.include');
     await dlg.getByRole('tab', { name: 'Jasmine' }).click();
     await expect(dlg.getByRole('tabpanel')).toContainText('toThrowError');
     await dlg.getByRole('button', { name: 'Close' }).click();

@@ -130,7 +130,7 @@ function syncPractice(){
   // A lesson holds the bar: the mode, the example, New and Open large wait
   // until Example takes you back. The run's own lock (html/run.js) keeps to this as well.
   for (const el of LESSON_LOCKS()) el.disabled = on;
-  for (const el of document.querySelectorAll('.area-seg, .code-switches, .picker-box'))
+  for (const el of document.querySelectorAll('.area-seg, .appbar .code-switches, .picker-box'))
     if (on) el.title = LEAVE; else el.removeAttribute('title');
 }
 export const LEAVE = 'Choose Example to leave the lesson';

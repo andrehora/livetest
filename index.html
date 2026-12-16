@@ -81,6 +81,9 @@
           viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2V16h5v-.1c0-.8.4-1.5 1-2A6 6 0 0 0 12 3z" /></svg><span class="lbl">Practice</span></button>
     </div>
     <span class="spacer"></span>
+    <!-- How to write a test, for what is on screen: the YAML, or the unit framework (guide.js) -->
+    <button id="guideBtn" type="button" class="ghost icon-btn guide-btn" aria-haspopup="dialog" aria-label="YAML test basics"
+      title="YAML test basics"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 0 1 4.9.7c0 1.7-2.4 2.3-2.4 3.8M12 17h.01"/></svg></button>
     <a class="repo-link" href="https://github.com/andrehora/livetest" target="_blank" rel="noopener" title="LiveTest on GitHub"
       aria-label="LiveTest on GitHub"><svg class="i" viewBox="0 0 24 24" aria-hidden="true">
         <path
@@ -116,12 +119,9 @@
         <div class="panel-head">
           <h2>Tests <span id="fileStatus" class="file-status" aria-live="polite"></span></h2>
           <div class="head-actions">
-            <button id="export" type="button" class="ghost small" aria-label="Export tests"
-              title="Export to Playwright or Cypress"><svg class="i" viewBox="0 0 24 24">
-                <path d="M12 3v12M7 10l5 5 5-5M5 21h14" />
-              </svg><span class="lbl">Export tests</span></button>
-            <button id="specGuide" type="button" class="ghost icon-btn" aria-haspopup="dialog" aria-label="YAML test basics"
-              title="YAML test basics"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 0 1 4.9.7c0 1.7-2.4 2.3-2.4 3.8M12 17h.01"/></svg></button>
+            <!-- Its icon: the Playwright and Cypress logos (html/dialog.js) -->
+            <button id="export" type="button" class="ghost icon-btn" aria-haspopup="dialog" aria-label="Export tests"
+              title="Export to Playwright or Cypress"></button>
             <button id="resetSpec" type="button" class="ghost icon-btn" aria-label="Reset the tests"
               title="Reset the tests"><svg class="i" viewBox="0 0 24 24" aria-hidden="true">
                 <path d="M3 12a9 9 0 1 0 3-6.7L3 8" />
@@ -219,8 +219,6 @@
         <div class="panel-head">
           <h2>Tests <span class="code-file" id="codeTestsFile"></span> <span id="codeCount" class="file-status" aria-live="polite"></span></h2>
           <div class="head-actions">
-            <button id="codeGuide" type="button" class="ghost icon-btn" aria-haspopup="dialog" aria-label="Framework basics"
-              title="Framework basics"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 0 1 4.9.7c0 1.7-2.4 2.3-2.4 3.8M12 17h.01"/></svg></button>
             <button id="codeTestsOpen" type="button" class="ghost icon-btn" data-tool="large" aria-label="Open the tests large"
               title="Open large"><svg class="i" viewBox="0 0 24 24" aria-hidden="true">
               <path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7" />
