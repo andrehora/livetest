@@ -10,6 +10,7 @@ import { HIST, runHistory } from './html/history.js';
 import { setMode } from './modes.js';
 import { codeState, resetCodeModes, runCodeTests, selectExample, setFramework, setLang } from './code/code.js';
 import { isCodeMode, codeModeOf } from './code/core.js';
+import { clearProgress, progress } from './code/progress.js';
 import { validate } from './html/parse.js';
 import { renderTabs, selectSite, setView } from './picker.js';
 import { createSkeleton, report as createReport, titlesOf } from './html/create.js';
@@ -78,6 +79,7 @@ async function resetAll(){
   for (const o of [siteKeys, runHistory, siteStatus]) for (const k of Object.keys(o)) delete o[k];
   expandedTests.clear();
   try { for (const k of [STORE, CREATE, SITE_KEYS, HIST, STATUS]) localStorage.removeItem(k); } catch {}
+  clearProgress();                   // the guided path starts over
   resetCodeModes();                  // and the code modes' files back as they ship
   specEl.value = mode === 'create' ? await createSkeleton(site) : await exampleTests(site);
   errorEl.textContent = ''; summaryEl.textContent = ''; summaryEl.className = ''; setProgress(null);
@@ -147,5 +149,6 @@ window.livetest = {
   complete: { suggest, context, showing: completion, close: closeCompletion },
   html: { markup: () => htmlEdit.value, apply: applyHtml, edited: () => htmlDirty() },
   code: { select: selectExample, framework: setFramework, lang: setLang, state: codeState, run: runCodeTests },
+  progress,
   query
 };

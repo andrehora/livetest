@@ -453,6 +453,10 @@ button.smell-line:hover{background:color-mix(in srgb,var(--ink) 6%,transparent)}
    band of its own, a second filled block would be one too many. */
 .pop-list .tab[aria-pressed="true"]{font-weight:600}
 .pop-list .tab .tres{margin-left:auto}
+/* An example's last run (code/progress.js): right after the idea, in words for a screen reader */
+.pop-list .tab.ex-tab .tres{margin-left:0;flex:none}
+.pop-list .tab.ex-tab[data-status="pass"] .tres::before{content:"✓" / ""}
+.pop-list .tab.ex-tab[data-status="fail"] .tres::before{content:"✕" / ""}
 /* Each example's place in the list, as the count beside the picker gives it */
 .pop-list .tab .tnum{flex:none;min-width:2ch;text-align:right;font-size:var(--small-font);font-weight:400;color:var(--muted);font-variant-numeric:tabular-nums}
 .pop-list .tab .tsub{margin-left:auto;font-size:var(--small-font);color:var(--muted)}

@@ -1,5 +1,6 @@
 import { $id } from '../dom.js';
 import { coverage } from './coverage.js';
+import { statusOf } from './progress.js';
 import { P, S, active, codeEd, exampleOf, files, shipped, testsEd } from './core.js';
 import { toast } from '../ui.js';
 import { plural } from '../util.js';
@@ -10,8 +11,9 @@ import { plural } from '../util.js';
    (GOALS below): every test passing and every line run, and what the idea
    asks for, such as parameterized tests. Each is read off the last run of the
    whole file, while neither file has changed since. Once all are met, Show answer opens the answer large, in a dialog
-   like the tests' Open large, and stays able to for that lesson until Reset
-   or a reload: it is never stored.                                        */
+   like the tests' Open large, and stays able to for that lesson until Reset.
+   A whole run that meets them marks the lesson passed in the picker
+   (code/progress.js), which keeps it open after a reload too.             */
 export const lessonEl = $id('codeLesson'), lessonBtn = document.querySelector('.code-seg [data-codetab="lesson"]');
 const solved = new Set();            // the lessons whose answer you may see
 let lastRun = null;                  // { id, code, tests, whole, ok, passed, ran, reps, lines, hit, ways, taken }
@@ -63,6 +65,7 @@ const GOALS = {
   } }
 };
 const goalsOf = id => P().examples[id].goals;
+const isSolved = id => solved.has(id) || statusOf(id) === 'pass';
 const met = r => !!r?.whole && goalsOf(r.id).every(g => GOALS[g].check(r).done);
 
 const goal = (done, text, detail) => {
@@ -78,11 +81,11 @@ const goal = (done, text, detail) => {
 export function renderLesson(){
   if (!active || !P().practice) return;
   const id = exampleOf(active), lesson = P().examples[id];
-  const r = current(), open = solved.has(id);
+  const r = current(), open = isSolved(id);
   lessonEl.innerHTML = '<div class="mut-head lesson-head"><p class="lesson-from"></p>'
     + '<button type="button" class="small lesson-answer"></button></div><div class="lesson"><ul class="lesson-goals"></ul></div>';
   // What it teaches, as the picker says it, then the lesson's own name
-  lessonEl.querySelector('.lesson-from').textContent = `Practice: ${lesson.teaches} | ${lesson.name}`;
+  lessonEl.querySelector('.lesson-from').textContent = `Practice: ${lesson.teaches} | ${lesson.name}${statusOf(id) === 'pass' && !solved.has(id) ? ' (solved before)' : ''}`;
 
   const goals = lessonEl.querySelector('.lesson-goals');
   for (const g of goalsOf(id)){
@@ -103,7 +106,7 @@ export function renderLesson(){
 // puts your tests beside it, or your code for a lesson whose answer is the code.
 async function showAnswer(){
   const id = exampleOf(active);
-  if (!solved.has(id)) return;
+  if (!isSolved(id)) return;
   try { answerText = await shipped(id, 'answer'); }
   catch { toast('The answer did not load. Try again.'); return; }
   if (!active || exampleOf(active) !== id) return;
@@ -151,6 +154,7 @@ document.addEventListener('livetest:code-ran', ({ detail }) => {
   } : null;
   const r = current();
   if (met(r)) solved.add(id);
+  if (detail.whole) document.dispatchEvent(new CustomEvent('livetest:lesson-ran', { detail: { id, met: met(r) } }));
   if (r && !r.whole) lastRun = { id };
   renderLesson();
 });

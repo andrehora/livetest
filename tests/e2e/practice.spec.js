@@ -2,7 +2,7 @@
 // passes and covers every line. These run Python in Pyodide, from jsDelivr,
 // so like python.spec they need network access.
 import { test, expect } from '@playwright/test';
-import { CODE_LOAD, allPassed, codeReady, codeRun, openApp, chooseSetup } from './app.mjs';
+import { CODE_LOAD, allPassed, codeReady, codeRun, fromMenu, openApp, chooseSetup } from './app.mjs';
 
 test.describe('Practice', () => {
   test('opens the answer once every test passes and covers every line', async ({ page }) => {
@@ -372,6 +372,53 @@ def test_suggests_the_next_free_username():
     await expect(page.locator('#codeResults')).toContainText('test_breaks');
     await page.click('.code-seg [data-codetab="console"]');
     await expect(page.locator('#codeConsole')).toContainText('assert 1 == 2');
+    expect(errors).toEqual([]);
+  });
+
+  test('the picker shows each example\'s and lesson\'s last run, green or red, over a reload, until Reset', async ({ page }) => {
+    test.setTimeout(3 * CODE_LOAD);
+    const { errors } = await openApp(page, { hash: '#python#pytest#calculator' });
+    const runs = () => page.evaluate(() => window.livetest.progress());
+    const btn = page.locator('#siteBtn');
+    await codeReady(page, /^Python 3\.\d+\.\d+ · pytest/);
+    expect(await runs()).toEqual({});
+    await expect(btn).not.toHaveAttribute('data-status');
+    // A whole run that passes is a ✓ on the picker's button, as a site's last run is
+    expect(allPassed(await codeRun(page))).toBeGreaterThan(0);
+    expect(await runs()).toEqual({ calculator: 'pass' });
+    await expect(btn).toHaveAttribute('data-status', 'pass');
+    // A lesson's run that misses a goal is a ✕, and one that meets them all a ✓
+    await page.click('#practiceBtn');
+    await codeReady(page, /^Python 3\.\d+\.\d+ · pytest/);
+    await expect(btn).not.toHaveAttribute('data-status');
+    expect(allPassed(await codeRun(page))).toBe(1);
+    await expect(btn).toHaveAttribute('data-status', 'fail');
+    expect(allPassed(await writeAnswer(page, 'username'))).toBeGreaterThan(0);
+    expect((await goals(page)).every(([, met]) => met)).toBe(true);
+    expect(await runs()).toEqual({ calculator: 'pass', username: 'pass' });
+    await expect(btn).toHaveAttribute('data-status', 'pass');
+    await page.click('#exampleBtn');
+
+    // Kept over a reload: the list says so right after the idea, in words too, and the lesson's answer stays open
+    await page.reload();
+    await page.waitForFunction(() => typeof window.livetest?.progress === 'function');
+    expect(await runs()).toEqual({ calculator: 'pass', username: 'pass' });
+    await btn.click();
+    const row = page.locator('.ex-tab[data-site="calculator"]');
+    await expect(row).toHaveAttribute('data-status', 'pass');
+    await expect(row).toHaveAccessibleName('Naming tests passed Calculator');
+    await expect(page.locator('.ex-tab[data-site="counter"]')).not.toHaveAttribute('data-status');
+    await page.keyboard.press('Escape');
+    await page.goto('/index.html#python-practice#pytest#username');
+    await expect(page.locator('#codeLesson .lesson-from')).toHaveText('Practice: Naming tests | Username (solved before)');
+    await expect(page.locator('#codeLesson .lesson-answer')).toBeEnabled();
+
+    // Reset forgets every run
+    await page.click('#exampleBtn');
+    await fromMenu(page, '#reset');
+    expect(await runs()).toEqual({});
+    await btn.click();
+    await expect(page.locator('.ex-tab[data-status]')).toHaveCount(0);
     expect(errors).toEqual([]);
   });
 });

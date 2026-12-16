@@ -121,12 +121,14 @@ Some example tests are smelly on purpose, with no comment saying so (`smells.tes
 - Hash: sites are mode then site (`#e2e#login`, the first site left out). Unit is every part: language (the profile's `link`) and side, framework, example (`#python#pytest#stack`, `#typescript-create#mocha#stack`, `#python-practice#pytest#username`). Home is `/`, Python.
 - Create, Mutation and Smells are Results tabs; Create is last and is a mode.
 - No Stop button: Run tests becomes Stop; Esc stops.
+- The picker shows each example's last whole run, green ✓ or red ✕, as for sites; a lesson passes when its goals are met.
 - The YAML editor refuses paste and drop. Code editors allow both.
 - A hash, not a query; no old link shapes.
 
 ## Storage
 
-- Keys: `live-test-runner` and `:create`, `:history`, `:status`, `:site-keys`, `:layout`, `:theme`.
+- Keys: `live-test-runner` and `:create`, `:history`, `:status`, `:site-keys`, `:progress`, `:layout`, `:theme`.
+- `:progress` holds only each code example's and lesson's last run, pass or fail (`code/progress.js`), never a score.
 - Always `try/catch`.
 - Never store the catalog, scores, mutation results, edited markup or code edits.
 - Reset clears all keys except layout, theme and mode.

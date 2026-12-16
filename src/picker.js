@@ -5,6 +5,7 @@ import { createSkeleton } from './html/create.js';
 import { catIconSvg } from './html/icons.js';
 import { selectExample } from './code/code.js';
 import { CODE_MODES, NEW, exampleOf, codeModeOf, isCodeCreate, isPractice } from './code/core.js';
+import { statusOf } from './code/progress.js';
 import { preview } from './html/run.js';
 import { syncUrl } from './share.js';
 import { loadApp, persist, stashEditor, testsFor } from './html/sites.js';
@@ -50,14 +51,30 @@ function renderExampleTabs(){
     const b = document.createElement('button');
     // What it teaches first, the name after it: a student looks for the idea
     b.type = 'button'; b.className = 'tab ex-tab'; b.dataset.site = id;
-    b.innerHTML = '<span class="tnum" aria-hidden="true"></span><span class="tsub"></span><span class="tname"></span>';
+    b.innerHTML = '<span class="tnum" aria-hidden="true"></span><span class="tsub"></span><span class="tres"></span><span class="tname"></span>';
     b.querySelector('.tnum').textContent = p.ids.indexOf(id) + 1;
     b.querySelector('.tname').textContent = p.examples[id].name;
     b.querySelector('.tsub').textContent = p.examples[id].teaches;
     b.addEventListener('click', () => { closePicker(true); pick(id); });
     group.appendChild(b);
   }
+  paintStatus();
 }
+// How each example's last run went (code/progress.js), as a site's does: a
+// green ✓ or a red ✕, in the list and on the button for the one showing. A
+// lesson open, the button says how its own went.
+const setStatus = (el, s) => { if (s) el.dataset.status = s; else delete el.dataset.status; };
+function paintStatus(){
+  if (!profile()) return;
+  setStatus(siteBtn, statusOf(isPractice(mode) ? exampleOf(mode) : current()));
+  tabsEl.querySelectorAll('.ex-tab').forEach(b => {
+    const s = statusOf(b.dataset.site);
+    setStatus(b, s);
+    b.querySelector('.tres').innerHTML = s ? `<span class="sr-only">${s === 'pass' ? 'passed' : 'failed'}</span>` : '';
+    b.title = s === 'pass' ? 'Last run passed' : s === 'fail' ? 'Last run had failures' : 'Not run yet';
+  });
+}
+document.addEventListener('livetest:progress', paintStatus);
 // A lightbulb marks a lesson, as on the switch's Practice side
 const BULB = '<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2V16h5v-.1c0-.8.4-1.5 1-2A6 6 0 0 0 12 3z"/></svg>';
 function setExampleView(id){
@@ -72,7 +89,7 @@ function setExampleView(id){
   $id('siteGoal').textContent = ex.teaches;
   siteBtn.classList.add('leads-goal');
   $id('siteName').before($id('siteGoal'));
-  delete siteBtn.dataset.status;
+  paintStatus();
   if (lesson) siteBtn.setAttribute('aria-label', `Practice: ${ex.teaches} ${ex.name}`);
   else siteBtn.removeAttribute('aria-label');
   siteBtn.title = lesson ? 'Choose Example to leave the lesson' : 'Choose an example';
