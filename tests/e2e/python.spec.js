@@ -1128,4 +1128,23 @@ class MyTest(unittest.TestCase):
     await setMode(page, 'python');
     expect(Math.abs(await w('#left') - await w('.code-module-panel'))).toBeLessThanOrEqual(2);
   });
+
+  test('the ? opens the framework\'s basics on the one in use, with links to its docs', async ({ page }) => {
+    const { errors } = await openApp(page, { hash: '#python#unittest#calculator' });
+    await page.click('#codeGuide');
+    const dlg = page.getByRole('dialog', { name: 'Framework basics' });
+    await expect(dlg).toBeVisible();
+    await expect(dlg.getByRole('tab', { name: 'unittest' })).toHaveAttribute('aria-selected', 'true');
+    await expect(dlg.getByRole('tab', { name: 'unittest' })).toBeFocused();
+    await expect(dlg.getByRole('heading', { name: 'Set up and tear down' })).toBeVisible();
+    await expect(dlg.getByRole('link', { name: 'assertRaises' })).toHaveAttribute('href', /docs\.python\.org\/3\/library\/unittest\.html#unittest\.TestCase\.assertRaises$/);
+    // The arrows move between frameworks
+    await page.keyboard.press('ArrowLeft');
+    await expect(dlg.getByRole('tab', { name: 'pytest' })).toHaveAttribute('aria-selected', 'true');
+    await expect(dlg.getByRole('tabpanel')).toContainText('pytest.raises');
+    await page.keyboard.press('Escape');
+    await expect(dlg).toBeHidden();
+    expect(await overflow(page)).toBeLessThanOrEqual(0);
+    expect(errors).toEqual([]);
+  });
 });

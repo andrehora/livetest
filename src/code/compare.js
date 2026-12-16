@@ -1,7 +1,7 @@
 import { hasFramework } from '../../examples/code.js';
 import { $id } from '../dom.js';
 import { plural } from '../util.js';
-import { LOGOS } from './logos.js';
+import { drawChip, setupChip } from './setup.js';
 import { diffLines, markHtml } from './diff.js';
 import { apisOf, luckyUrl } from './apis.js';
 import { anchorsOf, mapLine, pairTests, testSpans } from './pair.js';
@@ -23,7 +23,8 @@ import { CODE_MODES, LANGS, NEW, S, active, exampleOf, key, sessions, testsEd } 
    the same tests (code/pair.js), and under each head a line names what that
    side writes for each part of a test and the other does not; alone, all the
    framework's names it uses. Each name links to its documentation
-   (code/terms.js, code/apis.js).
+   (code/terms.js, code/apis.js). Each side's language and framework are a
+   setup chip, as the app bar's.
    Swap trades the two sides. Alone, the side's head holds the app bar's own
    example picker, arrows and all, so another example is chosen as at home;
    Compare and Close give it back. */
@@ -40,7 +41,14 @@ const dlg = $id('cmp'), compareBtn = $id('cmpCompare'), diffBox = $id('cmpDiff')
 const picker = document.querySelector('.appbar .picker'), home = document.createComment('picker');
 picker.before(home);
 // What each side shows, and its text once loaded (null if it did not load)
-const panes = [$id('cmpMine'), $id('cmpOther')].map(el => ({ el, shows: null, text: undefined, spans: [], setTop: null, pointerY: null }));
+const panes = [$id('cmpMine'), $id('cmpOther')].map(el => ({ el, chip: el.querySelector('.cmp-setup'), shows: null, text: undefined, spans: [], setTop: null, pointerY: null }));
+panes.forEach(pane => {
+  setupChip(pane.chip);
+  pane.chip.querySelector('.setup-list').addEventListener('click', e => {
+    const row = e.target.closest('[data-lang][data-fw]'), l = LANGS.find(x => x.id === row?.dataset.lang);
+    if (l) show(pane, { mode: l.mode, lang: l.lang ?? null, fw: row.dataset.fw });
+  });
+});
 const comparing = () => compareBtn.getAttribute('aria-pressed') === 'true';
 
 const fetched = new Map();
@@ -59,36 +67,14 @@ async function textOf(c, id){
   return fetched.get(url).catch(() => { fetched.delete(url); return null; });
 }
 
-// The Tests panel's switches, as code/code.js draws them: the languages by
-// their logos alone, the frameworks by name alone
-function button(it, pressed, logoOnly, has = true){
-  const b = document.createElement('button');
-  b.type = 'button'; b.title = has ? it.title : `Not written for ${it.label}`;
-  b.disabled = !has;
-  b.setAttribute('aria-pressed', String(pressed));
-  if (logoOnly){ b.innerHTML = LOGOS[it.logo] || ''; b.setAttribute('aria-label', it.label); }
-  else b.textContent = it.label;
-  return b;
-}
+// Each side's setup chip, as the app bar's (code/setup.js): its rows change
+// only what that side shows
 function drawSwitches(pane){
-  const c = pane.shows, langs = pane.el.querySelector('.cmp-lang'), fws = pane.el.querySelector('.cmp-fw');
-  const id = exampleOf(active), has = fw => id === NEW || hasFramework(id, fw);
-  langs.replaceChildren(...LANGS.map(l => {
-    const b = button(l, l === langOf(c), true, CODE_MODES[l.mode].frameworks.some(f => has(f.id)));
-    b.dataset.lang = l.id;
-    // Another language keeps the framework where it has it (Jasmine in JS and TS), its first otherwise
-    b.addEventListener('click', () => {
-      const fw = CODE_MODES[l.mode].frameworks.some(f => f.id === c.fw) ? c.fw : CODE_MODES[l.mode].frameworks.find(f => has(f.id)).id;
-      show(pane, { mode: l.mode, lang: l.lang ?? null, fw });
-    });
-    return b;
-  }));
-  fws.replaceChildren(...CODE_MODES[c.mode].frameworks.map(f => {
-    const b = button(f, f.id === c.fw, false, has(f.id));
-    b.dataset.fw = f.id;
-    b.addEventListener('click', () => show(pane, { ...c, fw: f.id }));
-    return b;
-  }));
+  const c = pane.shows, id = exampleOf(active), has = fw => id === NEW || hasFramework(id, fw);
+  drawChip(pane.chip, {
+    lang: langOf(c), fw: fwOf(c),
+    pick: (l, f) => ({ pressed: l === langOf(c) && f.id === c.fw, off: !has(f.id) && `Not written for ${f.label}` }),
+  });
 }
 async function show(pane, c){
   pane.shows = c;

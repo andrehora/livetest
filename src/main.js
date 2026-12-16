@@ -26,6 +26,7 @@ import './html/dialog.js';          // registers the export dialog and its Copy 
 import './html/complete.js';       // registers the editor's suggestion list
 import './code/complete.js';   // and the code modes' one
 import './code/compare.js';    // the code modes' tests, large and side by side
+import './guide.js';           // how to write a test, from each Tests panel's ?
 import './menu.js';           // the app bar's menu: the theme, a link and Reset
 import { setTheme, theme } from './theme.js';
 

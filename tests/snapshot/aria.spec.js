@@ -39,12 +39,12 @@ test('the export dialog offers both frameworks as tabs', async ({ page }) => {
   const dialog = page.getByRole('dialog', { name: 'Export tests' });
   await expect(dialog).toMatchAriaSnapshot(`
     - heading "Export tests" [level=2]
+    - button "Copy"
     - button "Close"
     - tablist "Framework":
       - tab "Playwright" [selected]
       - tab "Cypress"
     - text: /import \\{ test, expect \\} from '@playwright\\/test'/
-    - button "Copy"
   `);
 
   await dialog.getByRole('tab', { name: 'Cypress' }).click();
@@ -190,5 +190,36 @@ test('unit mode offers language, framework and its extra tabs', async ({ page })
       - heading "Python source counter.py A first example" [level=2]
       - checkbox "Coverage"
       - textbox "Python code under test"
+  `);
+});
+
+test('framework basics offers each framework as a tab, and its ideas', async ({ page }) => {
+  await openApp(page, { hash: '#python#pytest#calculator' });
+  await page.click('#codeGuide');
+  await expect(page.getByRole('dialog', { name: 'Framework basics' })).toMatchAriaSnapshot(`
+    - heading "Framework basics" [level=2]
+    - button "Close"
+    - tablist "Framework":
+      - tab "pytest" [selected]
+      - tab "unittest"
+      - tab "Jasmine"
+      - tab "Mocha"
+    - tabpanel "pytest":
+      - heading "Write a test" [level=3]
+  `);
+});
+
+test('YAML test basics names each idea, with no tabs', async ({ page }) => {
+  await openApp(page, { site: 'login' });
+  await page.click('#specGuide');
+  await expect(page.getByRole('dialog', { name: 'YAML test basics' })).toMatchAriaSnapshot(`
+    - heading "YAML test basics" [level=2]
+    - button "Close"
+    - heading "Write a test" [level=3]
+    - heading "Find an element" [level=3]
+    - heading "Act on the page" [level=3]
+    - heading "Check the result" [level=3]
+    - heading "Repeat the first steps" [level=3]
+    - heading "Wait and vary" [level=3]
   `);
 });

@@ -1,0 +1,59 @@
+// The basics: every unit framework covers the same ideas, in the same
+// order, each linked to that framework's own documentation; and E2E's YAML,
+// each sample a step the editor accepts.
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { Script } from 'node:vm';
+import { load } from './env.mjs';
+
+const { GUIDE, ORDER, SECTIONS } = await load('src/code/guide.js');
+const { YAML_GUIDE } = await load('src/html/guide.js');
+const { renderGuide } = await load('src/guide.js');
+const { validate } = await load('src/html/parse.js');
+const HOSTS = { pytest: ['docs.pytest.org'], unittest: ['docs.python.org'], jasmine: ['jasmine.github.io'], mocha: ['mochajs.org', 'www.chaijs.com'] };
+
+test('the four frameworks, each with one sample per idea', () => {
+  assert.deepEqual([...ORDER].sort(), Object.keys(GUIDE).sort());
+  for (const fw of ORDER){
+    assert.deepEqual(GUIDE[fw].sections.map(s => s.title), SECTIONS, fw);
+    for (const s of GUIDE[fw].sections){
+      assert.ok(s.text && s.code && s.links.length, `${fw}: ${s.text}`);
+      assert.ok(!/(^|\n)\s*(#|\/\/)/.test(s.code), `${fw} has no comments`);
+    }
+  }
+});
+
+test('every link is its framework\'s own docs, over https', () => {
+  for (const fw of ORDER){
+    for (const { url } of [{ url: GUIDE[fw].docs }, ...GUIDE[fw].sections.flatMap(s => s.links)]){
+      const u = new URL(url);
+      assert.equal(u.protocol, 'https:', url);
+      assert.ok(HOSTS[fw].includes(u.host), `${fw}: ${url}`);
+    }
+  }
+});
+
+test('the JavaScript samples parse', () => {
+  for (const fw of ['jasmine', 'mocha']){
+    for (const { code } of GUIDE[fw].sections) assert.doesNotThrow(() => new Script(code), code);
+  }
+});
+
+test('a page shows each idea, its code coloured, and links that open apart', () => {
+  const html = renderGuide(GUIDE.pytest);
+  for (const t of SECTIONS) assert.ok(html.includes(`<h3>${t}</h3>`), t);
+  assert.match(html, /<i class="k">def<\/i>/);
+  assert.match(html, /href="https:\/\/docs\.pytest\.org\/en\/stable\/how-to\/fixtures\.html" target="_blank" rel="noopener"/);
+});
+
+test('every YAML sample is a test the editor accepts, linked to Playwright\'s and Cypress\'s docs', () => {
+  for (const { title, code, links } of YAML_GUIDE.sections){
+    const file = code.startsWith('- ') ? `test: t\nsteps:\n${code.replace(/^/gm, '  ')}` : code;
+    const { spec, error } = validate(file);
+    assert.ok(spec && !error, `${title}: ${error}`);
+    assert.ok(links.every(l => new URL(l.url).protocol === 'https:'), title);
+  }
+  const html = renderGuide(YAML_GUIDE);
+  assert.match(html, /<i class="act">click<\/i>/);
+  assert.match(html, /href="https:\/\/playwright\.dev\/docs\/locators"/);
+});

@@ -1,8 +1,7 @@
 import { $id, KEY } from '../dom.js';
 import { installedName } from '../../examples/code.js';
 import { SOURCES } from '../../examples/sources.js';
-import { LOGOS } from './logos.js';
-import './setup.js';            // the setup chip's pop-up, where these switches live
+import { drawChip } from './setup.js';   // the setup chip's pop-up, where these switches live
 import { syncUrl } from '../share.js';
 import { mode, setCodeExample } from '../state.js';
 import { setProgress, toast } from '../ui.js';
@@ -429,44 +428,21 @@ function stash(){
 // The framework and language switches, drawn for the mode on screen
 function drawSwitches(){
   const p = P(), s = S();
-  // The setup chip's list: each language, by logo and name, and under it a row
-  // for each of its frameworks, so one click sets both. A lesson shows Python
-  // and pytest chosen, locked as the bar is until Practice lets go (modes.js)
+  // The setup chip: each language and under it its frameworks, so one click
+  // sets both. A lesson shows Python and pytest chosen, locked as the bar is
+  // until Practice lets go (modes.js)
   const lesson = !!p.practice;
   const cur = lesson ? 'python' : LANGS.find(l => l.mode === active && (l.lang ?? null) === s.lang)?.id;
-  const list = $id('setupList');
-  list.replaceChildren();
-  for (const l of LANGS){
-    const group = Object.assign(document.createElement('div'), { className: 'setup-group' });
-    group.setAttribute('role', 'group');
-    group.setAttribute('aria-labelledby', `setup-${l.id}`);
-    const head = Object.assign(document.createElement('span'), { className: 'setup-head', id: `setup-${l.id}`, innerHTML: LOGOS[l.logo] || '' });
-    head.append(l.label);
-    group.append(head);
-    for (const f of CODE_MODES[l.mode].frameworks){
-      const b = document.createElement('button');
-      b.type = 'button'; b.dataset.lang = l.id; b.dataset.fw = f.id;
-      b.setAttribute('aria-pressed', String(l.id === cur && f.id === s.framework));
-      // The framework a language would open on, were it chosen by name alone
-      if (f.id === session(l.mode).framework) b.dataset.kept = '';
-      b.disabled = lesson || !writtenFor(exampleOf(active), f.id, l.mode);
-      b.title = lesson ? 'Choose Example to leave the lesson' : b.disabled ? `Not written for ${f.label}` : `${l.label} with ${f.label}`;
-      b.innerHTML = '<svg class="i tick" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
-      b.prepend(f.label);
-      group.append(b);
-    }
-    list.append(group);
-  }
-  // The chip shows the language by its logo and the framework by name; its
-  // name and tooltip say both: "Python · pytest"
-  const fws = lesson ? CODE_MODES.python.frameworks : p.frameworks;
   const lang = LANGS.find(l => l.id === cur);
-  Object.assign($id('setupBtn').dataset, { lang: cur ?? '', fw: s.framework });
-  $id('setupLogo').innerHTML = LOGOS[lang?.logo] || '';
-  const fw = fws.find(f => f.id === s.framework)?.label ?? '';
-  $id('setupFw').textContent = fw;
-  $id('setupBtn').setAttribute('aria-label', `${lang?.label} · ${fw}`);
-  $id('setupBtn').title = `${lang?.label} · ${fw}`;
+  drawChip($id('setupPop').parentElement, {
+    lang, fw: (lesson ? CODE_MODES.python.frameworks : p.frameworks).find(f => f.id === s.framework),
+    pick: (l, f) => ({
+      pressed: l.id === cur && f.id === s.framework,
+      kept: f.id === session(l.mode).framework,
+      off: lesson ? 'Choose Example to leave the lesson'
+        : !writtenFor(exampleOf(active), f.id, l.mode) && `Not written for ${f.label}`,
+    }),
+  });
 }
 const fits = writtenFor;
 // A file's name on top of its panel, a link to its source when it has one

@@ -116,10 +116,12 @@
         <div class="panel-head">
           <h2>Tests <span id="fileStatus" class="file-status" aria-live="polite"></span></h2>
           <div class="head-actions">
-            <button id="export" type="button" class="ghost small" aria-label="Export"
+            <button id="export" type="button" class="ghost small" aria-label="Export tests"
               title="Export to Playwright or Cypress"><svg class="i" viewBox="0 0 24 24">
                 <path d="M12 3v12M7 10l5 5 5-5M5 21h14" />
-              </svg><span class="lbl">Export</span></button>
+              </svg><span class="lbl">Export tests</span></button>
+            <button id="specGuide" type="button" class="ghost icon-btn" aria-haspopup="dialog" aria-label="YAML test basics"
+              title="YAML test basics"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 0 1 4.9.7c0 1.7-2.4 2.3-2.4 3.8M12 17h.01"/></svg></button>
             <button id="resetSpec" type="button" class="ghost icon-btn" aria-label="Reset the tests"
               title="Reset the tests"><svg class="i" viewBox="0 0 24 24" aria-hidden="true">
                 <path d="M3 12a9 9 0 1 0 3-6.7L3 8" />
@@ -217,6 +219,8 @@
         <div class="panel-head">
           <h2>Tests <span class="code-file" id="codeTestsFile"></span> <span id="codeCount" class="file-status" aria-live="polite"></span></h2>
           <div class="head-actions">
+            <button id="codeGuide" type="button" class="ghost icon-btn" aria-haspopup="dialog" aria-label="Framework basics"
+              title="Framework basics"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 0 1 4.9.7c0 1.7-2.4 2.3-2.4 3.8M12 17h.01"/></svg></button>
             <button id="codeTestsOpen" type="button" class="ghost icon-btn" data-tool="large" aria-label="Open the tests large"
               title="Open large"><svg class="i" viewBox="0 0 24 24" aria-hidden="true">
               <path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7" />
@@ -405,13 +409,19 @@
 
   <dialog id="dlg" aria-labelledby="dlgTitle">
     <div class="dlg-head">
-      <h2 id="dlgTitle"></h2><button id="dlgClose" type="button" class="ghost icon-btn" aria-label="Close" title="Close"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" /></svg></button>
+      <h2 id="dlgTitle"></h2><div class="dlg-actions"><span id="dlgCopied" aria-live="polite"></span><button id="dlgCopy" class="primary small" type="button">Copy</button><button id="dlgClose" type="button" class="ghost icon-btn" aria-label="Close" title="Close"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" /></svg></button></div>
     </div>
     <div class="dlg-tabs" id="dlgTabs" role="tablist" aria-label="Framework" hidden></div>
     <p id="dlgNote"></p>
     <pre id="dlgText" class="code-view" tabindex="0" aria-label="Exported code"></pre>
-    <div class="dlg-foot"><button id="dlgCopy" class="primary" type="button">Copy</button><span id="dlgCopied"
-        aria-live="polite"></span></div>
+  </dialog>
+  <!-- How to write a test: each unit framework's basics, or E2E's YAML, with links to the docs (guide.js) -->
+  <dialog id="guide" class="guide-dlg" aria-labelledby="guideTitle">
+    <div class="dlg-head">
+      <h2 id="guideTitle">Framework basics</h2><button id="guideClose" type="button" class="ghost icon-btn" aria-label="Close" title="Close"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" /></svg></button>
+    </div>
+    <div class="dlg-tabs" id="guideTabs" role="tablist" aria-label="Framework"></div>
+    <div id="guideBody" class="guide-body" role="tabpanel" tabindex="0"></div>
   </dialog>
   <!-- The code modes' tests, large, and beside them another framework's or language's -->
   <dialog id="cmp" class="cmp-dlg" aria-labelledby="cmpTitle">
@@ -419,8 +429,16 @@
       <section class="cmp-pane" id="cmpMine">
         <div class="cmp-head">
           <h2 id="cmpTitle">Tests <span class="code-file"></span> <span class="file-status cmp-count"></span></h2>
-          <div class="seg cmp-lang" role="group" aria-label="Language"></div>
-          <div class="seg cmp-fw" role="group" aria-label="Test framework"></div>
+          <!-- The app bar's setup chip, again: it changes only this side -->
+          <div class="code-switches cmp-setup">
+            <button type="button" class="setup-btn" aria-haspopup="true" aria-expanded="false"
+              aria-controls="cmpMineSetupPop" aria-label="Language and test framework"><span class="setup-logo"
+                aria-hidden="true"></span><span class="setup-fw"></span><svg class="i caret" viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M6 9l6 6 6-6" /></svg></button>
+            <div class="pop setup-pop" id="cmpMineSetupPop" hidden>
+              <div class="setup-list" id="cmpMineSetupList"></div>
+            </div>
+          </div>
         </div>
         <p class="cmp-terms" hidden></p>
         <pre class="cmp-code code-view" tabindex="0"></pre>
@@ -428,8 +446,15 @@
       <section class="cmp-pane" id="cmpOther" hidden>
         <div class="cmp-head">
           <button id="cmpSwap" type="button" class="ghost icon-btn" aria-label="Swap sides" title="Swap sides"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4L3 8l4 4M3 8h14M17 12l4 4-4 4M21 16H7" /></svg></button>
-          <div class="seg cmp-lang" role="group" aria-label="Language to compare with"></div>
-          <div class="seg cmp-fw" role="group" aria-label="Test framework to compare with"></div>
+          <div class="code-switches cmp-setup">
+            <button type="button" class="setup-btn" aria-haspopup="true" aria-expanded="false"
+              aria-controls="cmpOtherSetupPop" aria-label="Language and test framework to compare with"><span class="setup-logo"
+                aria-hidden="true"></span><span class="setup-fw"></span><svg class="i caret" viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M6 9l6 6 6-6" /></svg></button>
+            <div class="pop setup-pop" id="cmpOtherSetupPop" hidden>
+              <div class="setup-list" id="cmpOtherSetupList"></div>
+            </div>
+          </div>
           <label class="cov-toggle" title="Mark what differs"><input type="checkbox" id="cmpDiff">Diff</label>
         </div>
         <p class="cmp-terms" hidden></p>

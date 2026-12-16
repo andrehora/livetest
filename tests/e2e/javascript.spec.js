@@ -25,18 +25,26 @@ test.describe('JS/TS mode', () => {
   test('the tests open large, and Compare puts another framework beside them', async ({ page }) => {
     const { errors } = await openApp(page, { hash: '#python#pytest#calculator' });
     const dlg = page.locator('#cmp'), mine = page.locator('#cmpMine'), other = page.locator('#cmpOther');
-    const pressed = (pane, sel) => expect(pane.locator(sel)).toHaveAttribute('aria-pressed', 'true');
-    // Python: pytest first, with the Tests panel's own switches, and no list to pick from
+    // Each side's setup chip, as the app bar's: it names the pair, and its list sets both
+    const shows = async (pane, lang, fw) => {
+      await expect(pane.locator('.setup-btn')).toHaveAttribute('data-lang', lang);
+      await expect(pane.locator('.setup-btn')).toHaveAttribute('data-fw', fw);
+    };
+    const pick = async (pane, lang, fw) => {
+      await pane.locator('.setup-btn').click();
+      await pane.locator(`.setup-list [data-lang="${lang}"][data-fw="${fw}"]`).click();
+      await expect(pane.locator('.setup-pop')).toBeHidden();
+    };
+    // Python: pytest first, with the app bar's own chip, and no select to pick from
     await page.click('#codeTestsOpen');
     await expect(dlg).toBeVisible();
     await expect(dlg.locator('select')).toHaveCount(0);
-    await pressed(mine, '[data-lang="python"]');
-    await pressed(mine, '[data-fw="pytest"]');
+    await shows(mine, 'python', 'pytest');
     await expect(mine.locator('.cmp-code')).toContainText('import pytest');
     await expect(other).toBeHidden();
     // Compare: unittest beside it by default
     await page.click('#cmpCompare');
-    await pressed(other, '[data-fw="unittest"]');
+    await shows(other, 'python', 'unittest');
     await expect(other.locator('.cmp-code')).toContainText('import unittest');
     // Diff marks, on both sides, what the other lacks, and only while checked
     await expect(dlg.locator('.l.diff')).toHaveCount(0);
@@ -46,13 +54,17 @@ test.describe('JS/TS mode', () => {
     await expect(mine.locator('.l.diff', { hasText: 'import pytest' })).toHaveCount(1);
     await page.uncheck('#cmpDiff');
     await expect(dlg.locator('.l.diff')).toHaveCount(0);
-    // Either side changes: TypeScript keeps no pytest, so it opens on Jasmine; then Mocha
-    await other.locator('[data-lang="ts"]').click();
-    await pressed(other, '[data-fw="jasmine"]');
-    await other.locator('[data-fw="mocha"]').click();
+    // Either side changes, the language and framework at once
+    await pick(other, 'ts', 'mocha');
+    await shows(other, 'ts', 'mocha');
     await expect(other.locator('.code-file, .cmp-count')).toHaveCount(0);
     await expect(other.locator('.cmp-code')).toContainText('from "chai"');
-    await mine.locator('[data-fw="unittest"]').click();
+    await pick(mine, 'python', 'unittest');
+    // Escape in its list closes the list, not the dialog
+    await mine.locator('.setup-btn').click();
+    await page.keyboard.press('Escape');
+    await expect(mine.locator('.setup-pop')).toBeHidden();
+    await expect(dlg).toBeVisible();
     await expect(mine.locator('.cmp-code')).toContainText('import unittest');
     await page.keyboard.press('Escape');
     await expect(dlg).toBeHidden();
@@ -65,8 +77,7 @@ test.describe('JS/TS mode', () => {
     await page.click('#codeTestsOpen');
     await expect(mine.locator('.cmp-code')).toHaveText('// mine');
     await page.click('#cmpCompare');
-    await pressed(other, '[data-lang="js"]');
-    await pressed(other, '[data-fw="mocha"]');
+    await shows(other, 'js', 'mocha');
     await expect(other.locator('.cmp-code')).toContainText('require("chai")');
     await page.click('#cmpClose');
     await expect(dlg).toBeHidden();
@@ -112,8 +123,8 @@ test.describe('JS/TS mode', () => {
 
     // Swap trades the sides
     await page.click('#cmpSwap');
-    await expect(mine.locator('[data-fw="unittest"]')).toHaveAttribute('aria-pressed', 'true');
-    await expect(other.locator('[data-fw="pytest"]')).toHaveAttribute('aria-pressed', 'true');
+    await expect(mine.locator('.setup-btn')).toHaveAttribute('data-fw', 'unittest');
+    await expect(other.locator('.setup-btn')).toHaveAttribute('data-fw', 'pytest');
     await expect(mine.locator('.cmp-terms')).toContainText('Setup setUp');
     await page.keyboard.press('Escape');
     await expect(page.locator('.appbar .picker')).toHaveCount(1);
@@ -539,6 +550,20 @@ describe("Mine", () => {
     await expect(page.locator('#codeTestsFile')).toHaveText('stack.test.js');
     await page.evaluate(() => { location.hash = '#javascript#jasmine#stack'; });
     await expect(page.locator('#setupBtn')).toHaveAttribute('data-fw', 'jasmine');
+    expect(errors).toEqual([]);
+  });
+
+  test('the ? opens Mocha\'s basics, Chai\'s checks among them', async ({ page }) => {
+    const { errors } = await openApp(page, { hash: '#javascript#mocha#stack' });
+    await page.click('#codeGuide');
+    const dlg = page.getByRole('dialog', { name: 'Framework basics' });
+    await expect(dlg.getByRole('tab', { name: 'Mocha' })).toHaveAttribute('aria-selected', 'true');
+    await expect(dlg.getByRole('link', { name: 'Hooks' })).toHaveAttribute('href', 'https://mochajs.org/features/hooks/');
+    await expect(dlg.getByRole('tabpanel')).toContainText('to.deep.equal');
+    await dlg.getByRole('tab', { name: 'Jasmine' }).click();
+    await expect(dlg.getByRole('tabpanel')).toContainText('toThrowError');
+    await dlg.getByRole('button', { name: 'Close' }).click();
+    await expect(dlg).toBeHidden();
     expect(errors).toEqual([]);
   });
 });

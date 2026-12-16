@@ -676,12 +676,6 @@ th[aria-sort="ascending"] .rank-sort svg.i{transform:rotate(180deg)}
 .code-tests-panel .head-actions{flex-wrap:nowrap}
 .code-tests-panel .panel-head h2{flex:0 1 auto;overflow:hidden}
 .code-tests-panel .code-file{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-:is(.cmp-fw,.cmp-lang) button{font-size:12.5px;font-weight:600;gap:5px;padding-block:2px}
-/* The languages' logos, from devicon, inline because the CSP allows no remote images */
-:is(.cmp-fw,.cmp-lang) button svg{width:19px;height:19px;flex:none;background:var(--logo-bg,transparent);border-radius:4px;padding:var(--logo-pad,0)}
-/* The others' logos step back, so the choice in force stands out */
-.seg:is(.cmp-fw,.cmp-lang) button[aria-pressed="false"] svg{opacity:.55}
-.seg:is(.cmp-fw,.cmp-lang) button[aria-pressed="false"]:hover svg{opacity:1}
 .console-panel .panel-head{flex-wrap:nowrap}
 .console-panel .panel-head h2{gap:10px;flex:0 1 auto;min-width:0;overflow:hidden}
 .console-panel .head-actions{flex:none;flex-wrap:nowrap}
@@ -704,12 +698,30 @@ dialog::backdrop{background:rgba(10,14,22,.5)}
 .code-view .f{color:var(--syn-act)}
 .code-view .o{color:var(--syn-var)}
 .code-view .p{color:var(--muted)}
-.dlg-foot{display:flex;align-items:center;gap:10px;padding:10px 16px;border-top:1px solid var(--line)}
+.dlg-actions{display:flex;align-items:center;gap:10px}
 .dlg-tabs{display:flex;gap:4px;padding:10px 16px}
 .dlg-tabs button{border-radius:8px;padding:6px 12px 6px 9px;font-size:var(--small-font);background:transparent;gap:7px}
 .dlg-tabs button svg{width:18px;height:18px;flex:none;background:var(--logo-bg,transparent);border-radius:5px;padding:var(--logo-pad,0)}
 .dlg-tabs button[aria-selected="true"]{background:color-mix(in srgb,var(--run) 12%,var(--panel));border-color:var(--run);color:var(--ink);font-weight:600}
 #dlgCopied{color:var(--pass);font-size:13px}
+/* Framework basics: tabs, then one framework's sections, scrolling */
+.guide-dlg[open]{display:flex;flex-direction:column;max-height:calc(100dvh - 32px)}
+.guide-dlg .dlg-head,.guide-dlg .dlg-tabs{flex:none}
+.guide-dlg .dlg-tabs{flex-wrap:wrap;border-bottom:1px solid var(--line)}
+.guide-body{flex:1 1 auto;min-height:0;overflow:auto;padding:4px 16px 16px;outline:none}
+.guide-body:focus-visible{box-shadow:inset 0 0 0 2px var(--run)}
+.guide-sec h3{margin:14px 0 4px;font-size:var(--btn-font)}
+.guide-sec p{margin:0 0 8px;max-width:75ch;font-size:var(--small-font)}
+.guide-code{margin:0 0 6px;padding:10px 12px;border:1px solid var(--line);border-radius:var(--small-r);background:var(--panel-2);font:var(--code-font)/var(--code-line) "IBM Plex Mono",ui-monospace,Menlo,Consolas,monospace;white-space:pre;overflow:auto;tab-size:4}
+/* The YAML's own colours, as the E2E editor's (.hl) */
+.guide-code :is(.top,.tt){color:var(--syn-key);font-weight:600}
+.guide-code :is(.fk,.opt){color:var(--syn-key)}
+.guide-code .act{color:var(--syn-act);font-weight:600}
+.guide-code .v{color:var(--syn-var);font-weight:500}
+.guide-code .tt-v{font-weight:600}
+.guide-links,.guide-more{color:var(--muted)}
+.guide-more{margin:16px 0 0;font-size:var(--small-font)}
+.guide-body a{color:var(--run)}
 /* The code modes' tests, large, alone or beside another framework's. Each
    side's head is the Tests panel's: its name, file and count, then its
    switches; the last one showing ends with Compare and Close. */
@@ -752,6 +764,8 @@ dialog::backdrop{background:rgba(10,14,22,.5)}
 .cmp-terms a.api:hover{text-decoration-style:solid}
 /* The app bar's picker, lent to the head while one side shows; New stays home */
 .cmp-head .picker{flex:0 1 auto;min-width:0}
+/* Each side's own setup chip, as the app bar's */
+.cmp-head .setup-btn{min-height:var(--tap)}
 .toast{position:fixed;left:50%;max-width:calc(100vw - 32px);text-align:center;bottom:calc(20px + env(safe-area-inset-bottom,0px));transform:translate(-50%,12px);background:var(--ink);color:var(--panel);padding:8px 14px;border-radius:8px;font-size:13px;opacity:0;pointer-events:none;transition:opacity .2s,transform .2s;z-index:10}
 .toast.show{opacity:1;transform:translate(-50%,0)}
 
@@ -901,11 +915,10 @@ dialog::backdrop{background:rgba(10,14,22,.5)}
   .appbar::after{content:"";order:2;flex:0 0 100%;margin-top:-8px}
   .site-btn{min-width:0}
   /* The screen-size toggle goes, but Site/HTML stays, at a size worth tapping */
-  .seg{display:none} .view-seg,.res-seg,.practice-seg,.code-seg,.code-flowseg,.cov-seg,.cmp-fw,.cmp-lang{display:inline-flex}
-  .view-seg button,.res-seg button,.code-seg button,.cmp-fw button,.cmp-lang button{min-height:var(--small-tap);padding:0 12px;font-size:var(--small-font)}
-  .cmp-lang button{padding:0 6px}
+  .seg{display:none} .view-seg,.res-seg,.practice-seg,.code-seg,.code-flowseg,.cov-seg{display:inline-flex}
+  .view-seg button,.res-seg button,.code-seg button{min-height:var(--small-tap);padding:0 12px;font-size:var(--small-font)}
   .code-tests-panel .head-actions{display:contents}
-  .code-tests-panel .panel-head h2{flex:1 1 calc(100% - 3 * var(--icon-tap) - 24px);min-width:0}
+  .code-tests-panel .panel-head h2{flex:1 1 calc(100% - 4 * var(--icon-tap) - 30px);min-width:0}
   .code-tests-panel .head-actions>.icon-btn{order:1}
   /* The code's coverage row: Code/Flow, the scores and the note fill it */
   .code-module-panel .panel-head{flex-wrap:nowrap}
@@ -945,7 +958,6 @@ dialog::backdrop{background:rgba(10,14,22,.5)}
   #cmpMine .cmp-head h2{padding-right:calc(var(--icon-tap) + 4px)}
   #cmpClose{position:absolute;top:10px;right:12px}
   .cmp-head{column-gap:6px}
-  .cmp-head .cmp-fw button{padding:0 8px}
   /* Stacked, the two files read one above the other */
   .cmp-panes{grid-auto-flow:row;grid-auto-rows:minmax(0,1fr)}
   .cmp-pane + .cmp-pane{border-left:0;border-top:1px solid var(--line)}
@@ -973,9 +985,9 @@ dialog::backdrop{background:rgba(10,14,22,.5)}
   .warn{padding:2px 12px 4px 30px}
   .hist{display:none}
 
-  /* Export dialog fills the screen, with the copy button always in reach */
+  /* Export dialog fills the screen, with the copy button in the header */
   dialog[open]{display:flex;flex-direction:column;width:calc(100vw - 16px);max-height:calc(100dvh - 24px)}
-  .dlg-head,.dlg-tabs,#dlgNote,.dlg-foot{flex:none}
+  .dlg-head,.dlg-tabs,#dlgNote{flex:none}
   .dlg-tabs{flex-wrap:wrap}
   #dlgText{flex:1 1 auto;height:auto;min-height:140px}
 }
@@ -1005,10 +1017,7 @@ dialog::backdrop{background:rgba(10,14,22,.5)}
   .tests-panel .panel-head{flex-wrap:nowrap}
   .tests-panel .panel-head h2{flex:1 1 auto}
   .tests-panel .head-actions{flex:none;flex-wrap:nowrap}
-  /* The large tests' switches share their row between them, and Compare
-     fills what Diff leaves of its own */
-  .cmp-head .seg{flex:1 1 45%}
-  .cmp-head .seg button{flex:1 1 0;min-width:0}
+  /* The large tests' setup chip, and Compare fills what Diff leaves of its own */
   .cmp-head .cmp-actions{flex:1 1 auto;display:flex;justify-content:flex-end}
   /* No room for two sides: the large tests show alone */
   #cmpCompare{display:none}

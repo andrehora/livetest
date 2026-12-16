@@ -1347,3 +1347,22 @@ test('the app bar keeps its height from Unit to E2E, its controls one height, th
   expect(await height('.appbar')).toBe(unit);
   expect(errors).toEqual([]);
 });
+
+test('the ? beside Export shows how to write the YAML, with links to Playwright\'s and Cypress\'s docs', async ({ page }) => {
+  const { errors } = await openApp(page, { site: 'login' });
+  await page.click('#specGuide');
+  const dlg = page.getByRole('dialog', { name: 'YAML test basics' });
+  await expect(dlg).toBeVisible();
+  await expect(dlg.getByRole('tablist')).toBeHidden();
+  await expect(dlg.getByRole('heading', { name: 'Find an element' })).toBeVisible();
+  await expect(dlg.locator('#guideBody')).toBeFocused();
+  await expect(dlg.getByRole('link', { name: 'Playwright locators' })).toHaveAttribute('href', 'https://playwright.dev/docs/locators');
+  await expect(dlg.getByRole('link', { name: 'Cypress assertions' })).toHaveAttribute('href', 'https://docs.cypress.io/app/references/assertions');
+  await page.keyboard.press('Escape');
+  await expect(dlg).toBeHidden();
+  // The unit modes' ? opens the same dialog on their frameworks
+  await setMode(page, 'python');
+  await page.click('#codeGuide');
+  await expect(page.getByRole('dialog', { name: 'Framework basics' }).getByRole('tab', { name: 'pytest' })).toHaveAttribute('aria-selected', 'true');
+  expect(errors).toEqual([]);
+});

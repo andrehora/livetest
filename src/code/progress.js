@@ -1,0 +1,38 @@
+import { NEW, exampleOf, isCodeCreate, isPractice } from './core.js';
+import { mode } from '../state.js';
+
+/* ---------- Progress: how each example's last run went ----------
+   As a site's last run is kept (ui.js), each code example keeps how its last
+   whole run went, 'pass' or 'fail', and each lesson whether its last whole run
+   met its goals (code/practice.js). Kept by id alone, no scores. The picker
+   shows a green ✓ or a red ✕. Python and JS/TS have the same examples, so the
+   mark is the example's, in either. Reset clears it.                        */
+export const PROGRESS = 'live-test-runner:progress';
+const status = {};
+try {
+  const kept = JSON.parse(localStorage.getItem(PROGRESS) || '{}')?.status || {};
+  for (const [id, s] of Object.entries(kept)) if (s === 'pass' || s === 'fail') status[id] = s;
+} catch {}
+
+export const statusOf = id => status[id] || null;
+export const progress = () => ({ ...status });
+export function setStatus(id, ok){
+  const s = ok ? 'pass' : 'fail';
+  if (status[id] === s) return;
+  status[id] = s;
+  try { localStorage.setItem(PROGRESS, JSON.stringify({ status })); } catch {}
+  document.dispatchEvent(new CustomEvent('livetest:progress'));
+}
+export function clearProgress(){
+  for (const id of Object.keys(status)) delete status[id];
+  try { localStorage.removeItem(PROGRESS); } catch {}
+  document.dispatchEvent(new CustomEvent('livetest:progress'));
+}
+
+// A whole run of an example says how it went; a lesson's, whether its goals were met
+document.addEventListener('livetest:code-ran', ({ detail }) => {
+  if (!detail.whole || isCodeCreate(mode) || isPractice(mode)) return;
+  const id = exampleOf(mode);
+  if (id !== NEW) setStatus(id, detail.ok);
+});
+document.addEventListener('livetest:lesson-ran', ({ detail }) => setStatus(detail.id, detail.met));
