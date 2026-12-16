@@ -1,0 +1,78 @@
+test: Moves between the examples
+steps:
+  - click: { role: button, name: Next example }
+  - expectText: Fixing a bug
+  - click: { role: button, name: Previous example }
+  - expectText: First tests
+
+test: Switches between the results tabs
+steps:
+  - click: { role: button, name: Output }
+  - click: { role: button, name: Coverage }
+  - expectVisible: { role: button, name: Measure all examples }
+  - click: { role: button, name: Mutation }
+  - expectVisible: { role: button, name: Run mutations }
+  - click: { role: button, name: Smells }
+  - expectVisible: { role: button, name: See smells }
+  - click: { role: button, name: Create }
+  - click: { role: button, name: Results }
+  - expectVisible: { role: button, name: Run only test_starts_at_zero }
+
+test: Opens the framework basics
+steps:
+  - click: { role: button, name: Framework basics }
+  - expectText: Write a test
+  - click: { role: button, name: Close }
+  - expectNoText: Write a test
+
+test: Switches to E2E and back
+steps:
+  - click: { role: button, name: E2E }
+  - expectText: Address form
+  - click: { role: button, name: Unit }
+  - expectText: counter.py
+
+test: Opens the menu and closes it
+steps:
+  - click: { role: button, name: Menu }
+  - expectText: Dark theme
+  - expectText: Reset everything
+  - click: { role: button, name: Menu }
+  - expectNoText: Reset everything
+
+test: Chooses another framework
+steps:
+  - click: { role: button, name: Python · pytest }
+  - click: { role: button, name: unittest }
+  - expectText: class CounterTest
+
+test: Picks an example from the list
+steps:
+  - click: { role: button, name: First tests }
+  - expectText: A first example
+  - click: { text: Naming tests }
+  - expectText: calculator.py
+
+test: Shows the HTML of a site
+steps:
+  - click: { role: button, name: E2E }
+  - click: { role: button, name: HTML }
+  - expectText: "<h1>"
+  - click: { role: button, name: Site }
+  - expectNoText: "<h1>"
+
+test: Switches between the E2E results tabs
+steps:
+  - click: { role: button, name: E2E }
+  - click: { role: button, name: Smells }
+  - click: { role: button, name: Create }
+  - click: { role: button, name: Results }
+  - expectText: Saves a US address
+
+test: Opens the tests large, beside another framework
+steps:
+  - click: { role: button, name: Open the tests large }
+  - click: { role: button, name: Compare }
+  - expectText: unittest
+  - click: { role: button, name: Close }
+  - expectVisible: { role: button, name: Open the tests large }

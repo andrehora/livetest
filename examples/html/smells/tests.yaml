@@ -1,0 +1,12 @@
+beforeEach:
+  - click: { role: button, name: Smells }
+
+test: Finds a smell in these tests
+steps:
+  - expectNumber: { text: smell in, min: 1, max: 10 }
+    timeout: 60000
+
+test: Explains what each smell means
+steps:
+  - click: { role: button, name: See smells }
+  - expectText: Assertion Roulette

@@ -1,0 +1,12 @@
+beforeEach:
+  - click: { role: button, name: Mutation }
+
+test: Offers to run the mutations
+steps:
+  - expectVisible: { role: button, name: Run mutations }
+    timeout: 60000
+
+test: Explains what a mutation changes
+steps:
+  - click: { role: button, name: See operators }
+  - expectText: Operator

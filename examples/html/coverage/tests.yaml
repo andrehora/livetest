@@ -1,0 +1,12 @@
+beforeEach:
+  - click: { role: button, name: Coverage }
+
+test: Shows how much of the file the tests ran
+steps:
+  - expectText: Branches
+    timeout: 60000
+
+test: Names the line no test ran
+steps:
+  - expectText: Uncovered
+    timeout: 60000

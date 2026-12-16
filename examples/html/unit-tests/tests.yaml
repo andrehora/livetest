@@ -1,0 +1,17 @@
+test: Opens the first example
+steps:
+  - expectText: counter.py
+  - expectText: test_counter.py
+
+test: Runs the tests and all pass
+steps:
+  - click: { role: button, name: Run tests }
+  - expectText: tests passed
+    timeout: 60000
+
+test: A bug in the code fails the tests
+steps:
+  - fill: { label: Python code under test, value: "class Counter:\n    def __init__(self):\n        self.value = 1\n" }
+  - click: { role: button, name: Run tests }
+  - expectText: tests failed
+    timeout: 60000
