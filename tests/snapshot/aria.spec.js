@@ -205,7 +205,7 @@ test('framework basics offers each framework as a tab, and its ideas', async ({ 
       - tab "Jasmine"
       - tab "Mocha"
     - tabpanel "pytest":
-      - heading "Write a test" [level=3]
+      - heading "1. Write a test" [level=3]
   `);
 });
 
@@ -215,11 +215,11 @@ test('YAML test basics names each idea, with no tabs', async ({ page }) => {
   await expect(page.getByRole('dialog', { name: 'YAML test basics' })).toMatchAriaSnapshot(`
     - heading "YAML test basics" [level=2]
     - button "Close"
-    - heading "Write a test" [level=3]
-    - heading "Find an element" [level=3]
-    - heading "Act on the page" [level=3]
-    - heading "Check the result" [level=3]
-    - heading "Repeat the first steps" [level=3]
-    - heading "Wait and vary" [level=3]
+    - heading "1. Write a test" [level=3]
+    - heading "2. Find an element" [level=3]
+    - heading "3. Act on the page" [level=3]
+    - heading "4. Check the result" [level=3]
+    - heading "5. Repeat the first steps" [level=3]
+    - heading "6. Wait and vary" [level=3]
   `);
 });

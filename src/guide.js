@@ -12,10 +12,10 @@ import { YAML_GUIDE } from './html/guide.js';
 
 const link = ({ label, url }) => `<a href="${escH(url)}" target="_blank" rel="noopener">${escH(label)}</a>`;
 
-// One guide's page, as HTML: each section's idea, its code coloured, and its docs
+// One guide's page, as HTML: each section's idea, numbered, its code coloured, and its docs
 export function renderGuide(g){
-  return g.sections.map(s => `<section class="guide-sec">
-<h3>${escH(s.title)}</h3>
+  return g.sections.map((s, i) => `<section class="guide-sec">
+<h3>${i + 1}. ${escH(s.title)}</h3>
 <p>${escH(s.text)}</p>
 <pre class="code-view guide-code">${g.hl(s.code).join('\n')}</pre>
 <p class="guide-links">Docs: ${s.links.map(link).join(' · ')}</p>

@@ -41,7 +41,7 @@ test('the JavaScript samples parse', () => {
 
 test('a page shows each idea, its code coloured, and links that open apart', () => {
   const html = renderGuide(GUIDE.pytest);
-  for (const t of SECTIONS) assert.ok(html.includes(`<h3>${t}</h3>`), t);
+  SECTIONS.forEach((t, i) => assert.ok(html.includes(`<h3>${i + 1}. ${t}</h3>`), t));
   assert.match(html, /<i class="k">def<\/i>/);
   assert.match(html, /href="https:\/\/docs\.pytest\.org\/en\/stable\/how-to\/fixtures\.html" target="_blank" rel="noopener"/);
 });
