@@ -813,9 +813,8 @@ dialog::backdrop{background:rgba(10,14,22,.5)}
   .appbar .setup-btn{width:126px}
   .appbar .brand{flex:none}
 }
-/* A narrower desktop: the mark drops its name */
+/* A narrower desktop: the bar's gaps tighten, and the name stays */
 @media (min-width:1100px) and (max-width:1279px){
-  .appbar .brand-name{display:none}
   .appbar{gap:8px}
 }
 /* Narrower still, Unit's setup chip leaves the example too little:
@@ -876,22 +875,26 @@ dialog::backdrop{background:rgba(10,14,22,.5)}
   /* The example takes a row of its own, the whole width: its button measures
      nothing of its own (it is a size container), so it needs a width to be given */
   .appbar{flex-wrap:wrap}
-  /* Rows that each use the whole width: the name, then the repository and
-     the menu at the right end of the first, then the mode, the language and
-     the example's list a row each. */
+  /* Rows that each use the whole width: the name, the mode, the repository
+     and the menu first; the language with Example/Practice; then the
+     example's list. */
   .appbar{column-gap:8px}
   .appbar .spacer{display:none}
-  .appbar .repo-link{margin-left:auto}
-  .appbar .area-seg{order:2;flex:1 1 100%;min-width:0;margin:0;border-bottom:1px solid var(--line)}
-  .appbar .area-seg button{flex:1 1 0;min-width:0;min-height:var(--small-tap);padding:0 4px;justify-content:center}
+  /* Unit/E2E fills the first row between the name and the repository,
+     rather than leaving a gap there and taking a row of its own */
+  .appbar .area-seg{order:0;flex:1 1 0;min-width:0;align-self:stretch;margin:-8px 0}
+  .appbar .area-seg button{flex:1 1 0;min-width:0;min-height:var(--icon-tap);padding:0 4px;justify-content:center}
   .appbar .bar-sep{display:none}
-  .appbar .code-switches{order:3;flex:1 1 100%}
+  .appbar .code-switches{order:3;flex:1 1 0;min-width:0}
   .appbar .setup-btn{flex:1 1 auto;justify-content:flex-start}
-  .pop.setup-pop{width:auto}
+  /* The chip is part of its row: its pop-up keeps the width of what it lists */
+  .appbar .pop.setup-pop{right:auto;width:max-content;max-width:calc(100vw - 24px)}
   .appbar .picker{order:4;flex:1 1 100%;min-width:0;margin-left:0}
-  /* and the switch a row of its own below it, its two sides sharing it */
-  .appbar .practice-seg{order:5;flex:1 1 100%}
-  .appbar .practice-seg button{flex:1 1 0}
+  /* Example/Practice shares the language's row, at its right end */
+  .appbar .practice-seg{order:3;flex:none}
+  /* The first row ends after the menu: a break the width of the bar, its
+     row's gap given back */
+  .appbar::after{content:"";order:2;flex:0 0 100%;margin-top:-8px}
   .site-btn{min-width:0}
   /* The screen-size toggle goes, but Site/HTML stays, at a size worth tapping */
   .seg{display:none} .view-seg,.res-seg,.practice-seg,.code-seg,.code-flowseg,.cov-seg,.cmp-fw,.cmp-lang{display:inline-flex}
@@ -1024,9 +1027,15 @@ dialog::backdrop{background:rgba(10,14,22,.5)}
   .code-tests-panel .code-state{grid-column:1/-1;margin-left:0}
   .code-tests-panel .code-state:not(.bad){display:none}
 }
+/* Narrow phones: Unit and E2E drop their icons, so the name keeps its room */
+@media (max-width:419px){
+  .appbar :is(.area-seg,.practice-seg) button svg.i{display:none}
+}
 /* The narrowest phones: Export keeps its icon */
 @media (max-width:359px){
   #export .lbl{display:none}
+  /* and Example/Practice tighten so the language's name stays whole */
+  .appbar .practice-seg button{padding:0 7px}
   /* Six tabs and the fold are too many for one row: the tabs take it all,
      and the fold ends the row of what the run said */
   .console-panel .code-seg{flex:1 1 100%}

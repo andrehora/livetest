@@ -1111,6 +1111,25 @@ test.describe('Layout and theming', () => {
     }
   });
 
+  test('on a phone the language and Example/Practice share the row under the name, the example below', async ({ page }) => {
+    await openApp(page, { hash: '#javascript#jasmine#stack' });
+    for (const width of [320, 360, 390, 700]){
+      await page.setViewportSize({ width, height: 844 });
+      const box = async sel => page.locator(sel).boundingBox();
+      const [menu, chip, seg, picker, bar] = await Promise.all(['#menuBtn', '.setup-btn', '.practice-seg', '.picker', '.appbar'].map(box));
+      expect(Math.abs(chip.y - seg.y), `${width}px`).toBeLessThan(6);
+      expect(chip.y, `${width}px`).toBeGreaterThan(menu.y + menu.height);
+      expect(picker.y, `${width}px`).toBeGreaterThan(chip.y + chip.height);
+      expect(chip.x, `${width}px`).toBeLessThan(bar.x + 14);
+      expect(seg.x + seg.width, `${width}px`).toBeGreaterThan(bar.x + bar.width - 14);
+      // The framework's name stays whole
+      expect(await page.locator('.setup-fw').evaluate(el => {
+        const r = document.createRange(); r.selectNodeContents(el);
+        return r.getBoundingClientRect().right <= el.getBoundingClientRect().right + 1;
+      }), `${width}px`).toBe(true);
+    }
+  });
+
   for (const width of [390, 700]) test(`the site panel head fills two rows at ${width}px`, async ({ page }) => {
     await page.setViewportSize({ width, height: 844 });
     await openApp(page);

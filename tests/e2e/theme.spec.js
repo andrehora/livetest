@@ -76,8 +76,14 @@ test.describe('Theme', () => {
       expect(menu.x).toBeGreaterThan(repo.x + repo.width);
       expect(menu.x + menu.width).toBeGreaterThan(width - 24);
       expect(menu.height).toBeGreaterThanOrEqual(28);
-      // Unit and E2E keep the second row to themselves
-      expect((await box('.area-seg')).y).toBeGreaterThan(menu.y + menu.height);
+      // Unit and E2E fill the first row between the name and the repository,
+      // and the name stays whole
+      const area = await box('.area-seg');
+      expect(Math.abs(mid(area) - mid(menu)), `${width}px`).toBeLessThanOrEqual(2);
+      expect(area.x).toBeGreaterThanOrEqual(brand.x + brand.width);
+      expect(area.x + area.width).toBeLessThanOrEqual(repo.x);
+      await expect(page.locator('.brand-name')).toBeVisible();
+      expect(await page.locator('.brand-name').evaluate(e => e.scrollWidth <= e.clientWidth)).toBe(true);
       await page.click('#menuBtn');
       const list = await box('#appMenu');
       expect(list.x).toBeGreaterThanOrEqual(0);
