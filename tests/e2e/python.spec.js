@@ -1,6 +1,5 @@
 // Python mode: unittest and pytest on Python modules, run in the browser by
-// Pyodide. These download Python from jsDelivr, so like js-yaml they need
-// network access.
+// Pyodide. These download Python from jsDelivr, so they need network access.
 import { test, expect } from '@playwright/test';
 import { CODE_LOAD as PYTHON, allPassed, codeReady, codeRun, mutatedCodeIds, openApp, realWorldCode, setMode, steadyCodeIds, fromMenu, chooseSetup } from './app.mjs';
 

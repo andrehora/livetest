@@ -1,6 +1,6 @@
 // JS/TS mode: Jasmine, or Mocha with Chai, on JavaScript and TypeScript
-// modules, run in the browser. The frameworks and the TypeScript compiler come
-// from cdnjs, so like js-yaml these need network access.
+// modules, run in the browser. The frameworks are the app's own (vendor/), but
+// the TypeScript compiler comes from cdnjs, so the TS tests need network access.
 import { test, expect } from '@playwright/test';
 import { CODE_LOAD as LOAD, allPassed, codeReady, codeRun as run, openApp, setMode, steadyCodeIds, chooseSetup } from './app.mjs';
 

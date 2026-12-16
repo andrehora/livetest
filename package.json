@@ -7,6 +7,7 @@
   "scripts": {
     "start": "node tests/server.mjs 4174",
     "serve": "node tests/server.mjs 4173",
+    "vendor": "node vendor/update.mjs",
     "lint": "eslint .",
     "lint:fix": "eslint . --fix",
     "lint:css": "stylelint \"**/*.css\"",
@@ -24,11 +25,17 @@
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
+    "@fontsource/ibm-plex-mono": "5.3.2",
+    "@fontsource/ibm-plex-sans": "5.3.1",
     "@playwright/test": "^1.56.0",
+    "chai": "5.2.0",
     "eslint": "^10.12.0",
     "globals": "^17.13.0",
+    "jasmine-core": "7.0.2",
     "js-yaml": "4.1.0",
     "jsdom": "^29.1.1",
+    "mocha": "12.0.3",
+    "sinon": "22.1.0",
     "stylelint": "^17.16.0",
     "stylelint-config-standard": "^40.0.0"
   }

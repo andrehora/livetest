@@ -3,8 +3,8 @@
 // LiveTest is buildless and every module imports `dom.js`, which reads the
 // page's elements at load time, so a module cannot be imported without a
 // document. This builds one out of the real index.html with jsdom, puts it on
-// the globals the app expects, and loads js-yaml under the name the CDN script
-// gives it. Nothing here fakes a module: what the tests import is the shipped
+// the globals the app expects, and loads js-yaml under the name its browser
+// script (vendor/) gives it. Nothing here fakes a module: what the tests import is the shipped
 // source, reading the shipped markup.
 //
 // Import this file *first*, with `await env()` before any `import` of src/,
@@ -39,7 +39,7 @@ async function build(){
     runScripts: 'outside-only'
   });
   const { window } = dom;
-  // js-yaml is a CDN script in the browser, so the app reads it off the global.
+  // js-yaml is a classic script in the browser, so the app reads it off the global.
   window.jsyaml = jsyaml;
   globalThis.jsyaml = jsyaml;
   for (const k of ['window', 'document', 'navigator', 'location', 'history', 'localStorage',

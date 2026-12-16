@@ -96,8 +96,12 @@ export const ACTIONS = {
     }
     const el = query({ text: s.text })[0]; if (el){ setLastEl(el); await highlight(el, 'expectNumber', '#1F8A55'); }
   },
+  // Passes as soon as the text is gone, as the exported Playwright and Cypress
+  // assertions do. Only work the last step already queued (a promise, a zero
+  // delay) is let finish first; a page that adds the text later still passes,
+  // which is why a test expects what it waits for before what must be absent.
   async expectNoText(s){
-    await sleep(150);
+    await sleep(0);
     const end = Date.now() + stepTimeout;
     while (norm(doc().body.innerText).includes(norm(s.text))){
       if (stopRequested) throw new Error('Stopped by user');

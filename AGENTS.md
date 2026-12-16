@@ -35,6 +35,7 @@ examples/html/  One site per folder + examples.js manifest
 examples/python/, examples/javascript/, examples/code.js   Unit examples
 examples/practice/python/, examples/practice.js              Practice lessons
 tests/          unit/, e2e/, snapshot/, server.mjs
+vendor/         Libraries the app serves itself; written by update.mjs
 ```
 
 A module lives in its mode's folder; shared ones in `src/`. Drop the folder prefix from names.
@@ -47,6 +48,7 @@ A module lives in its mode's folder; shared ones in `src/`. Drop the folder pref
 - Modules talk via `livetest:*` events.
 - Tests use `window.livetest`, not module internals.
 - No new CDNs, frameworks or build step unless asked.
+- Libraries are served from `vendor/`, pinned in `package.json`. To upgrade: `npm install <pkg>@<version> --save-exact`, `npm run vendor`, run the tests. Only Pyodide and TypeScript come from CDNs.
 - Relative paths only (GitHub Pages subfolder). Inline images only (CSP).
 
 ## YAML format

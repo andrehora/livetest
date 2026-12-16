@@ -3,7 +3,7 @@ import { harvest } from './catalog.js';
 import { frame, specEl } from '../dom.js';
 import { attachRecorder } from './recorder.js';
 import { hideSnapshot } from './snapshots.js';
-import { bugHtml, currentSite, editedHtml, editorSite, mode } from '../state.js';
+import { bugHtml, currentSite, editedHtml, editorSite, hunting, mode, running } from '../state.js';
 
 /* ---------- Sites and saved tests (kept in this browser between visits) ---------- */
 
@@ -79,6 +79,23 @@ window.__trRecordKey = (site, area, key) => {
   try { localStorage.setItem(SITE_KEYS, JSON.stringify(siteKeys)); } catch {}
 };
 export const pageErrors = () => (frame.contentWindow && frame.contentWindow.__trErrors) || [];
+// A page that fills itself in after load (a fetch, a timer, a click while
+// recording) is read again whenever it changes, at most once a frame, for as
+// long as this page is the one showing. A run reads the page after each step
+// itself, and its highlights are not the site's, so it is left alone meanwhile.
+function watchPage(site){
+  const d = frame.contentDocument;
+  if (!d || !d.documentElement) return;
+  let queued = false;
+  new MutationObserver(() => {
+    if (queued) return;
+    queued = true;
+    requestAnimationFrame(() => {
+      queued = false;
+      if (currentSite === site && frame.contentDocument === d && !running && !hunting) harvest(site);
+    });
+  }).observe(d.documentElement, { subtree: true, childList: true, characterData: true, attributes: true });
+}
 // Reloading the same URL needs a new one, so each load gets a fresh token.
 let loadCount = 0;
 export function loadApp(){
@@ -86,9 +103,7 @@ export function loadApp(){
   const site = currentSite;
   return new Promise(res => {
     frame.onload = () => {
-      attachRecorder(); harvest(site);
-      // A page that fills itself in after load is read again a moment later
-      setTimeout(() => { if (currentSite === site) harvest(site); }, 250);
+      attachRecorder(); harvest(site); watchPage(site);
       res();
     };
     frame.removeAttribute('srcdoc');          // a snapshot may have been showing

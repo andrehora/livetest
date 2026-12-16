@@ -4,7 +4,7 @@ import js from '@eslint/js';
 import globals from 'globals';
 
 export default [
-  { ignores: ['node_modules/**', 'test-results/**', 'playwright-report/**', 'blob-report/**'] },
+  { ignores: ['node_modules/**', 'vendor/**', '!vendor/update.mjs', 'test-results/**', 'playwright-report/**', 'blob-report/**'] },
   js.configs.recommended,
   {
     rules: {
@@ -24,7 +24,7 @@ export default [
     languageOptions: {
       ecmaVersion: 2023,
       sourceType: 'module',
-      globals: { ...globals.browser, jsyaml: 'readonly' }   // js-yaml comes from cdnjs
+      globals: { ...globals.browser, jsyaml: 'readonly' }   // js-yaml is a classic script (vendor/)
     }
   },
   {
@@ -50,7 +50,7 @@ export default [
   },
   {
     // The test suite and the tooling run in Node
-    files: ['tests/**/*.{js,mjs}', '*.config.js'],
+    files: ['tests/**/*.{js,mjs}', 'vendor/update.mjs', '*.config.js'],
     languageOptions: {
       ecmaVersion: 2023,
       sourceType: 'module',

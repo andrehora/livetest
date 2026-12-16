@@ -56,9 +56,9 @@ export async function openApp(page, { site, hash = '#e2e', mode, tab } = {}){
   page.on('pageerror', e => errors.push(`pageerror: ${e.message}`));
   page.on('console', m => { if (m.type() === 'error') errors.push(`console.error: ${m.text()}`); });
   await page.goto('/index.html' + hash);
-  // js-yaml comes from cdnjs: without it nothing parses, so say so plainly.
+  // Without js-yaml nothing parses, so say so plainly.
   await page.waitForFunction(() => typeof window.jsyaml !== 'undefined', null, { timeout: 30_000 })
-    .catch(() => { throw new Error('js-yaml did not load from cdnjs. These tests need network access.'); });
+    .catch(() => { throw new Error('js-yaml did not load from vendor/. Run npm run vendor.'); });
   await page.waitForFunction(() => typeof window.livetest?.selectSite === 'function');
   // Attached rather than visible: a link may open on the Mutation or Smells tab
   await expect(page.locator('#results .test').first()).toBeAttached();

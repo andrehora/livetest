@@ -2,7 +2,7 @@
 
    A module worker, started afresh for every run (the profile's `fresh`), so no
    global a test file defines can leak into the next run, and Stop can end a
-   test that never does. The frameworks are fetched from cdnjs and evaluated
+   test that never does. The frameworks are fetched from vendor/ and evaluated
    here, each defining its globals the way it does on a page.
 
    The test files use CommonJS, the way Jasmine's and Mocha's own guides do:
@@ -29,12 +29,14 @@ import { mutantsOf } from './mutate.js';
 import { lineMap } from './sourcemap.js';
 import { escRe, plural } from '../../util.js';
 
-const CDN = 'https://cdnjs.cloudflare.com/ajax/libs/';
-const LIBS = { jasmine: CDN + 'jasmine/7.0.2/jasmine.min.js', mocha: CDN + 'mocha/12.0.3/mocha.min.js' };
-const CHAI = CDN + 'chai/5.2.0/chai.js';         // an ES module, imported rather than evaluated
+// The libraries are the app's own copies (vendor/update.mjs), TypeScript aside
+const VENDOR = new URL('../../../vendor/', import.meta.url).href;
+const LIBS = { jasmine: VENDOR + 'jasmine-7.0.2.js', mocha: VENDOR + 'mocha-12.0.3.js' };
+const CHAI = VENDOR + 'chai-5.2.0.js';         // an ES module, imported rather than evaluated
 // Mocha has no stubs of its own (Jasmine has spyOn), so Sinon comes with it
-const SINON = CDN + 'sinon.js/22.1.0/sinon.min.js';
-const TS = CDN + 'typescript/5.9.3/typescript.min.js';
+const SINON = VENDOR + 'sinon-22.1.0.js';
+// Several megabytes, and fetched only for TS, so it stays on cdnjs
+const TS = 'https://cdnjs.cloudflare.com/ajax/libs/typescript/5.9.3/typescript.min.js';
 
 const tell = (type, data = {}) => postMessage({ type, ...data });
 const print = line => tell('out', { line });
@@ -58,7 +60,8 @@ function browser(){
     : /Version\/(\d+).*Safari/.exec(ua) ? ['Safari', /Version\/(\d+)/.exec(ua)[1]] : null;
   return m ? m.join(' ') : 'this browser';
 }
-const version = url => url.match(/\/(\d+\.\d+\.\d+)\//)[1];
+// From the file's name (mocha-12.0.3.js) or the CDN's path (/5.9.3/)
+const version = url => url.match(/[-/](\d+\.\d+\.\d+)[/.]/)[1];
 let chai = null;
 const ready = (async () => {
   await script(LIBS[FW]);

@@ -1,6 +1,6 @@
 {
   "extends": ["stylelint-config-standard"],
-  "ignoreFiles": ["node_modules/**", "test-results/**", "playwright-report/**"],
+  "ignoreFiles": ["node_modules/**", "vendor/**", "test-results/**", "playwright-report/**"],
   "rules": {
     "declaration-block-single-line-max-declarations": null,
     "selector-id-pattern": null,
