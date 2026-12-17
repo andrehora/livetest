@@ -160,3 +160,7 @@ window.livetest = {
   progress,
   query
 };
+// Booted: in a frame (a LiveTest site), the catalog reads the page from now
+// on, not the labels the boot replaced. A code mode says so once its first
+// example is on screen (code/code.js).
+if (!isCodeMode(mode)) document.documentElement.dataset.settled = '';

@@ -86,6 +86,9 @@ export const pageErrors = () => (frame.contentWindow && frame.contentWindow.__tr
 // recording) is read again whenever it changes, at most once a frame, for as
 // long as this page is the one showing. A run reads the page after each step
 // itself, and its highlights are not the site's, so it is left alone meanwhile.
+// The app itself, a LiveTest site's page, is read once it says it has
+// settled (main.js): before, it wears labels its boot replaces
+const settled = (site, d) => !SITES[site].page || d.documentElement.hasAttribute('data-settled');
 function watchPage(site){
   const d = frame.contentDocument;
   if (!d || !d.documentElement) return;
@@ -95,7 +98,7 @@ function watchPage(site){
     queued = true;
     requestAnimationFrame(() => {
       queued = false;
-      if (currentSite === site && frame.contentDocument === d && !running && !hunting) harvest(site);
+      if (currentSite === site && frame.contentDocument === d && !running && !hunting && settled(site, d)) harvest(site);
     });
   }).observe(d.documentElement, { subtree: true, childList: true, characterData: true, attributes: true });
 }
@@ -106,7 +109,7 @@ export function loadApp(){
   const site = currentSite;
   return new Promise(res => {
     frame.onload = () => {
-      attachRecorder(); harvest(site); watchPage(site);
+      attachRecorder(); if (settled(site, frame.contentDocument)) harvest(site); watchPage(site);
       res();
     };
     frame.removeAttribute('srcdoc');          // a snapshot may have been showing

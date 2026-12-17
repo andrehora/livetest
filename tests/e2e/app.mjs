@@ -17,17 +17,18 @@ export async function siteIds(){
 
 // Wait for a site's page, not the one before it, to have rendered in the
 // frame. Its page is its folder's, or the one its manifest row names (a
-// LiveTest site's is the app at a hash); src/html/sites.js opens it at
-// path?load=N#hash.
+// LiveTest site's is the app at a hash, ready once it says it has settled);
+// src/html/sites.js opens it at path?load=N#hash.
 export async function siteFrameReady(page, id){
   const { SITES } = await import(pathToFileURL(resolve(ROOT, 'examples/html/examples.js')).href);
+  const app = !!SITES[id].page;
   const [, path, hash] = (SITES[id].page || `examples/html/${id}/index.html`).match(/^([^#]*)(.*)$/);
-  await page.waitForFunction(({ path, hash }) => {
+  await page.waitForFunction(({ path, hash, app }) => {
     const f = document.getElementById('app');
     if (!new URL(f.src).pathname.endsWith(`/${path}`) || new URL(f.src).hash !== hash) return false;
     const d = f.contentDocument;
-    return !!d && !!d.body && d.body.children.length > 0;
-  }, { path, hash });
+    return !!d && !!d.body && d.body.children.length > 0 && (!app || d.documentElement.hasAttribute('data-settled'));
+  }, { path, hash, app });
 }
 
 // The code examples of `ids` whose tests always pass: all but the flaky ones,

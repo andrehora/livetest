@@ -492,6 +492,8 @@ function show(){
     renderCreate();
     resetLesson();
     if (!job) runBtn.title = `Run tests (${KEY}+Enter)`;
+    // The page is what it will be (main.js): what a LiveTest site's catalog waits for
+    document.documentElement.dataset.settled = '';
   })();
 }
 // The picker, the stepper and a link all come here
