@@ -565,7 +565,7 @@ describe("Mine", () => {
     await expect(dlg.getByRole('tab', { name: 'Mocha' })).toHaveAttribute('aria-selected', 'true');
     await expect(dlg.getByRole('link', { name: 'Hooks' })).toHaveAttribute('href', 'https://mochajs.org/features/hooks/');
     await expect(dlg.getByRole('tabpanel')).toContainText('to.include');
-    await expect(dlg.getByRole('heading', { name: 'Mock' })).toBeAttached();
+    await expect(dlg.getByRole('heading', { name: '7. Mocking' })).toBeAttached();
     await expect(dlg.getByRole('link', { name: 'Stubs' })).toHaveAttribute('href', 'https://sinonjs.org/concepts/stubs');
     await dlg.getByRole('tab', { name: 'Jasmine' }).click();
     await expect(dlg.getByRole('tabpanel')).toContainText('toThrowError');

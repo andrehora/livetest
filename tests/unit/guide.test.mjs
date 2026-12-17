@@ -65,7 +65,7 @@ test('every YAML sample is a test the editor accepts, linked to Playwright\'s an
 
 test('the Mock idea shows two examples apart: a replacement that answers, and a mock whose calls are checked', () => {
   for (const fw of ORDER){
-    const s = GUIDE[fw].sections.find(x => x.title === 'Mock');
+    const s = GUIDE[fw].sections.find(x => x.title === 'Mocking');
     assert.equal(s.more.length, 1, fw);
     assert.match(s.code, /greeting\(\)/, `${fw}: the first checks the result`);
     assert.doesNotMatch(s.code, /[Cc]alled/, `${fw}: and no calls`);

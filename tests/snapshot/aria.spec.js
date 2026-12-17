@@ -211,7 +211,7 @@ test('framework basics offers each framework and each idea as a tab', async ({ p
       - tab "Set up and tear down"
       - tab "Parametrize"
       - tab "Skip a test"
-      - tab "Mock"
+      - tab "Mocking"
     - tabpanel "pytest":
       - heading "1. Write a test" [level=3]
   `);

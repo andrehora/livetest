@@ -1081,11 +1081,11 @@ test.describe('Layout and theming', () => {
       await expect(el.locator('svg')).toHaveCount(1);
       expect((await el.boundingBox()).height, `${sel} is too small to tap`).toBeGreaterThanOrEqual(34);
     }
-    // The menu is last, after the repository, and holds the theme, the link, Test LiveTest and Reset, in that order
+    // The menu is last, after the repository, and holds New, Open GitHub repo, the theme, the link, Test LiveTest and Reset, in that order
     const order = await page.$$eval('.appbar .repo-link, .appbar #menuBtn', els => els.map(e => e.id || e.className));
     expect(order).toEqual(['repo-link', 'menuBtn']);
     await page.click('#menuBtn');
-    await expect(page.getByRole('menu', { name: 'Menu' }).locator('[role^="menuitem"]')).toHaveText(['New example', 'Dark theme', 'Copy link', 'Test LiveTest', 'Reset everything']);
+    await expect(page.getByRole('menu', { name: 'Menu' }).locator('[role^="menuitem"]')).toHaveText(['New example', 'Open GitHub repo…', 'Dark theme', 'Copy link', 'Test LiveTest', 'Reset everything']);
     for (const item of await page.locator('#appMenu [role^="menuitem"]').all())
       expect((await item.boundingBox()).height).toBeGreaterThanOrEqual(34);
   });
@@ -1262,8 +1262,10 @@ test('the app bar menu opens and moves by keyboard, and Escape closes it back on
   await page.keyboard.press('ArrowDown');
   await expect(menu).toBeVisible();
   await expect(btn).toHaveAttribute('aria-expanded', 'true');
-  // New first, as Python offers it, then the theme
+  // New first, as Python offers it, then Open GitHub repo, then the theme
   await expect(page.locator('#newCode')).toBeFocused();
+  await page.keyboard.press('ArrowDown');
+  await expect(page.locator('#openRepo')).toBeFocused();
   await page.keyboard.press('ArrowDown');
   await expect(page.locator('#theme')).toBeFocused();
   await page.keyboard.press('End');

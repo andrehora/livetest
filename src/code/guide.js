@@ -17,7 +17,7 @@ const CHAI = 'https://www.chaijs.com/api/bdd/';
 const JASMINE = 'https://jasmine.github.io/';
 const SINON = 'https://sinonjs.org/concepts/';
 
-export const SECTIONS = ['Write a test', 'Check results', 'Expect an error', 'Set up and tear down', 'Parametrize', 'Skip a test', 'Mock'];
+export const SECTIONS = ['Write a test', 'Check results', 'Expect an error', 'Set up and tear down', 'Parametrize', 'Skip a test', 'Mocking'];
 
 export const GUIDE = {
   pytest: {
