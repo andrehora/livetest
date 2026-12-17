@@ -6,8 +6,8 @@ import { $id } from './dom.js';
    table), Home and End move between its items, Escape closes
    it back onto the button, and Tab or a click elsewhere closes it. Choosing an
    item closes it too; what the item does is its own module's. An item not
-   showing (New, but in the unit modes) is skipped. `menuButton` makes one;
-   the app bar's (New, the theme, a link, Test LiveTest and Reset) is made
+   showing is skipped. `menuButton` makes one;
+   the app bar's (the theme, a link, Test LiveTest and Reset) is made
    here, the Tests panel's (Import, Test, Check's and Fixture's kinds, …) by
    code/complete.js.                                                        */
 export function menuButton(btn, menu){

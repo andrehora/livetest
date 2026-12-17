@@ -4,7 +4,7 @@
 - **E2E:** YAML tests run live against example sites; export to Playwright and Cypress.
 - **Unit:** Python (pytest/unittest) or JS/TS (Jasmine/Mocha) against a small module.
 - **Graders:** Mutation, Smells, Create.
-- **Practice:** lessons, each an example's idea on new code, opened with the Practice button beside its Python example; Python and pytest for now.
+- **Practice:** lessons, each an example's idea on new code, opened with the Practice tab, last in its Python example's Results panel; Python and pytest for now.
 
 Buildless ES modules. Serve with `npm run serve` (http://localhost:4173).
 
@@ -103,7 +103,7 @@ steps:
 - Not from a frozen module (`posixpath`) or a stdlib package (`html`): the copy would never run, or would hide the package's other modules.
 
 **GitHub repo** (unit modes only; `code/github.js`, `code/repo.js`):
-- The menu's Open GitHub repo takes `owner/name`. Its pairs are `<app>.py` + `test_<app>.py`, and `<app>.js|ts` + `<app>.test|spec.js|ts`; an unpaired test file is skipped.
+- The bar's Open, with no repo open in the language, takes `owner/name`; the picker then lists the repo's pairs. Its pairs are `<app>.py` + `test_<app>.py`, and `<app>.js|ts` + `<app>.test|spec.js|ts`; an unpaired test file is skipped.
 - Each pair is an example in a group named after the repo, shown as its test file's path, and linked as `#python#pytest#github:owner/repo:tests/test_app.py`.
 - The framework comes from the test file's contents, not its suffix. Its imports of the code are pointed at the flat file beside it.
 - Kept for the tab's session only (`:github`), and not in All examples.
@@ -129,7 +129,8 @@ Some example tests are smelly on purpose, with no comment saying so (`smells.tes
 - Accessible: focus rings, labels, ARIA states, keyboard, reduced motion.
 - No `scrollIntoView` in the iframe; use `scrollWithinFrame`.
 - Hash: sites are mode then site (`#e2e#login`, the first site left out). Unit is every part: language (the profile's `link`) and side, framework, example (`#python#pytest#stack`, `#typescript-create#mocha#stack`, `#python-practice#pytest#username`). Home is `/`, Python.
-- Create, Mutation and Smells are Results tabs; Create is last and is a mode.
+- The bar, in Unit: Examples | Open | New (where the code comes from), the language and framework, then the example picker.
+- Create, Mutation and Smells are Results tabs; Create is a mode. Practice is the last tab, and opens the example's lesson.
 - No Stop button: Run tests becomes Stop; Esc stops.
 - The picker shows each example's last whole run, green ✓ or red ✕, as for sites; a lesson passes when its goals are met.
 - The YAML editor refuses paste and drop. Code editors allow both.

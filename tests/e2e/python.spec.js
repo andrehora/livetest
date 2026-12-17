@@ -68,14 +68,15 @@ test.describe('Python mode', () => {
   test('New gives a blank code file and tests, in the language the Tests panel picks', async ({ page }) => {
     test.setTimeout(2 * PYTHON);
     const { errors } = await openApp(page, { mode: 'python' });
-    const newBtn = page.locator('#newCode'), code = page.locator('#codeEd textarea'), tests = page.locator('#codeTestsEd textarea');
-    // New is the menu's first item
-    await expect(newBtn).not.toHaveAttribute('hidden');
-    await page.click('#menuBtn');
-    await expect(page.locator('#appMenu [role="menuitem"]').first()).toHaveText('New example');
+    const newBtn = page.locator('#srcNew'), code = page.locator('#codeEd textarea'), tests = page.locator('#codeTestsEd textarea');
+    // New is the switch's last, after Examples and Open
+    await expect(page.locator('#sourceSeg button')).toHaveText(['Examples', 'Open', 'New']);
     await newBtn.click();
+    await expect(newBtn).toHaveAttribute('aria-pressed', 'true');
     await expect(page.locator('#siteName')).toHaveText('New');
     await expect(page.locator('#siteCount')).toHaveText('');
+    // New has no neighbours to step to
+    await expect(page.locator('#nextSite')).toBeHidden();
     await expect(page.locator('#codeFile')).toHaveText('new.py');
     await expect(page.locator('#codeTestsFile')).toHaveText('test_new.py');
     await expect(code).toHaveValue('');
@@ -95,18 +96,19 @@ test.describe('Python mode', () => {
     await chooseSetup(page, { lang: 'python' });
     await expect(code).toHaveValue(/def double/);
 
-    // The arrows step back into the list
-    await page.click('#nextSite');
+    // Examples goes back to the example last shown
+    await page.click('#srcExamples');
     await expect(page.locator('#siteName')).toHaveText('Counter');
+    await expect(page.locator('#nextSite')).toBeVisible();
 
     // Only the unit modes have it, and not their Create, which needs an example's names
-    await fromMenu(page, '#newCode');
+    await newBtn.click();
     await page.click('.code-seg [data-codetab="create"]');
     await expect.poll(() => page.evaluate(() => window.livetest.modes.get())).toBe('python-create');
-    await expect(newBtn).toHaveAttribute('hidden', '');
+    await expect(newBtn).toBeDisabled();
     await expect(page.locator('#siteName')).toHaveText('Counter');
     await setMode(page, 'explore');
-    await expect(newBtn).toHaveAttribute('hidden', '');
+    await expect(newBtn).toBeHidden();
     expect(errors).toEqual([]);
   });
 
@@ -114,7 +116,7 @@ test.describe('Python mode', () => {
     const { errors } = await openApp(page, { mode: 'python' });
     const code = page.locator('#codeEd textarea'), tests = page.locator('#codeTestsEd textarea');
     const [shipCode, shipTests] = [await code.inputValue(), await tests.inputValue()];
-    await fromMenu(page, '#newCode');
+    await page.click('#srcNew');
     await code.fill('def double(n):\n    return n * 2\n');
     await fromMenu(page, '#reset');
     await expect(page.locator('#siteName')).toHaveText('Counter');
@@ -188,13 +190,14 @@ test.describe('Python mode', () => {
     expect(source).toBeGreaterThan(results);
   });
 
-  test('a phone shows every tab but Create, and the fold, on one row', async ({ page }) => {
-    await page.setViewportSize({ width: 360, height: 800 });
+  // Practice is last; a phone under 480px gives the tabs the row, and the fold the next
+  for (const [width, foldBeside] of [[480, true], [360, false]]) test(`a phone shows every tab but Create on one row, the fold ${foldBeside ? 'beside them' : 'below'}, at ${width}px`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 800 });
     await openApp(page);
     await setMode(page, 'python');
     const y = async sel => (await page.locator(sel).boundingBox()).y;
     const row = await y('.code-seg [data-codetab="results"]');
-    for (const t of ['console', 'coverage', 'mutation', 'smells']){
+    for (const t of ['console', 'coverage', 'mutation', 'smells', 'practice']){
       const tab = page.locator(`.code-seg [data-codetab="${t}"]`);
       await expect(tab).toBeVisible();
       expect(Math.abs(await y(`.code-seg [data-codetab="${t}"]`) - row), `${t} is not on the first row`).toBeLessThan(5);
@@ -202,7 +205,7 @@ test.describe('Python mode', () => {
     }
     await expect(page.locator('.code-seg [data-codetab="create"]')).toBeHidden();
     const fold = await page.locator('#foldCode').boundingBox(), tabs = await page.locator('.code-seg').boundingBox();
-    expect(Math.abs(fold.y + fold.height / 2 - (tabs.y + tabs.height / 2)), 'the fold left the tabs\' row').toBeLessThan(8);
+    expect(Math.abs(fold.y + fold.height / 2 - (tabs.y + tabs.height / 2)) < 8, 'the fold\'s row').toBe(foldBeside);
     for (const b of await page.locator('.code-seg button:visible').all())
       expect(await b.evaluate(el => el.scrollWidth <= el.clientWidth), `${await b.textContent()} is cut short`).toBe(true);
     expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(1);

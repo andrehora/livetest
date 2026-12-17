@@ -94,7 +94,8 @@ export const files = () => P().files(exampleOf(active), S().framework, S().lang)
    each time an example or a lesson loads.                                  */
 // The tools a mode may not have; any other, every example shows. A Real world
 // example's code is a package's (examples/code.js): nothing mutates it.
-const MODE_HAS = { lesson: () => false, mutation: p => !!p.mutation, smells: p => !!p.smells, create: p => !!p.create };
+// Lessons are Python's, opened from its examples: Practice is Python's alone
+const MODE_HAS = { lesson: () => false, mutation: p => !!p.mutation, smells: p => !!p.smells, create: p => !!p.create, practice: p => p === CODE_MODES.python };
 const MUTATES = new Set(['mutation', 'create']);
 const EVERY_LESSON = new Set(['lesson', 'results', 'console', 'lang', 'repeat', 'large']);
 export function shows(tool){

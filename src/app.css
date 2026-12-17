@@ -87,14 +87,17 @@ svg.i{width:16px;height:16px;flex:none;stroke:currentColor;fill:none;stroke-widt
 .setup-list button[aria-pressed="true"]{font-weight:600;background:color-mix(in srgb,var(--run) 12%,var(--panel))}
 .setup-list .tick{margin-left:auto;color:var(--run);visibility:hidden}
 .setup-list button[aria-pressed="true"] .tick{visibility:visible}
-/* Example or its lesson, after the picker: as tall as the picker's box (its
-   buttons, the box's 2px padding and its border), each side named. The bar's
-   controls share one height, so it keeps its own when E2E leaves this out */
-.practice-seg{flex:none}
-.seg.practice-seg button{min-height:calc(var(--tap) - 4px);gap:6px;padding:0 10px;font-size:var(--btn-font);font-weight:600;justify-content:center}
-.practice-seg svg.i{width:16px;height:16px}
-/* E2E has no lessons, so the switch leaves rather than sit locked */
-:root:is([data-mode="explore"],[data-mode="create"]) .practice-seg{display:none}
+/* Where the code comes from: Examples, Open (a GitHub repo) or New, before
+   the picker, as tall as the picker's box (its buttons, the box's 2px padding
+   and its border). Each named and marked, at every width but the narrowest.
+   Its form opens under it, from its left edge */
+.source{position:relative;display:flex;align-items:center;flex:none}
+.source-seg{flex:none}
+.seg.source-seg button{min-height:calc(var(--tap) - 4px);gap:6px;padding:0 10px;font-size:var(--btn-font);font-weight:600;justify-content:center}
+.source-seg svg.i{width:16px;height:16px}
+.source .repo-form{left:0;right:auto}
+/* Open another repo, at the picker list's head, after the count */
+.pop-head .repo-more{margin-left:auto;min-height:var(--small-tap);padding:0 8px;font-size:var(--small-font)}
 .repo-label{display:none}
 .repo-link{display:inline-flex;align-items:center;justify-content:center;gap:7px;min-height:var(--tap);min-width:var(--tap);padding:0;border-radius:var(--btn-r);color:var(--muted);text-decoration:none;font-size:var(--btn-font);white-space:nowrap;-webkit-tap-highlight-color:transparent}
 .repo-link:hover{background:color-mix(in srgb,var(--ink) 6%,transparent);color:var(--ink)}
@@ -110,8 +113,7 @@ svg.i{width:16px;height:16px;flex:none;stroke:currentColor;fill:none;stroke-widt
 .menu [role^="menuitem"]:hover,.menu [role^="menuitem"]:focus-visible{background:var(--panel-2)}
 .menu [role^="menuitem"] svg.i{width:17px;height:17px;color:var(--muted)}
 .menu-sep{height:1px;margin:4px 6px;background:var(--line)}
-#newCode[hidden] + #openRepo[hidden] + .menu-sep{display:none}
-/* A GitHub repo's name, typed into a form where the menu was */
+/* A GitHub repo's name, typed into a form under the switch's GitHub */
 .repo-form{gap:8px;width:min(424px,calc(100vw - 24px));padding:var(--small-pad)}
 .repo-form label{font-weight:600}
 .repo-form input{font:inherit;font-size:var(--ctl-font);padding:var(--ctl-pad);min-height:var(--tap);border-radius:var(--small-r);border:1px solid var(--line);background:var(--panel);color:var(--ink)}
@@ -749,7 +751,7 @@ dialog::backdrop{background:rgba(10,14,22,.5)}
 /* Framework basics: tabs, then one framework's sections, scrolling */
 .guide-dlg[open]{display:flex;flex-direction:column;max-height:calc(100dvh - 32px)}
 .guide-dlg .dlg-head,.guide-dlg .dlg-tabs{flex:none}
-/* Open GitHub repo's ? holds three short sections: as wide as they need */
+/* Open's ? holds three short sections: as wide as they need */
 #repoHelp{width:min(480px,calc(100vw - 32px))}
 .guide-dlg .dlg-tabs{flex-wrap:wrap;border-bottom:1px solid var(--line)}
 /* The ideas sit under the frameworks, in one line that scrolls sideways if it must */
@@ -890,11 +892,16 @@ button.ghost.toast-close:hover:not(:disabled){background:color-mix(in srgb,var(-
 @media (min-width:1100px) and (max-width:1279px){
   .appbar{gap:8px}
 }
-/* Narrower still, Unit's setup chip leaves the example too little:
-   it takes a row of its own, the whole width, as on a tablet */
-@media (min-width:901px) and (max-width:1099px){
-  :root:is([data-mode^="python"], [data-mode^="javascript"]) .appbar{flex-wrap:wrap;row-gap:8px}
-  :root:is([data-mode^="python"], [data-mode^="javascript"]) .appbar .picker{order:1;flex:1 1 100%}
+/* Narrower still, Unit's switch and setup chip leave the example too little:
+   they and the example take a row of their own, the whole width, as on a tablet */
+@media (min-width:901px) and (max-width:1179px){
+  :root:is([data-mode^="python"], [data-mode^="javascript"]) .appbar{flex-wrap:wrap;row-gap:0}
+  :root:is([data-mode^="python"], [data-mode^="javascript"]) .appbar :is(.source,.code-switches){order:2;margin-top:8px}
+  :root:is([data-mode^="python"], [data-mode^="javascript"]) .appbar .picker{order:2;flex:1 1 0;margin:8px 0 0}
+  /* Nothing follows the tabs on their row to set apart */
+  :root:is([data-mode^="python"], [data-mode^="javascript"]) .appbar .bar-sep{display:none}
+  /* A break the width of the bar ends the first row */
+  :root:is([data-mode^="python"], [data-mode^="javascript"]) .appbar::after{content:"";order:1;flex:0 0 100%}
   /* The tabs' underline ends their own row, above the example's */
   :root:is([data-mode^="python"], [data-mode^="javascript"]) .appbar .area-seg{margin-bottom:0}
   /* and the workspace's floor gives back the row the bar took */
@@ -949,8 +956,7 @@ button.ghost.toast-close:hover:not(:disabled){background:color-mix(in srgb,var(-
      nothing of its own (it is a size container), so it needs a width to be given */
   .appbar{flex-wrap:wrap}
   /* Rows that each use the whole width: the name, the mode, the repository
-     and the menu first; the language with Example/Practice; then the
-     example's list. */
+     and the menu first; the switch; the language; then the example's list. */
   .appbar{column-gap:8px}
   .appbar .spacer{display:none}
   /* Unit/E2E fills the first row between the name and the repository,
@@ -958,19 +964,21 @@ button.ghost.toast-close:hover:not(:disabled){background:color-mix(in srgb,var(-
   .appbar .area-seg{order:0;flex:1 1 0;min-width:0;align-self:stretch;margin:-8px 0}
   .appbar .area-seg button{flex:1 1 0;min-width:0;min-height:var(--icon-tap);padding:0 4px;justify-content:center}
   .appbar .bar-sep{display:none}
-  .appbar .code-switches{order:3;flex:1 1 0;min-width:0}
+  .appbar .code-switches{order:4;flex:1 1 100%;min-width:0}
   .appbar .setup-btn{flex:1 1 auto;justify-content:flex-start}
   /* The chip is part of its row: its pop-up keeps the width of what it lists */
   .appbar .pop.setup-pop{right:auto;width:max-content;max-width:calc(100vw - 24px)}
+  /* The switch has a row of its own above the example's, its three a third each */
+  .appbar .source{order:4;flex:1 1 100%;min-width:0}
+  .appbar .source-seg{flex:1 1 auto}
+  .appbar .source-seg button{flex:1 1 0;min-width:0;min-height:calc(var(--icon-tap) - 4px)}
   .appbar .picker{order:4;flex:1 1 100%;min-width:0;margin-left:0}
-  /* Example/Practice shares the language's row, at its right end */
-  .appbar .practice-seg{order:3;flex:none}
   /* The first row ends after the menu: a break the width of the bar, its
      row's gap given back */
   .appbar::after{content:"";order:2;flex:0 0 100%;margin-top:-8px}
   .site-btn{min-width:0}
   /* The screen-size toggle goes, but Site/HTML stays, at a size worth tapping */
-  .seg{display:none} .view-seg,.res-seg,.practice-seg,.code-seg,.code-flowseg,.cov-seg{display:inline-flex}
+  .seg{display:none} .view-seg,.res-seg,.source-seg,.code-seg,.code-flowseg,.cov-seg{display:inline-flex}
   .view-seg button,.res-seg button,.code-seg button{min-height:var(--small-tap);padding:0 12px;font-size:var(--small-font)}
   /* Open large, the title, then +, Reset and Collapse: one row, the file's
      name giving way */
@@ -1113,18 +1121,20 @@ button.ghost.toast-close:hover:not(:disabled){background:color-mix(in srgb,var(-
 }
 /* Narrow phones: Unit and E2E drop their icons, so the name keeps its room */
 @media (max-width:419px){
-  .appbar :is(.area-seg,.practice-seg) button svg.i{display:none}
+  .appbar .area-seg button svg.i{display:none}
 }
-/* The narrowest phones */
-@media (max-width:359px){
-  /* and Example/Practice tighten so the language's name stays whole */
-  .appbar .practice-seg button{padding:0 7px}
-  /* Six tabs and the fold are too many for one row: the tabs take it all,
-     and the fold ends the row of what the run said */
+/* Six tabs (Practice last) and the fold are too many for one row: the tabs
+   take it all, and the fold ends the row of what the run said */
+@media (max-width:479px){
   .console-panel .code-seg{flex:1 1 100%}
   .console-panel .head-actions{order:3;margin-left:auto}
   .console-panel .run-said{flex:1 1 0}
   .console-panel .panel-head{row-gap:6px}
   .console-panel #codeSummary{margin-top:0}
+}
+/* The narrowest phones */
+@media (max-width:359px){
+  /* and the switch keeps its words alone */
+  .appbar .source-seg svg.i{display:none}
 }
 @media (prefers-reduced-motion: reduce){*{transition:none!important;animation:none!important}}

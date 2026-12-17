@@ -28,8 +28,8 @@
 // coverage and Run tests' Repeat, which every lesson has. A lesson shows only what its idea needs, so a tool is named
 // where the lesson is about it:
 //   "branches"   branch coverage beside line coverage, and the code's flow
-// A lesson opens from its example, with the Example | Practice switch after the picker, which
-// locks the rest of the bar while you practise: Example is the way back.
+// A lesson opens from its example, with the Results panel's last tab, Practice. The picker
+// lists the lessons while you practise; the bar's Examples is the way back.
 import { CODE_EXAMPLES } from "./code.js";
 
 export const GOALS = ["pass", "lines", "branches", "parametrized", "steady", "truefalse", "raises", "setup"];
@@ -59,5 +59,5 @@ export const PRACTICE = Object.fromEntries(LESSONS.map(([id, from, { goals = [],
 
 export const PRACTICE_IDS = Object.keys(PRACTICE);
 
-// Each example's lesson, by the example's id: the switch's Practice side opens it
+// Each example's lesson, by the example's id: the Results panel's Practice opens it
 export const LESSON_OF = Object.fromEntries(LESSONS.map(([id, from]) => [from, id]));

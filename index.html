@@ -30,93 +30,21 @@
           <rect x="3" y="4" width="18" height="16" rx="2" /><path d="M3 9h18" /></svg>E2E</button>
     </div>
     <span class="bar-sep" aria-hidden="true"></span>
-    <!-- Unit mode's language and framework, one chip: set once, so they wait in its pop-up -->
-    <div class="code-switches code-panel">
-      <button id="setupBtn" type="button" class="setup-btn" aria-haspopup="true" aria-expanded="false"
-        aria-controls="setupPop" aria-label="Language and test framework"><span id="setupLogo" class="setup-logo"
-          aria-hidden="true"></span><span id="setupFw" class="setup-fw"></span><svg class="i caret" viewBox="0 0 24 24" aria-hidden="true">
-          <path d="M6 9l6 6 6-6" /></svg><svg class="i lock" viewBox="0 0 24 24" aria-hidden="true">
-          <rect x="5" y="11" width="14" height="9" rx="2" /><path d="M8 11V8a4 4 0 0 1 8 0v3" /></svg></button>
-      <div class="pop setup-pop" id="setupPop" hidden>
-        <!-- Each language, and under it its frameworks: one click sets both -->
-        <div class="setup-list" id="setupList" data-tool="lang"></div>
+    <!-- Unit mode's three ways in: the examples, a GitHub repo's code and tests, or your own (picker.js).
+         The one pressed is where the code on screen came from; the picker lists that one's -->
+    <div class="source code-panel">
+      <div class="seg source-seg" id="sourceSeg" role="group" aria-label="Where the code comes from">
+        <button id="srcExamples" type="button" aria-pressed="true" title="Examples that each teach one idea"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 5.5c2.5-1.3 6.5-1.3 10 1 3.5-2.3 7.5-2.3 10-1v13c-2.5-1.3-6.5-1.3-10 1-3.5-2.3-7.5-2.3-10-1z" /><path d="M12 6.5v13" /></svg><span class="lbl">Examples</span></button>
+        <button id="srcGithub" type="button" aria-pressed="false"
+          title="Open a GitHub repo's code and tests"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path
+            d="M12 2a10 10 0 0 0-3.16 19.49c.5.09.68-.22.68-.48l-.01-1.7c-2.78.6-3.37-1.34-3.37-1.34-.45-1.16-1.11-1.47-1.11-1.47-.91-.62.07-.6.07-.6 1 .07 1.53 1.03 1.53 1.03.9 1.53 2.36 1.09 2.93.83.09-.65.35-1.09.63-1.34-2.22-.25-4.555-1.11-4.555-4.94 0-1.09.39-1.98 1.03-2.68-.1-.25-.45-1.27.1-2.65 0 0 .84-.27 2.75 1.02a9.5 9.5 0 0 1 5 0c1.91-1.29 2.75-1.02 2.75-1.02.55 1.38.2 2.4.1 2.65.64.7 1.03 1.59 1.03 2.68 0 3.84-2.34 4.69-4.57 4.93.36.31.68.92.68 1.85l-.01 2.75c0 .27.18.58.69.48A10 10 0 0 0 12 2z"
+            fill="currentColor" stroke="none" /></svg><span class="lbl">Open</span></button>
+        <button id="srcNew" type="button" aria-pressed="false" title="Blank code and tests"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M14 3H6.5A1.5 1.5 0 0 0 5 4.5v15A1.5 1.5 0 0 0 6.5 21h11a1.5 1.5 0 0 0 1.5-1.5V8z" /><path d="M14 3v5h5M12 11v6M9 14h6" /></svg><span class="lbl">New</span></button>
       </div>
-    </div>
-    <div class="picker">
-      <!-- The arrows step through the list without opening it, inside its box -->
-      <div class="picker-box">
-        <button id="prevSite" type="button" class="ghost step-btn" aria-label="Previous example"
-          title="Previous example"><svg class="i" viewBox="0 0 24 24">
-            <path d="M15 6l-6 6 6 6" />
-          </svg></button>
-        <button id="siteBtn" type="button" class="site-btn" aria-haspopup="true" aria-expanded="false"
-          aria-controls="sitePop" title="Choose an example"><span class="swatch" id="siteSwatch"
-            aria-hidden="true"></span><span id="siteName" class="site-name"></span><span id="siteGoal" class="site-goal"></span><span class="tres"
-            aria-hidden="true"></span><svg class="i caret" viewBox="0 0 24 24">
-            <path d="M6 9l6 6 6-6" />
-          </svg><svg class="i lock" viewBox="0 0 24 24" aria-hidden="true">
-            <rect x="5" y="11" width="14" height="9" rx="2" /><path d="M8 11V8a4 4 0 0 1 8 0v3" /></svg></button>
-        <button id="nextSite" type="button" class="ghost step-btn" aria-label="Next example" title="Next example"><svg
-            class="i" viewBox="0 0 24 24">
-            <path d="M9 6l6 6-6 6" />
-          </svg></button>
-      </div>
-      <div class="pop" id="sitePop" hidden>
-        <div class="pop-head">
-          <span class="site-count" id="siteCount"></span>
-        </div>
-        <div class="pop-list" id="tabs" role="group" aria-label="Example sites"></div>
-      </div>
-    </div>
-    <!-- The example, or its lesson. The lesson locks the rest of the bar;
-         Example is the way back. Practice is locked on an example with no lesson -->
-    <div class="seg practice-seg" id="practiceSeg" role="group" aria-label="Example or practice">
-      <button id="exampleBtn" type="button" aria-pressed="true" title="The example"><svg class="i" viewBox="0 0 24 24"
-          aria-hidden="true"><path d="M6 3h9l4 4v14H6z" /><path d="M14 3v5h5M9 13h7M9 17h7" /></svg><span class="lbl">Example</span></button>
-      <button id="practiceBtn" type="button" aria-pressed="false" title="Practise this idea on new code"><svg class="i"
-          viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2V16h5v-.1c0-.8.4-1.5 1-2A6 6 0 0 0 12 3z" /></svg><span class="lbl">Practice</span></button>
-    </div>
-    <span class="spacer"></span>
-    <!-- How to write a test, for what is on screen: the YAML, or the unit framework (guide.js) -->
-    <button id="guideBtn" type="button" class="ghost icon-btn guide-btn" aria-haspopup="dialog" aria-label="Framework basics"
-      title="Framework basics"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 0 1 4.9.7c0 1.7-2.4 2.3-2.4 3.8M12 17h.01"/></svg></button>
-    <a class="repo-link" href="https://github.com/andrehora/livetest" target="_blank" rel="noopener" title="LiveTest on GitHub"
-      aria-label="LiveTest on GitHub"><svg class="i" viewBox="0 0 24 24" aria-hidden="true">
-        <path
-          d="M12 2a10 10 0 0 0-3.16 19.49c.5.09.68-.22.68-.48l-.01-1.7c-2.78.6-3.37-1.34-3.37-1.34-.45-1.16-1.11-1.47-1.11-1.47-.91-.62.07-.6.07-.6 1 .07 1.53 1.03 1.53 1.03.9 1.53 2.36 1.09 2.93.83.09-.65.35-1.09.63-1.34-2.22-.25-4.555-1.11-4.555-4.94 0-1.09.39-1.98 1.03-2.68-.1-.25-.45-1.27.1-2.65 0 0 .84-.27 2.75 1.02a9.5 9.5 0 0 1 5 0c1.91-1.29 2.75-1.02 2.75-1.02.55 1.38.2 2.4.1 2.65.64.7 1.03 1.59 1.03 2.68 0 3.84-2.34 4.69-4.57 4.93.36.31.68.92.68 1.85l-.01 2.75c0 .27.18.58.69.48A10 10 0 0 0 12 2z"
-          fill="currentColor" stroke="none" />
-      </svg><span class="repo-label">GitHub</span></a>
-    <!-- New, Open GitHub repo, the theme, a link, Test LiveTest and Reset, behind one button at the far right, after GitHub -->
-    <div class="app-menu">
-      <button id="menuBtn" type="button" class="ghost icon-btn" aria-haspopup="menu" aria-expanded="false"
-        aria-controls="appMenu" aria-label="Menu" title="Theme, link and reset"><svg class="i" viewBox="0 0 24 24"
-          aria-hidden="true"><circle cx="5" cy="12" r="1.6" fill="currentColor" stroke="none" /><circle cx="12" cy="12" r="1.6"
-            fill="currentColor" stroke="none" /><circle cx="19" cy="12" r="1.6" fill="currentColor" stroke="none" /></svg></button>
-      <div class="menu" id="appMenu" role="menu" aria-label="Menu" hidden>
-        <button id="newCode" type="button" role="menuitem" tabindex="-1" hidden title="Blank code and tests"><svg class="i"
-            viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg>New example</button>
-        <button id="openRepo" type="button" role="menuitem" tabindex="-1" hidden aria-haspopup="dialog"
-          aria-controls="repoForm" title="Its code and tests as examples"><svg class="i" viewBox="0 0 24 24"
-            aria-hidden="true"><path d="M4 6.5A2.5 2.5 0 0 1 6.5 4H10l2 2.5h5.5A2.5 2.5 0 0 1 20 9v8.5a2.5 2.5 0 0 1-2.5 2.5h-11A2.5 2.5 0 0 1 4 17.5z" /></svg>Open GitHub repo…</button>
-        <div class="menu-sep" role="separator"></div>
-        <button id="theme" type="button" role="menuitemcheckbox" aria-checked="false" tabindex="-1"><svg class="i"
-            viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z" /></svg>Dark theme</button>
-        <button id="share" type="button" role="menuitem" tabindex="-1"><svg class="i" viewBox="0 0 24 24" aria-hidden="true">
-            <path d="M10 13.5a4 4 0 0 0 5.7.4l3-3a4 4 0 0 0-5.7-5.7l-1.6 1.6" />
-            <path d="M14 10.5a4 4 0 0 0-5.7-.4l-3 3a4 4 0 0 0 5.7 5.7l1.6-1.6" />
-          </svg>Copy link</button>
-        <button id="selfTest" type="button" role="menuitem" tabindex="-1" title="Run tests on this app"><svg class="i"
-            viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="3.5" width="17" height="17" rx="3" />
-            <path d="M8 12.5l2.8 2.8L16 9.5" /></svg>Test LiveTest</button>
-        <button id="reset" type="button" role="menuitem" tabindex="-1"><svg class="i" viewBox="0 0 24 24" aria-hidden="true">
-            <path d="M3 12a9 9 0 1 0 3-6.7L3 8" />
-            <path d="M3 3v5h5" />
-          </svg>Reset everything</button>
-      </div>
-      <!-- A GitHub repo's code and tests as examples (code/github.js) -->
+      <!-- A GitHub repo's code and tests as examples (code/github.js), under the switch's Open -->
       <form class="menu repo-form" id="repoForm" role="dialog" aria-labelledby="repoLabel" hidden novalidate>
         <div class="repo-head">
-          <label id="repoLabel" for="repoInput">GitHub repo</label>
+          <label id="repoLabel" for="repoInput">Open tests from GitHub</label>
           <button id="repoHelpBtn" type="button" class="ghost icon-btn" aria-haspopup="dialog" aria-label="How it works"
             title="How it works"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 0 1 4.9.7c0 1.7-2.4 2.3-2.4 3.8M12 17h.01"/></svg></button>
         </div>
@@ -155,6 +83,78 @@
           <button type="submit" id="repoOpen" class="primary small">Open</button>
         </div>
       </form>
+    </div>
+    <!-- Unit mode's language and framework, one chip: set once, so they wait in its pop-up -->
+    <div class="code-switches code-panel">
+      <button id="setupBtn" type="button" class="setup-btn" aria-haspopup="true" aria-expanded="false"
+        aria-controls="setupPop" aria-label="Language and test framework"><span id="setupLogo" class="setup-logo"
+          aria-hidden="true"></span><span id="setupFw" class="setup-fw"></span><svg class="i caret" viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M6 9l6 6 6-6" /></svg><svg class="i lock" viewBox="0 0 24 24" aria-hidden="true">
+          <rect x="5" y="11" width="14" height="9" rx="2" /><path d="M8 11V8a4 4 0 0 1 8 0v3" /></svg></button>
+      <div class="pop setup-pop" id="setupPop" hidden>
+        <!-- Each language, and under it its frameworks: one click sets both -->
+        <div class="setup-list" id="setupList" data-tool="lang"></div>
+      </div>
+    </div>
+    <div class="picker">
+      <!-- The arrows step through the list without opening it, inside its box -->
+      <div class="picker-box">
+        <button id="prevSite" type="button" class="ghost step-btn" aria-label="Previous example"
+          title="Previous example"><svg class="i" viewBox="0 0 24 24">
+            <path d="M15 6l-6 6 6 6" />
+          </svg></button>
+        <button id="siteBtn" type="button" class="site-btn" aria-haspopup="true" aria-expanded="false"
+          aria-controls="sitePop" title="Choose an example"><span class="swatch" id="siteSwatch"
+            aria-hidden="true"></span><span id="siteName" class="site-name"></span><span id="siteGoal" class="site-goal"></span><span class="tres"
+            aria-hidden="true"></span><svg class="i caret" viewBox="0 0 24 24">
+            <path d="M6 9l6 6 6-6" />
+          </svg><svg class="i lock" viewBox="0 0 24 24" aria-hidden="true">
+            <rect x="5" y="11" width="14" height="9" rx="2" /><path d="M8 11V8a4 4 0 0 1 8 0v3" /></svg></button>
+        <button id="nextSite" type="button" class="ghost step-btn" aria-label="Next example" title="Next example"><svg
+            class="i" viewBox="0 0 24 24">
+            <path d="M9 6l6 6-6 6" />
+          </svg></button>
+      </div>
+      <div class="pop" id="sitePop" hidden>
+        <div class="pop-head">
+          <span class="site-count" id="siteCount"></span>
+          <button id="repoMore" type="button" class="ghost small repo-more" aria-haspopup="dialog"
+            aria-controls="repoForm" hidden>Open another repo…</button>
+        </div>
+        <div class="pop-list" id="tabs" role="group" aria-label="Example sites"></div>
+      </div>
+    </div>
+    <span class="spacer"></span>
+    <!-- How to write a test, for what is on screen: the YAML, or the unit framework (guide.js) -->
+    <button id="guideBtn" type="button" class="ghost icon-btn guide-btn" aria-haspopup="dialog" aria-label="Framework basics"
+      title="Framework basics"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 0 1 4.9.7c0 1.7-2.4 2.3-2.4 3.8M12 17h.01"/></svg></button>
+    <a class="repo-link" href="https://github.com/andrehora/livetest" target="_blank" rel="noopener" title="LiveTest on GitHub"
+      aria-label="LiveTest on GitHub"><svg class="i" viewBox="0 0 24 24" aria-hidden="true">
+        <path
+          d="M12 2a10 10 0 0 0-3.16 19.49c.5.09.68-.22.68-.48l-.01-1.7c-2.78.6-3.37-1.34-3.37-1.34-.45-1.16-1.11-1.47-1.11-1.47-.91-.62.07-.6.07-.6 1 .07 1.53 1.03 1.53 1.03.9 1.53 2.36 1.09 2.93.83.09-.65.35-1.09.63-1.34-2.22-.25-4.555-1.11-4.555-4.94 0-1.09.39-1.98 1.03-2.68-.1-.25-.45-1.27.1-2.65 0 0 .84-.27 2.75 1.02a9.5 9.5 0 0 1 5 0c1.91-1.29 2.75-1.02 2.75-1.02.55 1.38.2 2.4.1 2.65.64.7 1.03 1.59 1.03 2.68 0 3.84-2.34 4.69-4.57 4.93.36.31.68.92.68 1.85l-.01 2.75c0 .27.18.58.69.48A10 10 0 0 0 12 2z"
+          fill="currentColor" stroke="none" />
+      </svg><span class="repo-label">GitHub</span></a>
+    <!-- The theme, a link, Test LiveTest and Reset, behind one button at the far right, after GitHub -->
+    <div class="app-menu">
+      <button id="menuBtn" type="button" class="ghost icon-btn" aria-haspopup="menu" aria-expanded="false"
+        aria-controls="appMenu" aria-label="Menu" title="Theme, link and reset"><svg class="i" viewBox="0 0 24 24"
+          aria-hidden="true"><circle cx="5" cy="12" r="1.6" fill="currentColor" stroke="none" /><circle cx="12" cy="12" r="1.6"
+            fill="currentColor" stroke="none" /><circle cx="19" cy="12" r="1.6" fill="currentColor" stroke="none" /></svg></button>
+      <div class="menu" id="appMenu" role="menu" aria-label="Menu" hidden>
+        <button id="theme" type="button" role="menuitemcheckbox" aria-checked="false" tabindex="-1"><svg class="i"
+            viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z" /></svg>Dark theme</button>
+        <button id="share" type="button" role="menuitem" tabindex="-1"><svg class="i" viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M10 13.5a4 4 0 0 0 5.7.4l3-3a4 4 0 0 0-5.7-5.7l-1.6 1.6" />
+            <path d="M14 10.5a4 4 0 0 0-5.7-.4l-3 3a4 4 0 0 0 5.7 5.7l1.6-1.6" />
+          </svg>Copy link</button>
+        <button id="selfTest" type="button" role="menuitem" tabindex="-1" title="Run tests on this app"><svg class="i"
+            viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="3.5" width="17" height="17" rx="3" />
+            <path d="M8 12.5l2.8 2.8L16 9.5" /></svg>Test LiveTest</button>
+        <button id="reset" type="button" role="menuitem" tabindex="-1"><svg class="i" viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M3 12a9 9 0 1 0 3-6.7L3 8" />
+            <path d="M3 3v5h5" />
+          </svg>Reset everything</button>
+      </div>
     </div>
   </header>
   <main id="workspace">
@@ -363,6 +363,9 @@
                 title="Smells in these tests">Smells</button>
               <button type="button" data-codetab="create" data-tool="create" aria-pressed="false" hidden
                 title="Write tests from their names">Create</button>
+              <!-- Last: not a view but the example's lesson, its idea on new code (modes.js) -->
+              <button type="button" data-codetab="practice" data-tool="practice" aria-pressed="false" hidden
+                title="Practise this idea on new code">Practice</button>
             </span><span class="run-said"><span id="codeSummary" aria-live="polite"></span></span></h2>
           <div class="head-actions">
             <button id="foldCode" type="button" class="ghost icon-btn" aria-label="Collapse the panel"
@@ -509,7 +512,7 @@
     <div class="dlg-tabs guide-ideas" id="guideIdeas" role="tablist" aria-label="Section"></div>
     <div id="guideBody" class="guide-body" role="tabpanel" tabindex="0"></div>
   </dialog>
-  <!-- How Open GitHub repo works, from its form's ? (code/github.js) -->
+  <!-- How Open works, from its form's ? (code/github.js) -->
   <dialog id="repoHelp" class="guide-dlg" aria-labelledby="repoHelpTitle">
     <div class="dlg-head">
       <h2 id="repoHelpTitle">Open a GitHub repo</h2><button id="repoHelpClose" type="button" class="ghost icon-btn" aria-label="Close" title="Close"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" /></svg></button>

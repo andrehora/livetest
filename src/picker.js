@@ -1,5 +1,5 @@
 import { SITES, SITE_IDS } from '../examples/html/examples.js';
-import { PRACTICE } from '../examples/practice.js';
+import { PRACTICE, PRACTICE_IDS } from '../examples/practice.js';
 import { $id, errorEl, resultsEl, specEl, tabsEl } from './dom.js';
 import { createSkeleton } from './html/create.js';
 import { catIconSvg } from './html/icons.js';
@@ -27,22 +27,80 @@ function setName(el, name, max){
 /* ---------- Site picker: the examples, grouped ---------- */
 export const CATEGORIES = [...new Set(SITE_IDS.map(id => SITES[id].category))];
 export const siteBtn = $id('siteBtn'), sitePop = $id('sitePop');
-// A code mode lists its own examples, in the order they are written to be met.
-// A lesson is its example's (modes.js's Example | Practice switch), so while one is open
-// the list is Python's, on the example the lesson belongs to.
-const listMode = () => (isPractice(mode) ? 'python' : codeModeOf(mode));
+// A code mode lists its own examples, in the order they are written to be met;
+// Practice its lessons, in their examples' order
+const listMode = () => codeModeOf(mode);
 const profile = () => CODE_MODES[listMode()];
 // Python and JS/TS have the same examples, so they show them alike: code, in one colour
 const CODE_ACCENT = '#306998';
-const current = () => (isPractice(mode) ? PRACTICE[exampleOf(mode)].from : profile() ? exampleOf(mode) : editorSite);
-// Choosing an example from a lesson leaves the lesson for it (modes.js)
-const pick = id => (isPractice(mode)
-  ? document.dispatchEvent(new CustomEvent('livetest:leave-practice', { detail: { example: id } }))
-  : selectExample(id));
+const current = () => (profile() ? exampleOf(mode) : editorSite);
+// A lesson left for a Python example, New or a repo's pair (modes.js)
+const leave = id => document.dispatchEvent(new CustomEvent('livetest:leave-practice', { detail: { example: id } }));
+const pick = id => selectExample(id);
 // New is beside the list, not in it: a blank file and tests in the Tests panel's language
 const NEW_EXAMPLE = { name: 'New', teaches: 'Your own code and tests' };
-const newBtn = $id('newCode');
-newBtn.addEventListener('click', () => { closePicker(); pick(NEW); });
+
+/* ---------- Where the code comes from ----------
+   Unit mode's three ways in, the switch before the picker: Examples, Open (a
+   GitHub repo) and New. Which is pressed is read off what is showing, never
+   kept: New is New, a GitHub repo's pair is Open, anything else Examples (a
+   lesson too, opened from the Results panel's Practice: modes.js). Open is
+   pressed while its form is open as well. The picker, its count and its
+   arrows keep to that one's examples, a lesson's to the lessons; New lists
+   the examples, the way out. */
+const srcBtns = { examples: $id('srcExamples'), github: $id('srcGithub'), new: $id('srcNew') };
+const repoMore = $id('repoMore');
+const sourceOf = (id, m = listMode()) => (id === NEW ? 'new' : CODE_MODES[m]?.examples[id]?.github ? 'github' : 'examples');
+const source = () => (isPractice(mode) ? 'practice' : sourceOf(current()));
+// The examples a source lists, in the language on screen; a lesson's, every lesson
+const idsOf = (src, m = listMode()) => (src === 'practice' ? PRACTICE_IDS
+  : CODE_MODES[m].ids.filter(id => inLang(m, id) && sourceOf(id, m) === src));
+// The example last shown from each source, per code mode, for the switch to go back to
+const lastShown = {};
+let asking = false;                   // Open's form is open (code/github.js)
+function paintSource(){
+  if (!profile()) return;
+  const src = source();
+  if (src !== 'new') (lastShown[listMode()] ||= {})[src] = current();
+  const pressed = asking ? 'github' : src === 'practice' ? 'examples' : src;
+  for (const [s, b] of Object.entries(srcBtns)) b.setAttribute('aria-pressed', String(s === pressed));
+  // Create needs an example's names, so has no New
+  srcBtns.new.disabled = isCodeCreate(mode);
+  srcBtns.new.title = isCodeCreate(mode) ? 'Create starts from an example' : 'Blank code and tests';
+  srcBtns.examples.title = src === 'practice' ? `Back to ${CODE_MODES.python.examples[PRACTICE[exampleOf(mode)].from].name}` : 'Examples that each teach one idea';
+  // New has no neighbours to step to
+  for (const b of [$id('prevSite'), $id('nextSite')]) b.hidden = src === 'new';
+  repoMore.hidden = src !== 'github';
+}
+document.addEventListener('livetest:repo-form', ({ detail }) => { asking = detail.open; paintSource(); });
+// Back to the one last shown from a source, if it is still listed, else its first
+const backTo = (src, m = listMode()) => {
+  const ids = idsOf(src, m), last = lastShown[m]?.[src];
+  return ids.includes(last) ? last : ids[0];
+};
+// Examples from a lesson goes back to the lesson's own example
+srcBtns.examples.addEventListener('click', () => {
+  if (isPractice(mode)) return leave(PRACTICE[exampleOf(mode)].from);
+  if (source() === 'examples') return;
+  closePicker(); pick(backTo('examples'));
+});
+srcBtns.new.addEventListener('click', () => {
+  if (source() === 'new') return;
+  closePicker();
+  if (isPractice(mode)) leave(NEW); else pick(NEW);
+});
+// Open, before a repo is open in this language, asks for one (code/github.js).
+// A lesson is left first, for Python: a repo opens in the mode on screen.
+const askRepo = from => document.dispatchEvent(new CustomEvent('livetest:ask-repo', { detail: { from } }));
+srcBtns.github.addEventListener('click', () => {
+  if (source() === 'github') return;
+  closePicker();
+  const lesson = isPractice(mode), id = backTo('github', lesson ? 'python' : listMode());
+  if (lesson) leave(id || PRACTICE[exampleOf(mode)].from);
+  if (!id) askRepo(srcBtns.github);
+  else if (!lesson) pick(id);
+});
+repoMore.addEventListener('click', () => { closePicker(); askRepo(siteBtn); });
 function renderExampleTabs(){
   const p = profile();
   tabsEl.innerHTML = '';
@@ -80,7 +138,7 @@ function renderExampleTabs(){
 const setStatus = (el, s) => { if (s) el.dataset.status = s; else delete el.dataset.status; };
 function paintStatus(){
   if (!profile()) return;
-  setStatus(siteBtn, statusOf(isPractice(mode) ? exampleOf(mode) : current()));
+  setStatus(siteBtn, statusOf(current()));
   tabsEl.querySelectorAll('.ex-tab').forEach(b => {
     const s = statusOf(b.dataset.site);
     setStatus(b, s);
@@ -89,11 +147,11 @@ function paintStatus(){
   });
 }
 document.addEventListener('livetest:progress', paintStatus);
-// A lightbulb marks a lesson, as on the switch's Practice side
+// A lightbulb marks a lesson
 const BULB = '<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2V16h5v-.1c0-.8.4-1.5 1-2A6 6 0 0 0 12 3z"/></svg>';
 function setExampleView(id){
-  // A lesson open, the button names it; the list stays on its example
-  const lesson = isPractice(mode) ? PRACTICE[exampleOf(mode)] : null;
+  // A lesson open, the button names it, and the list is the lessons
+  const lesson = isPractice(mode) ? PRACTICE[id] : null;
   const ex = lesson || profile().examples[id] || NEW_EXAMPLE;
   tabsEl.querySelectorAll('.tab').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.site === id)));
   $id('siteSwatch').innerHTML = lesson ? BULB : '';
@@ -106,10 +164,10 @@ function setExampleView(id){
   paintStatus();
   if (lesson) siteBtn.setAttribute('aria-label', `Practice: ${ex.teaches} ${ex.name}`);
   else siteBtn.removeAttribute('aria-label');
-  siteBtn.title = lesson ? 'Choose Example to leave the lesson' : 'Choose an example';
+  siteBtn.title = lesson ? 'Choose a lesson' : 'Choose an example';
   setCount(id);
 }
-document.addEventListener('livetest:code-example', () => setExampleView(current()));
+document.addEventListener('livetest:code-example', () => { setExampleView(current()); paintSource(); });
 export function renderTabs(){
   if (profile()) return renderExampleTabs();
   tabsEl.innerHTML = '';
@@ -167,7 +225,8 @@ function setCount(id){
 // The All examples tab in the panel is where "which examples have one" is
 // answered now, and it names them.
 // A GitHub repo's JS and TS pairs are listed in their own language alone.
-export const listed = () => (profile() ? profile().ids.filter(id => inLang(listMode(), id)) : SITE_IDS);
+// The unit modes list the source on screen's alone, New the examples (the switch above).
+export const listed = () => (profile() ? idsOf(source() === 'new' ? 'examples' : source()) : SITE_IDS);
 // An example's number in the list. A GitHub repo's pairs are counted from 1
 // within their repo's group, apart from the shipped examples.
 const numberIn = (list, id) => {
@@ -192,9 +251,6 @@ function showListed(){
 let listedFor = null;                 // the code mode the list is of, or null for the sites
 const relist = () => {
   const now = listMode();
-  // Only the unit modes have New, and not their Create, which needs an example's
-  // names. From a lesson it leaves the lesson, as choosing an example does.
-  newBtn.hidden = !now || isCodeCreate(mode);
   if (now !== listedFor){
     listedFor = now;
     renderTabs();
@@ -202,6 +258,7 @@ const relist = () => {
   }
   // In and out of a lesson the list stays, but the example may not
   if (now) setExampleView(current()); else setCount(current());
+  paintSource();
   if (!sitePop.hidden) showListed();
 };
 document.addEventListener('livetest:mode', relist);
@@ -210,6 +267,7 @@ document.addEventListener('livetest:examples', () => {
   if (!profile()) return;
   renderExampleTabs();
   setExampleView(current());
+  paintSource();
   if (!sitePop.hidden) showListed();
 });
 function openPicker(){

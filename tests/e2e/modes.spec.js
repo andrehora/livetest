@@ -277,7 +277,7 @@ test.describe('Links', () => {
       await chooseSetup(page, { fw: 'mocha' });
     }],
     ['TypeScript Create', '#javascript-create#jasmine#calculator', page => chooseSetup(page, { lang: 'ts' })],
-    ['the first lesson', '#python#pytest#calculator', page => page.click('#practiceBtn')],
+    ['the first lesson', '#python#pytest#calculator', page => page.click('.code-seg [data-codetab="practice"]')],
     ['a site', '#e2e#coupon-code', async () => {}]
   ];
   for (const [name, hash, go] of places){

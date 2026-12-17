@@ -2,7 +2,7 @@ import { repair } from './html/bugs.js';
 import { enterCreate, leaveCreate } from './html/create.js';
 import { reclamp } from './layout.js';
 import { chooseFramework, chooseLang, enterCodeMode, leaveCodeMode, selectExample, setCodeView } from './code/code.js';
-import { LESSON_OF, PRACTICE } from '../examples/practice.js';
+import { LESSON_OF } from '../examples/practice.js';
 import { resultsTab, setResultsTab } from './html/results.js';
 import { CODE_MODES, LANGS, isCodeMode, isCodeCreate, isPractice, codeModeOf, exampleOf } from './code/core.js';
 import { syncUrl } from './share.js';
@@ -37,9 +37,10 @@ import { mode, setAppMode, setCodeExample } from './state.js';
    on, and Code comes back to the language you left.
 
    **Practice**, "python-practice", is a Python example's lesson: its idea on
-   new code, whose tests you finish. The Example | Practice switch after the
-   picker opens it, on an example that has one, and Example closes it; the
-   rest of the bar is locked meanwhile, on Unit and the example. It is a code mode with a profile of its own
+   new code, whose tests you finish. The Results panel's last tab, Practice,
+   opens it from its example; the bar's switch leaves it (Examples, Open… or
+   New, picker.js). The picker lists the lessons meanwhile, and the language
+   chip stays on Python and pytest. It is a code mode with a profile of its own
    (code/python/practice.js), and no Create; its Goal tab grades it
    (code/practice.js).                                                      */
 
@@ -96,48 +97,38 @@ export function setMode(m, { initial = false } = {}){
 // Code or Site, and a language, keep the side you are on; a side keeps the language
 const go = m => { if (m !== mode) setMode(m); };
 
-/* ---------- Practice: in and out of an example's lesson ---------- */
-const practiceBtn = document.getElementById('practiceBtn'), exampleBtn = document.getElementById('exampleBtn');
-// Out of the lesson, onto a Python example: its own, or the one the picker chose
+/* ---------- Practice: in and out of a lesson (the bar's switch, picker.js) ---------- */
+// Out of the lesson, onto a Python example: its own, New or a repo's pair
 function leavePractice(id){
   if (mode === 'python') return selectExample(id);
   setCodeExample('python', id);
   go('python');
 }
-// The switch's two sides: Example leaves the lesson, Practice opens it
-exampleBtn.addEventListener('click', () => {
-  if (isPractice(mode)) leavePractice(PRACTICE[exampleOf(mode)].from);
-});
-practiceBtn.addEventListener('click', () => {
-  if (isPractice(mode)) return;
-  const lesson = mode === 'python' && LESSON_OF[exampleOf(mode)];
+document.addEventListener('livetest:leave-practice', e => leavePractice(e.detail.example));
+// The Results panel's Practice: the example's lesson, locked on one with none
+const practiceTab = document.querySelector('.code-seg [data-codetab="practice"]');
+practiceTab.addEventListener('click', () => {
+  const lesson = codeModeOf(mode) === 'python' && LESSON_OF[exampleOf(mode)];
   if (!lesson) return;
   setCodeExample('python-practice', lesson);
   go('python-practice');
 });
-// The picker, while a lesson is open, lists the examples, and choosing one leaves it
-document.addEventListener('livetest:leave-practice', e => leavePractice(e.detail.example));
-// Always shown; Practice is locked on an example with no lesson
+function syncPracticeTab(){
+  const lesson = codeModeOf(mode) === 'python' && LESSON_OF[exampleOf(mode)];
+  practiceTab.disabled = !lesson;
+  practiceTab.title = lesson ? 'Practise this idea on new code' : 'No lesson for this example yet';
+}
+document.addEventListener('livetest:code-example', syncPracticeTab);
+// A lesson is Python and pytest: the language chip waits, as Open large does
 function syncPractice(){
   const on = isPractice(mode);
-  const lesson = on || (mode === 'python' && LESSON_OF[exampleOf(mode)]);
-  practiceBtn.disabled = !lesson;
-  practiceBtn.setAttribute('aria-pressed', String(on));
-  exampleBtn.setAttribute('aria-pressed', String(!on));
-  const from = on && CODE_MODES.python.examples[PRACTICE[exampleOf(mode)].from]?.name;
-  exampleBtn.title = on ? `Back to ${from}` : 'The example';
-  practiceBtn.title = on ? 'The lesson' : lesson ? 'Practise this idea on new code' : 'No lesson for this example yet';
-  // A lesson holds the bar: the mode, the example, New and Open large wait
-  // until Example takes you back. The run's own lock (html/run.js) keeps to this as well.
   for (const el of LESSON_LOCKS()) el.disabled = on;
-  for (const el of document.querySelectorAll('.area-seg, .appbar .code-switches, .picker-box'))
-    if (on) el.title = LEAVE; else el.removeAttribute('title');
+  const chip = document.querySelector('.appbar .code-switches');
+  if (on) chip.title = LEAVE; else chip.removeAttribute('title');
 }
-export const LEAVE = 'Choose Example to leave the lesson';
-const LESSON_LOCKS = () => [...document.querySelectorAll('.area-seg [data-area]'),
-  ...['setupBtn', 'siteBtn', 'prevSite', 'nextSite', 'newCode', 'openRepo', 'codeTestsOpen'].map(id => document.getElementById(id))];
-document.addEventListener('livetest:mode', syncPractice);
-document.addEventListener('livetest:code-example', syncPractice);
+export const LEAVE = 'Lessons are in Python and pytest';
+const LESSON_LOCKS = () => ['setupBtn', 'codeTestsOpen'].map(id => document.getElementById(id));
+document.addEventListener('livetest:mode', () => { syncPractice(); syncPracticeTab(); });
 document.querySelectorAll('.area-seg [data-area]')
   .forEach(b => b.addEventListener('click', () => {
     const area = b.dataset.area;
@@ -160,7 +151,7 @@ document.querySelectorAll('.res-seg [data-resview]').forEach(b => b.addEventList
   go(modeFor('html', sideOfTab(b.dataset.resview)));
   setResultsTab(b.dataset.resview);
 }));
-document.querySelectorAll('.code-seg [data-codetab]').forEach(b => b.addEventListener('click', () => {
+document.querySelectorAll('.code-seg [data-codetab]:not([data-codetab="practice"])').forEach(b => b.addEventListener('click', () => {
   go(modeFor(areaOf(mode), sideOfTab(b.dataset.codetab)));
   setCodeView(b.dataset.codetab);
 }));

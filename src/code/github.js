@@ -8,7 +8,7 @@ import { CODE_MODES, addExamples, codeModeOf, inLang, isCodeMode, isPractice } f
 import { detectFramework, githubId, pairFiles, parseRepo, rewriteImports } from './repo.js';
 
 /* ---------- A GitHub repo's code and tests, as examples ----------
-   The menu's Open GitHub repo asks for "owner/name". The repo's files are
+   The bar's Open (picker.js) asks for "owner/name". The repo's files are
    listed with GitHub's API (two requests, of the 60 an hour it allows
    without a token), each test file is paired with its code by name
    (code/repo.js), and every pair is an example of the mode of its language,
@@ -240,15 +240,23 @@ const loadedNews = ({ repo, total, passed }) => {
 };
 const checking = (repo, done, total) => `Checking ${done} of ${total}…`;
 
-/* ---------- The menu's form ---------- */
-const btn = $id('openRepo'), form = $id('repoForm'), input = $id('repoInput');
-const errorEl = $id('repoError'), openBtn = $id('repoOpen'), menuBtn = $id('menuBtn'), help = $id('repoHelp');
+/* ---------- The form, under the bar's GitHub ----------
+   The switch's Open opens it before a repo is open, the picker's Open
+   another repo after (picker.js asks with livetest:ask-repo, and presses
+   Open while it shows: livetest:repo-form); it closes back onto the
+   switch's Open, or the picker that held Open another repo. */
+const form = $id('repoForm'), input = $id('repoInput');
+const errorEl = $id('repoError'), openBtn = $id('repoOpen'), help = $id('repoHelp');
+const askers = [$id('srcGithub'), $id('repoMore')];
+let asker = askers[0];
 const setError = text => {
   errorEl.textContent = text;
   if (text) input.setAttribute('aria-invalid', 'true'); else input.removeAttribute('aria-invalid');
 };
-function showForm(){
+function showForm(from){
+  asker = from || askers[0];
   form.hidden = false;
+  document.dispatchEvent(new CustomEvent('livetest:repo-form', { detail: { open: true } }));
   setError('');
   input.focus();
   input.select();
@@ -256,7 +264,8 @@ function showForm(){
 function hideForm(refocus){
   if (form.hidden) return;
   form.hidden = true;
-  if (refocus) menuBtn.focus();
+  document.dispatchEvent(new CustomEvent('livetest:repo-form', { detail: { open: false } }));
+  if (refocus) asker.focus();
 }
 let busy = false;
 const setBusy = b => {
@@ -265,13 +274,13 @@ const setBusy = b => {
   openBtn.textContent = b ? 'Opening…' : 'Open';
   form.setAttribute('aria-busy', String(b));
 };
-btn.addEventListener('click', showForm);
+document.addEventListener('livetest:ask-repo', ({ detail }) => showForm(detail?.from));
 $id('repoCancel').addEventListener('click', () => hideForm(true));
 form.addEventListener('keydown', e => {
   if (e.key === 'Escape'){ e.preventDefault(); e.stopPropagation(); hideForm(true); }
 });
 document.addEventListener('pointerdown', e => {
-  if (!form.hidden && !form.contains(e.target) && !btn.contains(e.target) && !help.contains(e.target)) hideForm(false);
+  if (!form.hidden && !form.contains(e.target) && !askers.some(b => b.contains(e.target)) && !help.contains(e.target)) hideForm(false);
 });
 // The form's ?: how pairs are found and run, in a dialog over it
 $id('repoHelpBtn').addEventListener('click', () => help.showModal());
@@ -292,16 +301,15 @@ form.addEventListener('submit', async e => {
     const said = await openRepo(input.value, { progress: (repo, done, total) => { openBtn.textContent = checking(repo, done, total); } });
     hideForm(false);
     news(loadedNews(said));
+    // Back onto the switch, the repo's first pair now showing
+    if (form.contains(document.activeElement) || document.activeElement === document.body) asker.focus();
   } catch (err) {
     setError(err instanceof RepoError ? err.message : 'The repo did not open. Try again.');
     input.focus();
   } finally { setBusy(false); }
 });
 // Only the unit modes have pairs to show
-document.addEventListener('livetest:mode', () => {
-  btn.hidden = !isCodeMode(mode);
-  if (btn.hidden) hideForm(false);
-});
+document.addEventListener('livetest:mode', () => { if (!isCodeMode(mode)) hideForm(false); });
 // A link to a pair (share.js): the repo is fetched again, then the pair opens
 // detail.opened settles once the repo is in, or did not open
 document.addEventListener('livetest:open-repo', ({ detail }) => { detail.opened = openLinked(detail); });

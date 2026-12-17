@@ -12,7 +12,7 @@ export function setProgress(frac, state, el = progressEl){
   if (frac != null) el.firstElementChild.style.width = `${Math.round(frac * 100)}%`;
 }
 // A short message at the bottom, gone after `ms`. A closable one, for news
-// worth reading (Open GitHub repo's), has a Close button and stays until then.
+// worth reading (Open's, for a GitHub repo), has a Close button and stays until then.
 // msg is text, or nodes to show as they are
 export function toast(msg, { ms = 3000, closable = false } = {}){
   const t = $id('toast');

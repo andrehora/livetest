@@ -198,7 +198,8 @@ export function setCodeView(v){
   markMutants();
   renderLesson();
 }
-document.querySelectorAll('.code-seg [data-codetab]').forEach(b => b.addEventListener('click', () => setCodeView(b.dataset.codetab)));
+// Practice opens a lesson rather than a view (modes.js)
+document.querySelectorAll('.code-seg [data-codetab]:not([data-codetab="practice"])').forEach(b => b.addEventListener('click', () => setCodeView(b.dataset.codetab)));
 
 
 /* ---------- The console ---------- */
@@ -439,7 +440,7 @@ function drawSwitches(){
     pick: (l, f) => ({
       pressed: l.id === cur && f.id === s.framework,
       kept: f.id === session(l.mode).framework,
-      off: lesson ? 'Choose Example to leave the lesson'
+      off: lesson ? 'Lessons are in Python and pytest'
         : !writtenFor(exampleOf(active), f.id, l.mode) && `Not written for ${f.label}`,
     }),
   });

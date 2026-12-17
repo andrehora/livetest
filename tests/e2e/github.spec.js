@@ -1,4 +1,4 @@
-// Open GitHub repo: a repo's code and test files, paired by name, as unit
+// The bar's GitHub: a repo's code and test files, paired by name, as unit
 // examples, each pair's tests run as it loads and only those that pass
 // listed. GitHub is routed to the files below, so these run the same every
 // time; running a Python pair's tests still downloads Python from jsDelivr.
@@ -31,8 +31,9 @@ async function routeGithub(page, files = FILES){
     return files[path] != null ? route.fulfill({ body: files[path], contentType: 'text/plain' }) : route.fulfill({ status: 404, body: '' });
   });
 }
+// The switch's GitHub, before a repo is open in the language on screen, asks for one
 const openRepo = async (page, name) => {
-  await fromMenu(page, '#openRepo');
+  await page.click('#srcGithub');
   await expect(page.locator('#repoInput')).toBeFocused();
   await page.fill('#repoInput', name);
   await page.press('#repoInput', 'Enter');
@@ -79,10 +80,12 @@ test.describe('Open GitHub repo', () => {
     await codeReady(page, /^Python 3\.\d+\.\d+ · pytest/);
     expect(await codeRun(page)).toMatch(/^All 2 tests passed in [\d.]+s$/);
 
-    // JS/TS has the repo's JS pair, in the runner its test file is written for
+    // JS/TS has the repo's JS pair, in the runner its test file is written for:
+    // GitHub goes to it, the repo already open
     await setMode(page, 'javascript');
-    await openRepo(page, REPO);
+    await page.click('#srcGithub');
     await opened(page, 'test/price.spec.js');
+    await expect(page.locator('#repoForm')).toBeHidden();
     await expect(page.locator('#setupBtn')).toHaveAttribute('data-fw', 'mocha');
     await expect(page.locator('#codeTestsEd textarea')).toHaveValue(/require\('\.\/price'\)/);
     expect(errors).toEqual([]);
@@ -122,7 +125,7 @@ test.describe('Open GitHub repo', () => {
 
   test('an example to try fills in the box', async ({ page }) => {
     await openApp(page, { mode: 'python' });
-    await fromMenu(page, '#openRepo');
+    await page.click('#srcGithub');
     await page.click('#repoForm [data-repo="TheAlgorithms/Python"]');
     await expect(page.locator('#repoInput')).toHaveValue('TheAlgorithms/Python');
     await expect(page.locator('#repoInput')).toBeFocused();
@@ -158,12 +161,12 @@ test.describe('Open GitHub repo', () => {
     await expect(page.locator('#repoError')).toHaveText('No public repo octo/nothing on GitHub. Check the spelling.');
     await page.keyboard.press('Escape');
     await expect(page.locator('#repoForm')).toBeHidden();
-    await expect(page.locator('#menuBtn')).toBeFocused();
+    await expect(page.locator('#srcGithub')).toBeFocused();
   });
 
   test('its ? explains how pairs are found, and closing it goes back to the form', async ({ page }) => {
     await openApp(page, { mode: 'python' });
-    await fromMenu(page, '#openRepo');
+    await page.click('#srcGithub');
     await page.click('#repoHelpBtn');
     const help = page.getByRole('dialog', { name: 'Open a GitHub repo' });
     await expect(help).toBeVisible();
@@ -236,7 +239,41 @@ test.describe('Open GitHub repo', () => {
 
   test('is only in the unit modes', async ({ page }) => {
     await openApp(page);
-    await page.click('#menuBtn');
-    await expect(page.locator('#openRepo')).toBeHidden();
+    await expect(page.locator('#srcGithub')).toBeHidden();
+  });
+
+  // The switch says where the code on screen came from, and the picker lists that one's
+  test('the switch follows the repo, and Examples goes back to the example', async ({ page }) => {
+    await routeGithub(page);
+    await openApp(page, { mode: 'python' });
+    await page.click('#nextSite');
+    const example = await page.locator('#siteName').textContent();
+    await openRepo(page, REPO);
+    await opened(page, 'tests/test_cart.py');
+    await expect(page.locator('#srcGithub')).toHaveAttribute('aria-pressed', 'true');
+    await expect(page.locator('#srcExamples')).toHaveAttribute('aria-pressed', 'false');
+    // The picker lists the repo's pairs alone, and its arrows stay in them
+    await page.click('#siteBtn');
+    await expect(page.locator('#siteCount')).toHaveText('1 of 1');
+    await expect(page.locator('#tabs .tab:visible')).toHaveCount(1);
+    // with Open another repo, which asks for one and closes back onto it
+    await page.click('#repoMore');
+    await expect(page.locator('#sitePop')).toBeHidden();
+    await expect(page.locator('#repoInput')).toBeFocused();
+    await page.keyboard.press('Escape');
+    await expect(page.locator('#repoForm')).toBeHidden();
+    await expect(page.locator('#siteBtn')).toBeFocused();
+    await page.click('#nextSite');
+    await expect(page.locator('#siteName')).toHaveText('tests/test_cart.py');
+    // Examples goes back to the example last shown, and GitHub to the pair
+    await page.click('#srcExamples');
+    await expect(page.locator('#siteName')).toHaveText(example);
+    await expect(page.locator('#srcExamples')).toHaveAttribute('aria-pressed', 'true');
+    await page.click('#siteBtn');
+    await expect(page.locator('#tabs .pop-cat', { hasText: REPO })).toBeHidden();
+    await page.keyboard.press('Escape');
+    await page.click('#srcGithub');
+    await expect(page.locator('#siteName')).toHaveText('tests/test_cart.py');
+    await expect(page.locator('#repoForm')).toBeHidden();
   });
 });

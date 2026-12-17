@@ -232,14 +232,23 @@ test('YAML test basics names each idea, with no tabs', async ({ page }) => {
   `);
 });
 
-test('Open GitHub repo asks for owner/name in a form', async ({ page }) => {
+test('the switch says where the code comes from', async ({ page }) => {
   await openApp(page, { hash: '#python#pytest#counter' });
-  await page.click('#menuBtn');
-  await page.click('#openRepo');
-  await expect(page.getByRole('dialog', { name: 'GitHub repo' })).toMatchAriaSnapshot(`
-    - text: GitHub repo
+  await expect(page.locator('#sourceSeg')).toMatchAriaSnapshot(`
+    - group "Where the code comes from":
+      - button "Examples" [pressed]
+      - button "Open"
+      - button "New"
+  `);
+});
+
+test('Open… asks for owner/name in a form', async ({ page }) => {
+  await openApp(page, { hash: '#python#pytest#counter' });
+  await page.click('#srcGithub');
+  await expect(page.getByRole('dialog', { name: 'Open tests from GitHub' })).toMatchAriaSnapshot(`
+    - text: Open tests from GitHub
     - button "How it works"
-    - textbox "GitHub repo"
+    - textbox "Open tests from GitHub"
     - group "Try":
       - group "Python":
         - button "TheAlgorithms/Python"

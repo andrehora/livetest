@@ -1002,14 +1002,17 @@ test.describe('Layout and theming', () => {
     await expect(page.locator('.code-seg [data-codetab="results"]')).toHaveAttribute('aria-pressed', 'true');
   });
 
-  test('a phone keeps the menu\'s New', async ({ page }) => {
-    await openApp(page, { mode: 'python' });
-    await page.click('#menuBtn');
-    await expect(page.locator('#newCode')).toBeVisible();
+  test('a phone keeps the switch, a row of its own the whole width, above the example', async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 });
-    await expect(page.locator('#appMenu')).toBeVisible();
-    await expect(page.locator('#newCode')).toBeVisible();
-    await expect(page.locator('#appMenu .menu-sep')).toBeVisible();
+    await openApp(page, { mode: 'python' });
+    const box = async sel => page.locator(sel).boundingBox();
+    const [seg, picker, bar] = await Promise.all(['#sourceSeg', '.picker', '.appbar'].map(box));
+    await expect(page.locator('#sourceSeg button')).toHaveText(['Examples', 'Open', 'New']);
+    expect(picker.y).toBeGreaterThan(seg.y + seg.height);
+    expect(seg.x).toBeLessThan(bar.x + 14);
+    expect(seg.x + seg.width).toBeGreaterThan(bar.x + bar.width - 14);
+    for (const b of await page.locator('#sourceSeg button').all())
+      expect((await b.boundingBox()).height).toBeGreaterThanOrEqual(34);
   });
 
   test('a phone gets one column, no sideways scrolling, and the example list on screen', async ({ page }) => {
@@ -1081,11 +1084,11 @@ test.describe('Layout and theming', () => {
       await expect(el.locator('svg')).toHaveCount(1);
       expect((await el.boundingBox()).height, `${sel} is too small to tap`).toBeGreaterThanOrEqual(34);
     }
-    // The menu is last, after the repository, and holds New, Open GitHub repo, the theme, the link, Test LiveTest and Reset, in that order
+    // The menu is last, after the repository, and holds the theme, the link, Test LiveTest and Reset, in that order
     const order = await page.$$eval('.appbar .repo-link, .appbar #menuBtn', els => els.map(e => e.id || e.className));
     expect(order).toEqual(['repo-link', 'menuBtn']);
     await page.click('#menuBtn');
-    await expect(page.getByRole('menu', { name: 'Menu' }).locator('[role^="menuitem"]')).toHaveText(['New example', 'Open GitHub repo…', 'Dark theme', 'Copy link', 'Test LiveTest', 'Reset everything']);
+    await expect(page.getByRole('menu', { name: 'Menu' }).locator('[role^="menuitem"]')).toHaveText(['Dark theme', 'Copy link', 'Test LiveTest', 'Reset everything']);
     for (const item of await page.locator('#appMenu [role^="menuitem"]').all())
       expect((await item.boundingBox()).height).toBeGreaterThanOrEqual(34);
   });
@@ -1111,17 +1114,21 @@ test.describe('Layout and theming', () => {
     }
   });
 
-  test('on a phone the language and Example/Practice share the row under the name, the example below', async ({ page }) => {
+  test('on a phone the switch has the row under the name, the language and the example below', async ({ page }) => {
     await openApp(page, { hash: '#javascript#jasmine#stack' });
     for (const width of [320, 360, 390, 700]){
       await page.setViewportSize({ width, height: 844 });
       const box = async sel => page.locator(sel).boundingBox();
-      const [menu, chip, seg, picker, bar] = await Promise.all(['#menuBtn', '#setupBtn', '.practice-seg', '.picker', '.appbar'].map(box));
-      expect(Math.abs(chip.y - seg.y), `${width}px`).toBeLessThan(6);
-      expect(chip.y, `${width}px`).toBeGreaterThan(menu.y + menu.height);
+      const [menu, chip, picker, bar] = await Promise.all(['#menuBtn', '#setupBtn', '.picker', '.appbar'].map(box));
+      const src = await box('#sourceSeg');
+      expect(src.y, `${width}px`).toBeGreaterThan(menu.y + menu.height);
+      expect(chip.y, `${width}px`).toBeGreaterThan(src.y + src.height);
       expect(picker.y, `${width}px`).toBeGreaterThan(chip.y + chip.height);
       expect(chip.x, `${width}px`).toBeLessThan(bar.x + 14);
-      expect(seg.x + seg.width, `${width}px`).toBeGreaterThan(bar.x + bar.width - 14);
+      expect(chip.x + chip.width, `${width}px`).toBeGreaterThan(bar.x + bar.width - 14);
+      // Each of the switch's three keeps its whole name
+      for (const b of await page.locator('#sourceSeg button').all())
+        expect(await b.evaluate(el => el.scrollWidth <= el.clientWidth), `${width}px`).toBe(true);
       // The framework's name stays whole
       expect(await page.locator('#setupFw').evaluate(el => {
         const r = document.createRange(); r.selectNodeContents(el);
@@ -1262,16 +1269,14 @@ test('the app bar menu opens and moves by keyboard, and Escape closes it back on
   await page.keyboard.press('ArrowDown');
   await expect(menu).toBeVisible();
   await expect(btn).toHaveAttribute('aria-expanded', 'true');
-  // New first, as Python offers it, then Open GitHub repo, then the theme
-  await expect(page.locator('#newCode')).toBeFocused();
-  await page.keyboard.press('ArrowDown');
-  await expect(page.locator('#openRepo')).toBeFocused();
-  await page.keyboard.press('ArrowDown');
+  // The theme first, then the link
   await expect(page.locator('#theme')).toBeFocused();
+  await page.keyboard.press('ArrowDown');
+  await expect(page.locator('#share')).toBeFocused();
   await page.keyboard.press('End');
   await expect(page.locator('#reset')).toBeFocused();
   await page.keyboard.press('ArrowDown');
-  await expect(page.locator('#newCode')).toBeFocused();
+  await expect(page.locator('#theme')).toBeFocused();
   await page.keyboard.press('Escape');
   await expect(menu).toBeHidden();
   await expect(btn).toHaveAttribute('aria-expanded', 'false');
@@ -1325,10 +1330,10 @@ test('the setup chip names the language and framework, and its pop-up closes bac
   await btn.click();
   await page.locator('main').click({ position: { x: 5, y: 5 } });
   await expect(pop).toBeHidden();
-  // E2E has no chip, and no Practice
+  // E2E has no chip, and no switch
   await page.click('.area-seg [data-area="html"]');
   await expect(btn).toBeHidden();
-  await expect(page.locator('#practiceBtn')).toBeHidden();
+  await expect(page.locator('#srcPractice')).toBeHidden();
   expect(errors).toEqual([]);
 });
 
@@ -1337,7 +1342,7 @@ test('the app bar keeps its height from Unit to E2E, its controls one height, th
   const { errors } = await openApp(page, { mode: 'python' });
   const height = sel => page.locator(sel).evaluate(el => el.getBoundingClientRect().height);
   const unit = await height('.appbar');
-  for (const sel of ['#setupBtn', '.practice-seg']) expect(await height(sel), sel).toBe(await height('.picker-box'));
+  for (const sel of ['#setupBtn', '.source-seg']) expect(await height(sel), sel).toBe(await height('.picker-box'));
   // The setup chip keeps one width, whatever the pair, as the picker does
   const width = () => page.locator('#setupBtn').evaluate(el => el.getBoundingClientRect().width);
   const narrow = await width();
@@ -1348,6 +1353,28 @@ test('the app bar keeps its height from Unit to E2E, its controls one height, th
   await expect(page.locator('.area-seg [data-area="html"]')).toHaveAttribute('aria-pressed', 'true');
   expect(await height('.appbar')).toBe(unit);
   expect(errors).toEqual([]);
+});
+
+// The switch named at every width: one row while it fits, below that a second
+// row, shared with the example
+test('a desktop\'s bar keeps everything on screen, the switch and the language before the example', async ({ page }) => {
+  await openApp(page, { mode: 'python' });
+  for (const [width, rows] of [[1440, 1], [1280, 1], [1180, 1], [1179, 2], [960, 2]]){
+    await page.setViewportSize({ width, height: 900 });
+    const box = sel => page.locator(sel).boundingBox();
+    const [brand, seg, picker, menu] = await Promise.all(['.brand', '#sourceSeg', '.picker', '#menuBtn'].map(box));
+    expect(menu.x + menu.width, `the menu is off screen at ${width}px`).toBeLessThanOrEqual(width);
+    expect(Math.abs(seg.y - picker.y), `the switch is not beside the example at ${width}px`).toBeLessThan(6);
+    // in the order Examples | Open | New, the language, the example
+    const chip = await box('#setupBtn');
+    expect(Math.abs(chip.y - picker.y), `the language is not beside the example at ${width}px`).toBeLessThan(6);
+    expect(seg.x + seg.width, `${width}px`).toBeLessThanOrEqual(chip.x);
+    expect(chip.x + chip.width, `${width}px`).toBeLessThanOrEqual(picker.x);
+    expect(picker.y > brand.y + brand.height, `${width}px`).toBe(rows === 2);
+    await expect(page.locator('#sourceSeg button')).toHaveText(['Examples', 'Open', 'New']);
+    expect((await box('#srcGithub .lbl')).width, `the switch's words at ${width}px`).toBeGreaterThan(30);
+    expect(await page.evaluate(() => document.documentElement.scrollHeight <= innerHeight), `scrolls at ${width}px`).toBe(true);
+  }
 });
 
 test('the app bar\'s ? shows how to write the YAML, with links to Playwright\'s and Cypress\'s docs', async ({ page }) => {
