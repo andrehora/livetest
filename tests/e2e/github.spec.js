@@ -47,12 +47,13 @@ test.describe('Open GitHub repo', () => {
     await routeGithub(page);
     const { errors } = await openApp(page, { mode: 'python' });
     await openRepo(page, REPO);
-    // While the pairs run, Open says how far it got
-    await expect(page.locator('#repoOpen')).toHaveText(/^Checking \d+ of 3…$/);
+    // While the pairs run, Open is Stop and the line beside it says how far it got
+    await expect(page.locator('#repoOpen')).toHaveText('Stop');
+    await expect(page.locator('#repoStatus')).toHaveText(/^Checking \d+ of 3…$/);
     await opened(page, 'tests/test_cart.py');
     await expect(page.locator('#repoForm')).toBeHidden();
     // The news says what loaded and what passed, and stays until closed (or 10 seconds pass)
-    await expect(page.locator('#toast')).toContainText(`Found 3 tests in ${REPO}. 2 passed.`);
+    await expect(page.locator('#toast')).toContainText(`Found 3 test files in ${REPO}. 2 passed.`);
     await expect(page.locator('#toast .toast-pass')).toHaveText('2 passed.');
     await page.waitForTimeout(2500);
     await expect(page.locator('#toast')).toHaveClass(/show/);
@@ -89,6 +90,52 @@ test.describe('Open GitHub repo', () => {
     await expect(page.locator('#setupBtn')).toHaveAttribute('data-fw', 'mocha');
     await expect(page.locator('#codeTestsEd textarea')).toHaveValue(/require\('\.\/price'\)/);
     expect(errors).toEqual([]);
+  });
+
+  test('Stop, or Esc, stops a repo loading, and lists none of it', async ({ page }) => {
+    await routeGithub(page);
+    // The files never come, so the repo loads until stopped
+    await page.route('https://raw.githubusercontent.com/**', () => {});
+    await openApp(page, { mode: 'python' });
+    await openRepo(page, REPO);
+    const open = page.locator('#repoOpen'), status = page.locator('#repoStatus');
+    await expect(open).toHaveText('Stop');
+    await expect(status).toHaveText(/^Checking 0 of 3…$/);
+    await open.click();
+    await expect(status).toHaveText('Stopped. Press Open to start again.');
+    await expect(open).toHaveText('Open');
+    await expect(page.locator('#repoError')).toBeEmpty();
+    await expect(page.locator('#repoInput')).toBeFocused();
+    // Open starts again; Esc stops it, and leaves the form open
+    await page.press('#repoInput', 'Enter');
+    await expect(open).toHaveText('Stop');
+    await page.keyboard.press('Escape');
+    await expect(status).toHaveText('Stopped. Press Open to start again.');
+    await expect(page.locator('#repoForm')).toBeVisible();
+    await page.click('#repoCancel');
+    await page.click('#siteBtn');
+    await expect(page.locator('#tabs .pop-cat', { hasText: REPO })).toHaveCount(0);
+  });
+
+  test('a repo with over 100 pairs, or too many files to list, is not checked', async ({ page }) => {
+    const many = Object.fromEntries(Array.from({ length: 101 }, (_, i) => [[`m${i}.py`, ''], [`test_m${i}.py`, '']]).flat());
+    await routeGithub(page, many);
+    const fetched = [];
+    page.on('request', r => { if (r.url().startsWith('https://raw.githubusercontent.com/')) fetched.push(r.url()); });
+    await openApp(page, { mode: 'python' });
+    await openRepo(page, REPO);
+    await expect(page.locator('#repoError')).toHaveText(`${REPO} has 101 test files. LiveTest opens repos with up to 100. Try a smaller repo.`);
+    await expect(page.locator('#repoOpen')).toHaveText('Open');
+    // GitHub cut the list short
+    await page.unroute('https://api.github.com/**');
+    await page.route('https://api.github.com/**', route => {
+      const url = new URL(route.request().url());
+      if (url.pathname === `/repos/${REPO}`) return route.fulfill({ json: { full_name: REPO, default_branch: 'main' } });
+      return route.fulfill({ json: { tree: [{ path: 'a.py', type: 'blob' }, { path: 'test_a.py', type: 'blob' }], truncated: true } });
+    });
+    await page.press('#repoInput', 'Enter');
+    await expect(page.locator('#repoError')).toHaveText(`${REPO} has too many files for GitHub to list. Try a smaller repo.`);
+    expect(fetched).toEqual([]);
   });
 
   test('a link to a pair fetches the repo again and opens it', async ({ page }) => {
@@ -176,7 +223,7 @@ test.describe('Open GitHub repo', () => {
     await opened(page, 'tests/test_cart.py');
     await expect(page.locator('#codeCat')).toHaveText(REPO);
     await expect.poll(() => new URL(page.url()).hash).toBe(`#python#pytest#github:${REPO}:tests/test_cart.py`);
-    await expect(page.locator('#toast')).toContainText(`Found 3 tests in ${REPO}. 2 passed.`);
+    await expect(page.locator('#toast')).toContainText(`Found 3 test files in ${REPO}. 2 passed.`);
     await page.waitForTimeout(2500);
     await expect(page.locator('#toast')).toHaveClass(/show/);
   });
@@ -235,7 +282,7 @@ test.describe('Open GitHub repo', () => {
     await opened(page, 'src/total.test.ts');
     expect(await page.evaluate(() => window.livetest.modes.get())).toBe('javascript');
     await expect(page.locator('#setupBtn')).toHaveAttribute('data-fw', 'jasmine');
-    await expect(page.locator('#toast')).toContainText(`Found 1 test in ${REPO}. 1 passed.`);
+    await expect(page.locator('#toast')).toContainText(`Found 1 test file in ${REPO}. 1 passed.`);
     // Jest's test.each and toStrictEqual run on Jasmine
     await expect(page.locator('#codeState')).toHaveText(/Jasmine/, { timeout: CODE_LOAD });
     expect(await codeRun(page)).toMatch(/^All 2 tests passed in [\d.]+s$/);
@@ -245,7 +292,7 @@ test.describe('Open GitHub repo', () => {
     await routeGithub(page, { 'a.js': 'module.exports = 1;\n', 'a.test.js': "it('fails', () => { expect(require('./a')).toBe(2); });\n" });
     await openApp(page, { mode: 'javascript' });
     await openRepo(page, REPO);
-    await expect(page.locator('#repoError')).toHaveText(`Found 1 test in ${REPO}. None passed.`, { timeout: CODE_LOAD });
+    await expect(page.locator('#repoError')).toHaveText(`Found 1 test file in ${REPO}. None passed.`, { timeout: CODE_LOAD });
   });
 
   test('its tests, large, offer only its own language', async ({ page }) => {
@@ -316,7 +363,7 @@ test.describe('Open GitHub repo', () => {
     const { errors } = await openApp(page, { mode: 'javascript' });
     await openRepo(page, REPO);
     await opened(page, 'src/__test__/caesar.test.js');
-    await expect(page.locator('#toast')).toContainText(`Found 1 test in ${REPO}. 1 passed.`);
+    await expect(page.locator('#toast')).toContainText(`Found 1 test file in ${REPO}. 1 passed.`);
     await expect(page.locator('#codeTestsEd textarea')).toHaveValue(/from '\.\/caesar'/);
     expect(await codeRun(page)).toMatch(/^All 2 tests passed in [\d.]+s$/);
     expect(errors).toEqual([]);

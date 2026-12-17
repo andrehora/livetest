@@ -3,6 +3,7 @@ import { setMode } from '../modes.js';
 import { applyFramework } from '../share.js';
 import { mode } from '../state.js';
 import { toast } from '../ui.js';
+import { holdWidth } from '../util.js';
 import { selectExample } from './code.js';
 import { CODE_MODES, addExamples, codeModeOf, inLang, isCodeMode, isPractice, session } from './core.js';
 import { detectFramework, githubId, pairFiles, parseRepo, rewriteImports } from './repo.js';
@@ -26,10 +27,13 @@ const MODE_OF = { python: 'python', js: 'javascript', ts: 'javascript' };
 
 // What went wrong, worded for the person who typed the name
 export class RepoError extends Error {}
-async function get(url, repo, as = 'json'){
+// Loading stopped by the person who started it (the form's Stop)
+export class Stopped extends Error {}
+const halt = signal => { if (signal?.aborted) throw new Stopped(); };
+async function get(url, repo, as = 'json', signal = null){
   let r;
-  try { r = await fetch(url); }
-  catch { throw new RepoError('GitHub did not answer. Check your connection, then try again.'); }
+  try { r = await fetch(url, { signal }); }
+  catch { halt(signal); throw new RepoError('GitHub did not answer. Check your connection, then try again.'); }
   if (r.status === 404) throw new RepoError(`No public repo ${repo} on GitHub. Check the spelling.`);
   if (r.status === 403 || r.status === 429) throw new RepoError("GitHub's limit of 60 requests an hour was reached. Try again later.");
   if (!r.ok) throw new RepoError(`GitHub answered ${r.status}. Try again later.`);
@@ -62,13 +66,14 @@ export function forgetRepos(){
 
 // One pair's entry: its files fetched once, the test file's imports pointed
 // at the code beside it, and its framework read off the test file. Its files
-// are kept for the session only once it passed (`passed`, or keepFiles())
-function entryOf(repo, branch, pair, passed = false){
+// are kept for the session only once it passed (`passed`, or keepFiles()).
+// `signal` stops its fetches while it is checked
+function entryOf(repo, branch, pair, passed = false, signal = null){
   const cache = {}, texts = {};
   const at = which => fileKey(repo, branch, pair[which]);
   const fetchFile = which => (cache[which] ||= (async () => {
     if (typeof kept.files[at(which)] === 'string') return kept.files[at(which)];
-    const text = texts[which] = await get(`${RAW}${repo}/${encodePath(branch)}/${encodePath(pair[which])}`, repo, 'text');
+    const text = texts[which] = await get(`${RAW}${repo}/${encodePath(branch)}/${encodePath(pair[which])}`, repo, 'text', signal);
     if (passed){ kept.files[at(which)] = text; keep(); }
     return text;
   })().catch(e => { delete cache[which]; throw e; }));
@@ -99,9 +104,12 @@ function entryOf(repo, branch, pair, passed = false){
    quietly, in workers of their own, so the panels stay free meanwhile. A pair
    whose tests all pass is an example; one that fails, does not load or runs
    too long is left out. */
+// A repo with more pairs than this is not checked: each pair is two files
+// fetched and a run, and more would take minutes
+export const MAX_PAIRS = 100;
 // A pair whose tests run longer than this is left out: its worker is thrown away
 const TOO_LONG = { python: 30000, javascript: 10000 };
-function checker(m, fw, lang){
+function checker(m, fw, lang, signal){
   let w, ready, answer = null;
   const boot = () => {
     w = CODE_MODES[m].worker(fw, lang);
@@ -119,10 +127,13 @@ function checker(m, fw, lang){
   return {
     async check(msg){
       try { await ready; } catch { return null; }
+      // Stopped: the answer is not waited for (checkAll throws, and closes the worker)
       return new Promise(resolve => {
+        const stop = () => answer?.(null);
         const timer = setTimeout(() => { answer = null; w.terminate(); boot(); resolve(null); }, TOO_LONG[m]);
-        answer = r => { clearTimeout(timer); answer = null; resolve(r); };
-        w.postMessage(msg);
+        answer = r => { clearTimeout(timer); signal?.removeEventListener('abort', stop); answer = null; resolve(r); };
+        signal?.addEventListener('abort', stop);
+        if (signal?.aborted) stop(); else w.postMessage(msg);
       });
     },
     close: () => w.terminate()
@@ -130,34 +141,50 @@ function checker(m, fw, lang){
 }
 const passes = results => !!results && Object.keys(results).length > 0 && Object.values(results).every(Boolean);
 const base = path => path.slice(path.lastIndexOf('/') + 1);
-// Each pair's files fetched, a few at a time, its framework read off its tests
-async function fetchAll(entries){
+// Each pair's files fetched, a few at a time, its framework read off its
+// tests: `x.files` settles once they are in (null if they did not load, or
+// it was stopped first). `boot(x)` once a pair's framework is known, so its
+// runner starts while the rest are fetched.
+function fetchAll(entries, signal, boot){
+  const settle = entries.map(x => { let done; x.files = new Promise(r => { done = r; }); return done; });
   let i = 0;
   const one = async () => {
-    while (i < entries.length){
-      const x = entries[i++], gh = x.entry.github;
-      try { await gh.detect(); x.files = { code: await gh.load('code'), tests: await gh.load('tests') }; }
-      catch { x.files = null; }
+    while (i < entries.length && !signal?.aborted){
+      const k = i++, gh = entries[k].entry.github;
+      try {
+        await gh.detect();
+        boot(entries[k]);
+        settle[k]({ code: await gh.load('code'), tests: await gh.load('tests') });
+      } catch { settle[k](null); }
     }
   };
-  await Promise.all(Array.from({ length: 8 }, one));
+  const rest = () => settle.forEach(done => done(null));
+  signal?.addEventListener('abort', rest, { once: true });     // the checks stop at once, their workers closed
+  Promise.all(Array.from({ length: 8 }, one)).then(rest);
 }
-// Every pair checked, one after another; `progress(done, total)` after each
-async function checkAll(repo, branch, pairs, progress){
-  const entries = pairs.map(pair => ({ pair, entry: entryOf(repo, branch, pair) }));
-  progress(0, entries.length);
-  await fetchAll(entries);
+// Every pair checked, one after another, each once its files are in;
+// `progress(done, total)` after each. Stopped (`signal`), it throws Stopped,
+// its workers thrown away
+async function checkAll(repo, branch, pairs, progress, signal){
+  const entries = pairs.map(pair => ({ pair, entry: entryOf(repo, branch, pair, false, signal) }));
   const checkers = new Map();
+  const runner = x => {
+    const m = MODE_OF[x.pair.lang], fw = x.entry.github.framework, at = `${m}/${fw}/${x.pair.lang}`;
+    if (!checkers.has(at) && !signal?.aborted) checkers.set(at, checker(m, fw, x.pair.lang, signal));
+    return checkers.get(at);
+  };
+  progress(0, entries.length);
+  fetchAll(entries, signal, runner);
   let done = 0;
   try {
     for (const x of entries){
-      const gh = x.entry.github, m = MODE_OF[x.pair.lang], fw = gh.framework;
-      if (x.files){
-        const at = `${m}/${fw}/${x.pair.lang}`;
-        if (!checkers.has(at)) checkers.set(at, checker(m, fw, x.pair.lang));
-        const code = base(x.pair.code), tests = base(x.pair.tests);
-        const results = await checkers.get(at).check({ check: true, example: githubId(repo, x.pair.tests),
-          files: { [code]: x.files.code, [tests]: x.files.tests }, target: tests, framework: fw });
+      const files = await x.files;
+      halt(signal);
+      if (files){
+        const fw = x.entry.github.framework, code = base(x.pair.code), tests = base(x.pair.tests);
+        const results = await runner(x).check({ check: true, example: githubId(repo, x.pair.tests),
+          files: { [code]: files.code, [tests]: files.tests }, target: tests, framework: fw });
+        halt(signal);
         x.ok = passes(results);
       }
       progress(++done, entries.length);
@@ -169,14 +196,24 @@ async function checkAll(repo, branch, pairs, progress){
 // Each repo listed once, by its name in any case: what it added to each
 // mode, and how many of its pairs were checked and passed
 const loaded = new Map();
-async function fetchRepo(name, progress){
-  const info = await get(API + name, name);
+// Stopped, it gives up at once, whatever it was waiting for
+async function fetchRepo(name, progress, signal){
+  const stopped = new Promise((_, reject) => signal?.addEventListener('abort', () => reject(new Stopped()), { once: true }));
+  stopped.catch(() => {});
+  try { return await Promise.race([fetchChecked(name, progress, signal), stopped]); }
+  catch (e) { halt(signal); throw e; }               // a body cut short by Stop is Stopped too
+}
+async function fetchChecked(name, progress, signal){
+  const info = await get(API + name, name, 'json', signal);
   const repo = info.full_name, branch = info.default_branch;
-  const tree = await get(`${API}${repo}/git/trees/${encodeURIComponent(branch)}?recursive=1`, repo);
+  const tree = await get(`${API}${repo}/git/trees/${encodeURIComponent(branch)}?recursive=1`, repo, 'json', signal);
+  // GitHub lists only so many files: a repo cut short would miss pairs unsaid
+  if (tree.truncated) throw new RepoError(`${repo} has too many files for GitHub to list. Try a smaller repo.`);
   const pairs = pairFiles((tree.tree || []).filter(t => t.type === 'blob').map(t => t.path));
   if (!pairs.length) throw new RepoError(`No pairs in ${repo}. A test file pairs with its code by name: app.py and test_app.py, or app.js and app.test.js.`);
-  const passed = await checkAll(repo, branch, pairs, (done, total) => progress?.(repo, done, total));
-  if (!passed.length) throw new RepoError(`Found ${pairs.length} ${pairs.length === 1 ? 'test' : 'tests'} in ${repo}. None passed.`);
+  if (pairs.length > MAX_PAIRS) throw new RepoError(`${repo} has ${pairs.length} test files. LiveTest opens repos with up to ${MAX_PAIRS}. Try a smaller repo.`);
+  const passed = await checkAll(repo, branch, pairs, (done, total) => progress?.(repo, done, total), signal);
+  if (!passed.length) throw new RepoError(`Found ${pairs.length} ${pairs.length === 1 ? 'test file' : 'test files'} in ${repo}. None passed.`);
   const kept1 = { repo, branch, pairs: passed.map(x => x.pair), total: pairs.length };
   kept.repos = [...kept.repos.filter(r => r.repo !== repo), kept1];
   for (const x of passed) x.entry.github.keepFiles();
@@ -207,11 +244,12 @@ export function restoreRepos(){
 // Opens a repo in the code mode on screen, on `select` if it is one of its
 // pairs that passed, else on its first; `hash`, a link being opened, then
 // names the framework. `progress(repo, done, total)` while its pairs are checked.
-export async function openRepo(text, { select = null, hash = null, progress = null } = {}){
+// `signal` stops it: it throws Stopped, and the repo is not listed.
+export async function openRepo(text, { select = null, hash = null, progress = null, signal = null } = {}){
   const name = parseRepo(text);
   if (!name) throw new RepoError('Type the repo as owner/name, for example TheAlgorithms/Python.');
   const key = name.toLowerCase();
-  if (!loaded.has(key)) loaded.set(key, fetchRepo(name, progress).catch(e => { loaded.delete(key); throw e; }));
+  if (!loaded.has(key)) loaded.set(key, fetchRepo(name, progress, signal).catch(e => { loaded.delete(key); throw e; }));
   const { repo, ids, total, passed } = await loaded.get(key);
   const said = { repo, total, passed };
   let m = codeModeOf(mode);
@@ -236,7 +274,7 @@ const news = text => toast(text, { ms: 10000, closable: true });
 const loadedNews = ({ repo, total, passed }) => {
   const said = document.createDocumentFragment();
   const ok = Object.assign(document.createElement('span'), { className: 'toast-pass', textContent: `${passed} passed.` });
-  said.append(`Found ${total} ${total === 1 ? 'test' : 'tests'} in ${repo}. `, ok);
+  said.append(`Found ${total} ${total === 1 ? 'test file' : 'test files'} in ${repo}. `, ok);
   return said;
 };
 const checking = (repo, done, total) => `Checking ${done} of ${total}…`;
@@ -247,7 +285,7 @@ const checking = (repo, done, total) => `Checking ${done} of ${total}…`;
    Open while it shows: livetest:repo-form); it closes back onto the
    switch's Open, or the picker that held Open another repo. */
 const form = $id('repoForm'), input = $id('repoInput');
-const errorEl = $id('repoError'), openBtn = $id('repoOpen'), help = $id('repoHelp');
+const errorEl = $id('repoError'), openBtn = $id('repoOpen'), help = $id('repoHelp'), statusEl = $id('repoStatus');
 const askers = [$id('srcGithub'), $id('repoMore')];
 let asker = askers[0];
 const setError = text => {
@@ -260,6 +298,7 @@ function showForm(from){
   showTry();
   document.dispatchEvent(new CustomEvent('livetest:repo-form', { detail: { open: true } }));
   setError('');
+  if (!busy) statusEl.textContent = '';
   input.focus();
   input.select();
 }
@@ -269,17 +308,28 @@ function hideForm(refocus){
   document.dispatchEvent(new CustomEvent('livetest:repo-form', { detail: { open: false } }));
   if (refocus) asker.focus();
 }
-let busy = false;
+// While a repo loads, Open is Stop, as wide as it was, and the line beside it
+// says how far it got. Stop, Esc or Cancel stops it.
+let busy = null;                                     // the loading's AbortController
 const setBusy = b => {
   busy = b;
-  openBtn.disabled = b;
-  openBtn.textContent = b ? 'Opening…' : 'Open';
-  form.setAttribute('aria-busy', String(b));
+  holdWidth(openBtn, !!b);
+  openBtn.type = b ? 'button' : 'submit';            // Enter in the box does not stop it
+  openBtn.classList.toggle('primary', !b);
+  openBtn.textContent = b ? 'Stop' : 'Open';
+  openBtn.title = b ? 'Stop (Esc)' : '';
+  form.setAttribute('aria-busy', String(!!b));
+  if (b) statusEl.textContent = 'Opening…';
 };
+const stopLoading = () => { busy?.abort(); };
+// Once stopped it is Open again before the click is done: the click must not submit
+openBtn.addEventListener('click', e => { if (busy){ e.preventDefault(); stopLoading(); } });
 document.addEventListener('livetest:ask-repo', ({ detail }) => showForm(detail?.from));
-$id('repoCancel').addEventListener('click', () => hideForm(true));
+$id('repoCancel').addEventListener('click', () => { stopLoading(); hideForm(true); });
 form.addEventListener('keydown', e => {
-  if (e.key === 'Escape'){ e.preventDefault(); e.stopPropagation(); hideForm(true); }
+  if (e.key !== 'Escape') return;
+  e.preventDefault(); e.stopPropagation();
+  if (busy) stopLoading(); else hideForm(true);
 });
 document.addEventListener('pointerdown', e => {
   if (!form.hidden && !form.contains(e.target) && !askers.some(b => b.contains(e.target)) && !help.contains(e.target)) hideForm(false);
@@ -288,7 +338,7 @@ document.addEventListener('pointerdown', e => {
 $id('repoHelpBtn').addEventListener('click', () => help.showModal());
 $id('repoHelpClose').addEventListener('click', () => help.close());
 help.addEventListener('click', e => { if (e.target === help) help.close(); });
-input.addEventListener('input', () => setError(''));
+input.addEventListener('input', () => { setError(''); if (!busy) statusEl.textContent = ''; });
 // An example to try puts its name in the box, for Open to open
 form.querySelectorAll('[data-repo]').forEach(b => b.addEventListener('click', () => {
   input.value = b.dataset.repo;
@@ -319,17 +369,21 @@ more.addEventListener('click', () => {
 form.addEventListener('submit', async e => {
   e.preventDefault();
   if (busy) return;
-  setBusy(true);
+  const stopper = new AbortController();
+  setBusy(stopper);
   try {
-    const said = await openRepo(input.value, { progress: (repo, done, total) => { openBtn.textContent = checking(repo, done, total); } });
+    const said = await openRepo(input.value, { signal: stopper.signal,
+      progress: (repo, done, total) => { statusEl.textContent = checking(repo, done, total); } });
+    statusEl.textContent = '';
     hideForm(false);
     news(loadedNews(said));
     // Back onto the switch, the repo's first pair now showing
     if (form.contains(document.activeElement) || document.activeElement === document.body) asker.focus();
   } catch (err) {
-    setError(err instanceof RepoError ? err.message : 'The repo did not open. Try again.');
-    input.focus();
-  } finally { setBusy(false); }
+    statusEl.textContent = err instanceof Stopped ? 'Stopped. Press Open to start again.' : '';
+    if (!(err instanceof Stopped)) setError(err instanceof RepoError ? err.message : 'The repo did not open. Try again.');
+    if (!form.hidden) input.focus();
+  } finally { setBusy(null); }
 });
 // Only the unit modes have pairs to show
 document.addEventListener('livetest:mode', () => { if (!isCodeMode(mode)) hideForm(false); });

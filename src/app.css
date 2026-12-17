@@ -143,7 +143,8 @@ svg.i{width:16px;height:16px;flex:none;stroke:currentColor;fill:none;stroke-widt
 .repo-try:not(.all) .repo-try-row > span{display:none}
 .repo-form .err{margin:0}
 .repo-form .err:empty{display:none}
-.repo-actions{display:flex;justify-content:flex-end;gap:8px}
+.repo-actions{display:flex;justify-content:flex-end;align-items:center;gap:8px}
+.repo-status{margin:0 auto 0 0;color:var(--muted);font-size:var(--small-font)}
 /* LiveTest testing itself: the copy in the frame cannot open itself again */
 [data-embedded] #selfTest{display:none}
 /* The theme's switch says it is on with a tick, not its colour alone */

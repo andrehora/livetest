@@ -59,18 +59,12 @@
               <button type="button" class="small" data-repo="TheAlgorithms/Python">TheAlgorithms/Python</button>
               <button type="button" class="small" data-repo="faif/python-patterns" data-more hidden>faif/python-patterns</button>
               <button type="button" class="small" data-repo="mahmoud/boltons" data-more hidden>mahmoud/boltons</button>
-              <button type="button" class="small" data-repo="realpython/materials" data-more hidden>realpython/materials</button>
             </div>
           </div>
           <div class="repo-try-row" role="group" aria-label="JavaScript" data-lang="js">
             <span aria-hidden="true">JavaScript</span>
             <div class="repo-try-list">
               <button type="button" class="small" data-repo="mgechev/javascript-algorithms">mgechev/javascript-algorithms</button>
-              <button type="button" class="small" data-repo="amejiarosario/dsa.js-data-structures-algorithms-javascript" data-more hidden
-                aria-label="amejiarosario/dsa.js-data-structures-algorithms-javascript"
-                title="amejiarosario/dsa.js-data-structures-algorithms-javascript">amejiarosario/dsa.js</button>
-              <button type="button" class="small" data-repo="TheAlgorithms/JavaScript" data-more hidden>TheAlgorithms/JavaScript</button>
-              <button type="button" class="small" data-repo="trekhleb/javascript-algorithms" data-more hidden>trekhleb/javascript-algorithms</button>
             </div>
           </div>
           <div class="repo-try-row" role="group" aria-label="TypeScript" data-lang="ts">
@@ -89,6 +83,7 @@
         </div>
         <p id="repoError" class="err" role="alert"></p>
         <div class="repo-actions">
+          <p id="repoStatus" class="repo-status" role="status"></p>
           <button type="button" id="repoCancel" class="ghost small">Cancel</button>
           <button type="submit" id="repoOpen" class="primary small">Open</button>
         </div>
@@ -541,6 +536,7 @@
       <section class="guide-sec">
         <h3>3. Only the passing pairs are kept</h3>
         <p>LiveTest runs each pair's tests and keeps only those that pass.</p>
+        <p>A repo with more than 100 pairs is too large to open.</p>
       </section>
       <section class="guide-sec">
         <h3>4. See the loaded tests</h3>
