@@ -18,7 +18,10 @@ test('the four frameworks, each with one sample per idea', () => {
     assert.deepEqual(GUIDE[fw].sections.map(s => s.title), SECTIONS, fw);
     for (const s of GUIDE[fw].sections){
       assert.ok(s.text && s.code && s.links.length, `${fw}: ${s.text}`);
-      assert.ok(!/(^|\n)\s*(#|\/\/)/.test(s.code), `${fw} has no comments`);
+      for (const { text, code } of [s, ...(s.more ?? [])]){
+        assert.ok(text && code, `${fw}: ${s.title}`);
+        assert.ok(!/(^|\n)\s*(#|\/\/)/.test(code), `${fw} has no comments`);
+      }
     }
   }
 });
@@ -35,7 +38,7 @@ test('every link is its framework\'s own docs, over https', () => {
 
 test('the JavaScript samples parse', () => {
   for (const fw of ['jasmine', 'mocha']){
-    for (const { code } of GUIDE[fw].sections) assert.doesNotThrow(() => new Script(code), code);
+    for (const { code } of GUIDE[fw].sections.flatMap(s => [s, ...(s.more ?? [])])) assert.doesNotThrow(() => new Script(code), code);
   }
 });
 
@@ -58,4 +61,16 @@ test('every YAML sample is a test the editor accepts, linked to Playwright\'s an
   const html = renderGuide(YAML_GUIDE);
   assert.match(html, /<i class="act">click<\/i>/);
   assert.match(html, /href="https:\/\/playwright\.dev\/docs\/locators"/);
+});
+
+test('the Mock idea shows two examples apart: a replacement that answers, and a mock whose calls are checked', () => {
+  for (const fw of ORDER){
+    const s = GUIDE[fw].sections.find(x => x.title === 'Mock');
+    assert.equal(s.more.length, 1, fw);
+    assert.match(s.code, /greeting\(\)/, `${fw}: the first checks the result`);
+    assert.doesNotMatch(s.code, /[Cc]alled/, `${fw}: and no calls`);
+    assert.match(s.more[0].code, /[Cc]alled/, `${fw}: the second checks a call`);
+  }
+  const html = renderGuide(GUIDE.pytest);
+  assert.equal((html.match(/<section class="guide-sec">[\s\S]*?<\/section>/g).at(-1).match(/<pre /g) || []).length, 2);
 });

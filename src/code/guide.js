@@ -41,8 +41,10 @@ export const GUIDE = {
       { text: '`@pytest.mark.skip` skips a test; `skipif` skips it only when a condition holds.',
         code: '@pytest.mark.skip(reason="not written yet")\ndef test_exports_a_file():\n    ...\n\n@pytest.mark.skipif(sys.platform == "win32", reason="not on Windows")\ndef test_finds_paths():\n    ...',
         links: [{ label: 'Skipping', url: `${PYTEST}how-to/skipping.html` }] },
-      { text: '`monkeypatch.setattr` replaces a function for one test. A `Mock` takes its place and records each call; `assert_called_once_with` checks one.',
-        code: 'from unittest.mock import Mock\n\ndef test_sends_a_welcome(monkeypatch):\n    send = Mock(return_value=True)\n    monkeypatch.setattr(mailer, "send", send)\n    signup("ana@example.test")\n    send.assert_called_once_with("ana@example.test")',
+      { text: '`monkeypatch.setattr` replaces a function for one test, here with one that gives a fixed answer; the test checks the result.',
+        code: 'def test_greets_in_the_morning(monkeypatch):\n    monkeypatch.setattr(clock, "hour", lambda: 9)\n    assert greeting() == "Good morning"',
+        more: [{ text: 'A `Mock` records each call made to it; `assert_called_once_with` checks one. Pass it in where the code expects a collaborator.',
+          code: 'from unittest.mock import Mock\n\ndef test_tells_the_phone():\n    phone = Mock()\n    Doorbell(phone).ring("Ana")\n    phone.notify.assert_called_once_with("Ana is at the door")' }],
         links: [{ label: 'monkeypatch', url: `${PYTEST}how-to/monkeypatch.html` }, { label: 'Mock', url: `${MOCK}#unittest.mock.Mock` }] }
     ]
   },
@@ -67,8 +69,10 @@ export const GUIDE = {
       { text: '`@unittest.skip` skips a test; `skipIf` skips it only when a condition holds.',
         code: '@unittest.skip("not written yet")\ndef test_exports_a_file(self):\n    ...\n\n@unittest.skipIf(sys.platform == "win32", "not on Windows")\ndef test_finds_paths(self):\n    ...',
         links: [{ label: 'Skipping tests', url: `${UNITTEST}#skipping-tests-and-expected-failures` }] },
-      { text: '`patch.object` replaces a function inside its `with` block. The `Mock` it gives records each call; `assert_called_once_with` checks one.',
-        code: 'from unittest.mock import patch\n\ndef test_sends_a_welcome(self):\n    with patch.object(mailer, "send", return_value=True) as send:\n        signup("ana@example.test")\n    send.assert_called_once_with("ana@example.test")',
+      { text: '`patch.object` replaces a function inside its `with` block, here with one that gives a fixed answer; the test checks the result.',
+        code: 'from unittest.mock import patch\n\ndef test_greets_in_the_morning(self):\n    with patch.object(clock, "hour", return_value=9):\n        self.assertEqual(greeting(), "Good morning")',
+        more: [{ text: 'A `Mock` records each call made to it; `assert_called_once_with` checks one. Pass it in where the code expects a collaborator.',
+          code: 'from unittest.mock import Mock\n\ndef test_tells_the_phone(self):\n    phone = Mock()\n    Doorbell(phone).ring("Ana")\n    phone.notify.assert_called_once_with("Ana is at the door")' }],
         links: [{ label: 'patch.object', url: `${MOCK}#patch-object` }, { label: 'Mock', url: `${MOCK}#unittest.mock.Mock` }] }
     ]
   },
@@ -93,9 +97,11 @@ export const GUIDE = {
       { text: '`xit` skips a test; `xdescribe` skips a group, and `fit` runs only that test.',
         code: 'xit("exports a file", () => {});\n\nxdescribe("paths", () => {});\n\nfit("finds paths", () => {});',
         links: [{ label: 'xit', url: `${JASMINE}api/edge/global.html#xit` }, { label: 'fit', url: `${JASMINE}api/edge/global.html#fit` }] },
-      { text: '`spyOn` replaces a method for one test and records each call; `toHaveBeenCalledWith` checks one. `jasmine.createSpy` makes a new function that does the same.',
-        code: 'it("sends a welcome", () => {\n  spyOn(mailer, "send").and.returnValue(true);\n  signup("ana@example.test");\n  expect(mailer.send).toHaveBeenCalledWith("ana@example.test");\n});',
-        links: [{ label: 'spyOn', url: `${JASMINE}api/edge/global.html#spyOn` }, { label: 'createSpy', url: `${JASMINE}api/edge/jasmine.html#.createSpy` }] }
+      { text: '`spyOn` replaces a method for one test; `and.returnValue` gives it a fixed answer, and the test checks the result.',
+        code: 'it("greets in the morning", () => {\n  spyOn(clock, "hour").and.returnValue(9);\n  expect(greeting()).toBe("Good morning");\n});',
+        more: [{ text: '`jasmine.createSpyObj` makes an object whose methods record each call; `toHaveBeenCalledWith` checks one. Pass it in where the code expects a collaborator.',
+          code: 'it("tells the phone", () => {\n  const phone = jasmine.createSpyObj("phone", ["notify"]);\n  new Doorbell(phone).ring("Ana");\n  expect(phone.notify).toHaveBeenCalledWith("Ana is at the door");\n});' }],
+        links: [{ label: 'spyOn', url: `${JASMINE}api/edge/global.html#spyOn` }, { label: 'createSpyObj', url: `${JASMINE}api/edge/jasmine.html#.createSpyObj` }] }
     ]
   },
   mocha: {
@@ -119,9 +125,11 @@ export const GUIDE = {
       { text: '`it.skip` skips a test; `describe.skip` skips a group, and `it.only` runs only that test.',
         code: 'it.skip("exports a file", () => {});\n\ndescribe.skip("paths", () => {});\n\nit.only("finds paths", () => {});',
         links: [{ label: 'Skipping', url: `${MOCHA}declaring/inclusive-tests/` }] },
-      { text: 'Mocha mocks with Sinon: `sinon.stub` replaces a method and records each call, `sinon.assert.calledWith` checks one, and `sinon.restore` puts it back after each test.',
-        code: 'const sinon = require("sinon");\n\nafterEach(() => {\n  sinon.restore();\n});\n\nit("sends a welcome", () => {\n  sinon.stub(mailer, "send").returns(true);\n  signup("ana@example.test");\n  sinon.assert.calledWith(mailer.send, "ana@example.test");\n});',
-        links: [{ label: 'Stubs', url: `${SINON}stubs` }, { label: 'Assertions', url: `${SINON}assertions` }] }
+      { text: 'Mocha replaces with Sinon: `sinon.stub` replaces a method with one that gives a fixed answer, and `sinon.restore` puts it back after each test; the test checks the result.',
+        code: 'const sinon = require("sinon");\n\nafterEach(() => {\n  sinon.restore();\n});\n\nit("greets in the morning", () => {\n  sinon.stub(clock, "hour").returns(9);\n  expect(greeting()).to.equal("Good morning");\n});',
+        more: [{ text: '`sinon.spy()` makes a function that records each call; `sinon.assert.calledWith` checks one. Pass it in where the code expects a collaborator.',
+          code: 'it("tells the phone", () => {\n  const phone = { notify: sinon.spy() };\n  new Doorbell(phone).ring("Ana");\n  sinon.assert.calledWith(phone.notify, "Ana is at the door");\n});' }],
+        links: [{ label: 'Stubs', url: `${SINON}stubs` }, { label: 'Spies', url: `${SINON}spies` }, { label: 'Assertions', url: `${SINON}assertions` }] }
     ]
   }
 };

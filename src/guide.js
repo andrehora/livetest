@@ -14,12 +14,13 @@ import { YAML_GUIDE } from './html/guide.js';
 const inline = text => escH(text).replace(/`([^`]+)`/g, '<code>$1</code>');
 const link = ({ label, url }) => `<a href="${escH(url)}" target="_blank" rel="noopener">${escH(label)}</a>`;
 
-// One guide's page, as HTML: each section's idea, numbered, its code coloured, and its docs
+// One guide's page, as HTML: each section's idea, numbered, its code coloured, and its docs.
+// A section with `more` shows another example after the first, each with its own idea.
 export function renderGuide(g){
+  const sample = ({ text, code }) => `<p>${inline(text)}</p>\n<pre class="code-view guide-code">${g.hl(code).join('\n')}</pre>`;
   return g.sections.map((s, i) => `<section class="guide-sec">
 <h3>${i + 1}. ${escH(s.title)}</h3>
-<p>${inline(s.text)}</p>
-<pre class="code-view guide-code">${g.hl(s.code).join('\n')}</pre>
+${[s, ...(s.more ?? [])].map(sample).join('\n')}
 <p class="guide-links">Docs: ${s.links.map(link).join(' · ')}</p>
 </section>`).join('') + `<p class="guide-more">More: ${link({ label: g.docs.replace(/^https:\/\/|\/$/g, ''), url: g.docs })}</p>`;
 }
