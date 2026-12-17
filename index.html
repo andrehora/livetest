@@ -216,12 +216,55 @@
       </section>
       <section class="panel code-tests-panel code-panel">
         <div class="panel-head">
-          <h2>Tests <span class="code-file" id="codeTestsFile"></span> <span id="codeCount" class="file-status" aria-live="polite"></span></h2>
-          <div class="head-actions">
-            <button id="codeTestsOpen" type="button" class="ghost icon-btn" data-tool="large" aria-label="Open the tests large"
+          <!-- Open large, before the title -->
+          <button id="codeTestsOpen" type="button" class="ghost icon-btn" data-tool="large" aria-label="Open the tests large"
               title="Open large"><svg class="i" viewBox="0 0 24 24" aria-hidden="true">
               <path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7" />
             </svg></button>
+          <h2>Tests <span class="code-file" id="codeTestsFile"></span> <span id="codeCount" class="file-status" aria-live="polite"></span></h2>
+          <div class="head-actions">
+            <!-- "+": Framework basics' ideas, a column a kind, each written where it belongs in the file (code/complete.js) -->
+            <div class="app-menu panel-menu">
+              <button id="codeAddBtn" type="button" class="ghost icon-btn" aria-haspopup="menu" aria-expanded="false"
+                aria-controls="codeAddMenu" aria-label="Add to the tests" title="Add to the tests"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg></button>
+              <div class="menu add-menu" id="codeAddMenu" role="menu" aria-label="Add to the tests" hidden>
+                <div class="add-row" role="group" aria-labelledby="codeAddLabel">
+                  <span class="add-label" id="codeAddLabel">Add</span>
+                  <span class="add-items">
+                    <button type="button" role="menuitem" tabindex="-1" data-scaffold="test">Test</button>
+                    <button type="button" role="menuitem" tabindex="-1" data-scaffold="parametrize">Parametrize</button>
+                    <button type="button" role="menuitem" tabindex="-1" data-scaffold="error">Error</button>
+                    <button type="button" role="menuitem" tabindex="-1" data-scaffold="skip">Skip</button>
+                  </span>
+                </div>
+                <div class="add-row" role="group" aria-labelledby="codeAssertLabel">
+                  <span class="add-label" id="codeAssertLabel">Assert</span>
+                  <span class="add-items">
+                    <button type="button" role="menuitem" tabindex="-1" data-scaffold="check-equal">Equals</button>
+                    <button type="button" role="menuitem" tabindex="-1" data-scaffold="check-true">Boolean</button>
+                    <button type="button" role="menuitem" tabindex="-1" data-scaffold="check-in">Contains</button>
+                    <button type="button" role="menuitem" tabindex="-1" data-scaffold="check-close">Close to</button>
+                  </span>
+                </div>
+                <div class="add-row" role="group" aria-labelledby="codeFixtureLabel">
+                  <span class="add-label" id="codeFixtureLabel">Fixture</span>
+                  <span class="add-items">
+                    <button type="button" role="menuitem" tabindex="-1" data-scaffold="before">Before</button>
+                    <button type="button" role="menuitem" tabindex="-1" data-scaffold="after">After</button>
+                    <button type="button" role="menuitem" tabindex="-1" data-scaffold="before-all">Before all</button>
+                    <button type="button" role="menuitem" tabindex="-1" data-scaffold="after-all">After all</button>
+                  </span>
+                </div>
+                <div class="add-row" role="group" aria-labelledby="codeMockLabel">
+                  <span class="add-label" id="codeMockLabel">Mocking</span>
+                  <span class="add-items">
+                    <button type="button" role="menuitem" tabindex="-1" data-scaffold="replace">Replace</button>
+                    <button type="button" role="menuitem" tabindex="-1" data-scaffold="mock">Mock</button>
+                    <button type="button" role="menuitem" tabindex="-1" data-scaffold="called">Called with</button>
+                  </span>
+                </div>
+              </div>
+            </div>
             <button id="codeTestsReset" type="button" class="ghost icon-btn" aria-label="Reset the tests"
               title="Reset the tests"><svg class="i" viewBox="0 0 24 24"
               aria-hidden="true">

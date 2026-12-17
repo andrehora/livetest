@@ -79,3 +79,34 @@ export function expand(body, indent){
   if (!sel){ const at = caret ?? out.length; return { text: out, select: [at, at], next: null }; }
   return { text: out, select: sel, next: caret };
 }
+
+/* ---------- Scaffolds: what the Tests panel's Add test, Setup and Teardown write ----------
+   Each profile's `scaffold(kind, text, fw)` says where a test or a hook
+   belongs in the file, and writes it there with `place`: the whole new text,
+   what to select, and where Tab goes next (an offset, or null). `caret` only
+   moves the caret, for a hook the file already has.                        */
+export function place(text, at, body, { indent = '', lead = '', tail = '' } = {}){
+  const e = expand(body, indent), from = at + lead.length;
+  return {
+    text: text.slice(0, at) + lead + e.text + tail + text.slice(at),
+    select: [from + e.select[0], from + e.select[1]],
+    next: e.next == null ? null : from + e.next
+  };
+}
+export const caret = (text, at) => ({ text, select: [at, at], next: null });
+// An edit a scaffold needs first (an import, a parameter), as { text, at }:
+// the caret moves with the text after where the two differ
+export function first(text, at, edited){
+  let a = 0;
+  while (a < text.length && text[a] === edited[a]) a++;
+  return { text: edited, at: at > a ? at + edited.length - text.length : at };
+}
+// What goes before a block added at the end: `blank` empty lines after the
+// last one written, none in an empty file
+export function endLead(text, blank){
+  if (!text.trim()) return '';
+  return '\n'.repeat(Math.max(0, blank + 1 - /\n*$/.exec(text)[0].length));
+}
+// Where line i starts, and ends (before its newline), counted from 0
+export const lineStart = (lines, i) => lines.slice(0, i).reduce((n, l) => n + l.length + 1, 0);
+export const lineEnd = (lines, i) => lineStart(lines, i) + lines[i].length;

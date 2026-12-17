@@ -11,11 +11,13 @@ import { LOGOS } from './logos.js';
 
 const PYTEST = 'https://docs.pytest.org/en/stable/';
 const UNITTEST = 'https://docs.python.org/3/library/unittest.html';
+const MOCK = 'https://docs.python.org/3/library/unittest.mock.html';
 const MOCHA = 'https://mochajs.org/';
 const CHAI = 'https://www.chaijs.com/api/bdd/';
 const JASMINE = 'https://jasmine.github.io/';
+const SINON = 'https://sinonjs.org/concepts/';
 
-export const SECTIONS = ['Write a test', 'Check results', 'Expect an error', 'Set up and tear down', 'Many cases', 'Skip a test'];
+export const SECTIONS = ['Write a test', 'Check results', 'Expect an error', 'Set up and tear down', 'Parametrize', 'Skip a test', 'Mock'];
 
 export const GUIDE = {
   pytest: {
@@ -38,7 +40,10 @@ export const GUIDE = {
         links: [{ label: 'Parametrize', url: `${PYTEST}how-to/parametrize.html` }] },
       { text: '`@pytest.mark.skip` skips a test; `skipif` skips it only when a condition holds.',
         code: '@pytest.mark.skip(reason="not written yet")\ndef test_exports_a_file():\n    ...\n\n@pytest.mark.skipif(sys.platform == "win32", reason="not on Windows")\ndef test_finds_paths():\n    ...',
-        links: [{ label: 'Skipping', url: `${PYTEST}how-to/skipping.html` }] }
+        links: [{ label: 'Skipping', url: `${PYTEST}how-to/skipping.html` }] },
+      { text: '`monkeypatch.setattr` replaces a function for one test. A `Mock` takes its place and records each call; `assert_called_once_with` checks one.',
+        code: 'from unittest.mock import Mock\n\ndef test_sends_a_welcome(monkeypatch):\n    send = Mock(return_value=True)\n    monkeypatch.setattr(mailer, "send", send)\n    signup("ana@example.test")\n    send.assert_called_once_with("ana@example.test")',
+        links: [{ label: 'monkeypatch', url: `${PYTEST}how-to/monkeypatch.html` }, { label: 'Mock', url: `${MOCK}#unittest.mock.Mock` }] }
     ]
   },
   unittest: {
@@ -61,7 +66,10 @@ export const GUIDE = {
         links: [{ label: 'Subtests', url: `${UNITTEST}#distinguishing-test-iterations-using-subtests` }] },
       { text: '`@unittest.skip` skips a test; `skipIf` skips it only when a condition holds.',
         code: '@unittest.skip("not written yet")\ndef test_exports_a_file(self):\n    ...\n\n@unittest.skipIf(sys.platform == "win32", "not on Windows")\ndef test_finds_paths(self):\n    ...',
-        links: [{ label: 'Skipping tests', url: `${UNITTEST}#skipping-tests-and-expected-failures` }] }
+        links: [{ label: 'Skipping tests', url: `${UNITTEST}#skipping-tests-and-expected-failures` }] },
+      { text: '`patch.object` replaces a function inside its `with` block. The `Mock` it gives records each call; `assert_called_once_with` checks one.',
+        code: 'from unittest.mock import patch\n\ndef test_sends_a_welcome(self):\n    with patch.object(mailer, "send", return_value=True) as send:\n        signup("ana@example.test")\n    send.assert_called_once_with("ana@example.test")',
+        links: [{ label: 'patch.object', url: `${MOCK}#patch-object` }, { label: 'Mock', url: `${MOCK}#unittest.mock.Mock` }] }
     ]
   },
   jasmine: {
@@ -84,7 +92,10 @@ export const GUIDE = {
         links: [{ label: 'it', url: `${JASMINE}api/edge/global.html#it` }] },
       { text: '`xit` skips a test; `xdescribe` skips a group, and `fit` runs only that test.',
         code: 'xit("exports a file", () => {});\n\nxdescribe("paths", () => {});\n\nfit("finds paths", () => {});',
-        links: [{ label: 'xit', url: `${JASMINE}api/edge/global.html#xit` }, { label: 'fit', url: `${JASMINE}api/edge/global.html#fit` }] }
+        links: [{ label: 'xit', url: `${JASMINE}api/edge/global.html#xit` }, { label: 'fit', url: `${JASMINE}api/edge/global.html#fit` }] },
+      { text: '`spyOn` replaces a method for one test and records each call; `toHaveBeenCalledWith` checks one. `jasmine.createSpy` makes a new function that does the same.',
+        code: 'it("sends a welcome", () => {\n  spyOn(mailer, "send").and.returnValue(true);\n  signup("ana@example.test");\n  expect(mailer.send).toHaveBeenCalledWith("ana@example.test");\n});',
+        links: [{ label: 'spyOn', url: `${JASMINE}api/edge/global.html#spyOn` }, { label: 'createSpy', url: `${JASMINE}api/edge/jasmine.html#.createSpy` }] }
     ]
   },
   mocha: {
@@ -107,7 +118,10 @@ export const GUIDE = {
         links: [{ label: 'Dynamic tests', url: `${MOCHA}declaring/dynamic-tests/` }] },
       { text: '`it.skip` skips a test; `describe.skip` skips a group, and `it.only` runs only that test.',
         code: 'it.skip("exports a file", () => {});\n\ndescribe.skip("paths", () => {});\n\nit.only("finds paths", () => {});',
-        links: [{ label: 'Skipping', url: `${MOCHA}declaring/inclusive-tests/` }] }
+        links: [{ label: 'Skipping', url: `${MOCHA}declaring/inclusive-tests/` }] },
+      { text: 'Mocha mocks with Sinon: `sinon.stub` replaces a method and records each call, `sinon.assert.calledWith` checks one, and `sinon.restore` puts it back after each test.',
+        code: 'const sinon = require("sinon");\n\nafterEach(() => {\n  sinon.restore();\n});\n\nit("sends a welcome", () => {\n  sinon.stub(mailer, "send").returns(true);\n  signup("ana@example.test");\n  sinon.assert.calledWith(mailer.send, "ana@example.test");\n});',
+        links: [{ label: 'Stubs', url: `${SINON}stubs` }, { label: 'Assertions', url: `${SINON}assertions` }] }
     ]
   }
 };

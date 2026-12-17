@@ -4,6 +4,11 @@
 import { test, expect } from '@playwright/test';
 import { CODE_LOAD as LOAD, allPassed, codeReady, codeRun as run, openApp, setMode, steadyCodeIds, chooseSetup } from './app.mjs';
 
+// The Tests panel's "+" menu: Import, Test, Equals, Before, …
+const add = async (page, name) => {
+  await page.click('#codeAddBtn');
+  await page.getByRole('menuitem', { name, exact: true }).click();
+};
 const overflow = page => page.evaluate(() => document.documentElement.scrollHeight - document.documentElement.clientHeight);
 // Language first, then framework: "JavaScript (Chrome 141) · Jasmine 7.0.2"
 const ready = (page, label = /^(JavaScript \(.+\)|TypeScript [\d.]+) · (Jasmine|Mocha) \d/) => codeReady(page, label);
@@ -560,10 +565,67 @@ describe("Mine", () => {
     await expect(dlg.getByRole('tab', { name: 'Mocha' })).toHaveAttribute('aria-selected', 'true');
     await expect(dlg.getByRole('link', { name: 'Hooks' })).toHaveAttribute('href', 'https://mochajs.org/features/hooks/');
     await expect(dlg.getByRole('tabpanel')).toContainText('to.include');
+    await expect(dlg.getByRole('heading', { name: 'Mock' })).toBeAttached();
+    await expect(dlg.getByRole('link', { name: 'Stubs' })).toHaveAttribute('href', 'https://sinonjs.org/concepts/stubs');
     await dlg.getByRole('tab', { name: 'Jasmine' }).click();
     await expect(dlg.getByRole('tabpanel')).toContainText('toThrowError');
     await dlg.getByRole('button', { name: 'Close' }).click();
     await expect(dlg).toBeHidden();
+    expect(errors).toEqual([]);
+  });
+
+  test('Test adds an it to the describe, Before goes into its beforeEach, and After adds an afterEach', async ({ page }) => {
+    const { errors } = await openApp(page, { hash: '#javascript#jasmine#stack' });
+    const tests = page.locator('#codeTestsEd textarea');
+    const before = await tests.inputValue();
+    // The beforeEach it has takes the caret, and nothing is written
+    await add(page, 'Before');
+    await expect(tests).toHaveValue(before);
+    expect(await tests.evaluate(t => t.value.slice(0, t.selectionStart).split('\n').at(-1))).toBe('    stack = new Stack();');
+    await add(page, 'After');
+    await expect(tests).toHaveValue(/stack = new Stack\(\);\n {2}\}\);\n\n {2}afterEach\(\(\) => \{\n {4}\n {2}\}\);\n\n {2}it\("pops/);
+    await add(page, 'Test');
+    await page.keyboard.type('starts empty');
+    await page.keyboard.press('Tab');
+    await page.keyboard.type('expect(stack.size).toBe(0);');
+    await expect(tests).toHaveValue(/\n\n {2}it\("starts empty", \(\) => \{\n {4}expect\(stack\.size\)\.toBe\(0\);\n {2}\}\);\n\}\);\n$/);
+    await ready(page);
+    expect(allPassed(await run(page))).toBe(4);
+    expect(errors).toEqual([]);
+  });
+
+  test('the + menu\'s Check and Skip go to the test the caret is in, and Parametrize adds an it per case that runs', async ({ page }) => {
+    const { errors } = await openApp(page, { hash: '#javascript#jasmine#stack' });
+    const tests = page.locator('#codeTestsEd textarea');
+    const caretAt = text => tests.evaluate((t, s) => { const at = t.value.indexOf(s); t.focus(); t.setSelectionRange(at, at); }, text);
+    // Every item showing, in a group a kind, and the arrows go through them all
+    await expect(page.locator('#codeAddMenu [role="menuitem"]')).toHaveText(['Test', 'Parametrize', 'Error', 'Skip', 'Equals', 'Boolean',
+      'Contains', 'Close to', 'Before', 'After', 'Before all', 'After all', 'Replace', 'Mock', 'Called with']);
+    await page.focus('#codeAddBtn');
+    await page.keyboard.press('ArrowDown');
+    await expect(page.getByRole('group', { name: 'Assert' }).getByRole('menuitem')).toHaveCount(4);
+    await expect(page.getByRole('group', { name: 'Fixture' }).getByRole('menuitem')).toHaveCount(4);
+    await expect(page.getByRole('group', { name: 'Mocking' }).getByRole('menuitem')).toHaveCount(3);
+    for (let i = 0; i < 4; i++) await page.keyboard.press('ArrowDown');
+    await expect(page.getByRole('menuitem', { name: 'Equals' })).toBeFocused();
+    await page.keyboard.press('End');
+    await expect(page.getByRole('menuitem', { name: 'Called with' })).toBeFocused();
+    await page.keyboard.press('Escape');
+    const before = await tests.inputValue();
+    await caretAt('expect(stack.peek())');
+    await add(page, 'Equals');
+    await expect(tests).toHaveValue(/expect\(stack\.peek\(\)\)\.toBe\(1\);\n {4}expect\(actual\)\.toBe\(expected\);\n {4}expect\(stack\.size\)/);
+    // One edit, so one undo takes it back
+    await page.keyboard.press('ControlOrMeta+z');
+    await expect(tests).toHaveValue(before);
+    await caretAt('stack.push(2)');
+    await add(page, 'Skip');
+    await expect(tests).toHaveValue(/\n {2}xit\("pops the last item pushed"/);
+    await add(page, 'Parametrize');
+    await expect(tests).toHaveValue(/\n {2}for \(const \[given, expected\] of \[\[1, 1\], \[2, 2\]\]\) \{\n {4}it\(`handles \$\{given\}`/);
+    await ready(page);
+    await run(page);
+    await expect(page.locator('#codeResults')).toContainText('handles 2');
     expect(errors).toEqual([]);
   });
 });

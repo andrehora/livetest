@@ -10,7 +10,7 @@ const { GUIDE, ORDER, SECTIONS } = await load('src/code/guide.js');
 const { YAML_GUIDE } = await load('src/html/guide.js');
 const { renderGuide } = await load('src/guide.js');
 const { validate } = await load('src/html/parse.js');
-const HOSTS = { pytest: ['docs.pytest.org'], unittest: ['docs.python.org'], jasmine: ['jasmine.github.io'], mocha: ['mochajs.org', 'www.chaijs.com'] };
+const HOSTS = { pytest: ['docs.pytest.org', 'docs.python.org'], unittest: ['docs.python.org'], jasmine: ['jasmine.github.io'], mocha: ['mochajs.org', 'www.chaijs.com', 'sinonjs.org'] };
 
 test('the four frameworks, each with one sample per idea', () => {
   assert.deepEqual([...ORDER].sort(), Object.keys(GUIDE).sort());

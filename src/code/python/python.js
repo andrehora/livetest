@@ -1,5 +1,6 @@
 import { examplesFor } from '../../../examples/code.js';
 import { highlighter } from '../highlight.js';
+import { caret, endLead, first, lineEnd, lineStart, place } from '../snippets.js';
 
 /* ---------- Python mode's profile: what code/code.js needs to know about Python ----------
 
@@ -116,6 +117,197 @@ export const snippetsFor = (fw, lang, id = 'module') => [
   ...(fw === 'pytest' ? PYTEST : UNITTEST)
 ];
 
+/* ---------- Scaffolds: the Tests panel's "+" menu (code/snippets.js) ----------
+   Framework basics' ideas (code/guide.js), each written where it belongs.
+   A test, or one for many cases, goes at the
+   end: of the file in pytest, of the last TestCase in unittest. A check, an
+   error expected, a replacement, a mock or a check of its calls goes into the test
+   the caret is in, on its line if blank or else after it, or at the end of
+   the test nearest the caret; Skip marks that test. pytest's fixtures are
+   autouse, one for each test and one for the module, the code before their
+   yield and after it; unittest's hooks open the first class, in the order
+   they run. A hook the file has already, or a test skipped already, only
+   takes the caret.                                                        */
+const body = (list, label) => list.find(s => s.label === label).body;
+const indentOf = l => /^\s*/.exec(l)[0];
+const lineOf = (text, at) => text.slice(0, at).split('\n').length - 1;
+// The last line of the block that line i opens: the lines under it, indented deeper
+function blockEnd(lines, i){
+  let end = i;
+  for (let j = i + 1; j < lines.length && (!lines[j].trim() || indentOf(lines[j]).length > indentOf(lines[i]).length); j++)
+    if (lines[j].trim()) end = j;
+  return end;
+}
+// The file's autouse fixture with a bare `yield`, for each test or (`all`)
+// for the module: { def, yield }, lines counted from 0, or null
+function fixtureOf(lines, all){
+  for (let i = 0; i < lines.length; i++){
+    const dec = /^@(?:pytest\.)?fixture\b(.*)/.exec(lines[i]);
+    if (!dec || !/autouse\s*=\s*True/.test(dec[1]) || /scope\s*=\s*["'](?!function)/.test(dec[1]) !== all) continue;
+    const def = lines.findIndex((l, j) => j > i && /^(?:async\s+)?def\s/.test(l));
+    if (def < 0) return null;
+    for (let j = def + 1; j <= blockEnd(lines, def); j++) if (/^\s*yield\s*$/.test(lines[j])) return { def, yield: j };
+  }
+  return null;
+}
+const fixture = (all, before) => `@pytest.fixture(${all ? 'scope="module", ' : ''}autouse=True)\n`
+  + `def before_and_after_${all ? 'all' : 'each'}():\n    ${before ? '${1:pass}\n    yield' : 'yield\n    ${1:pass}'}`;
+// unittest's hooks, in the order they run
+const HOOKS = { 'before-all': 'setUpClass', 'after-all': 'tearDownClass', before: 'setUp', after: 'tearDown' };
+const hookBody = name => (/Class$/.test(name) ? `@classmethod\ndef ${name}(cls):\n    \${1:pass}` : `def ${name}(self):\n    \${1:pass}`);
+const WRITE = {
+  pytest: {
+    test: body(PYTEST, 'test'),
+    parametrize: '@pytest.mark.parametrize("given, expected", [\n    (1, 1),\n    (2, 2),\n])\ndef test_${1:each_case}(given, expected):\n    assert $0given == expected',
+    'check-equal': 'assert ${1:actual} == expected',
+    'check-true': 'assert ${1:value}',
+    'check-in': 'assert ${1:item} in items',
+    'check-close': 'assert ${1:actual} == pytest.approx(expected)',
+    error: body(PYTEST, 'pytest.raises'),
+    replace: 'monkeypatch.setattr(${1:module}, "name", value)',
+    mock: 'mock = Mock(return_value=${1:value})',
+    called: '${1:mock}.assert_called_once_with(args)',
+    skip: '@pytest.mark.skip(reason="${1:not written yet}")'
+  },
+  unittest: {
+    test: body(UNITTEST, 'test'),
+    parametrize: 'def test_${1:each_case}(self):\n    for given, expected in [(1, 1), (2, 2)]:\n        with self.subTest(given=given):\n            self.assertEqual($0given, expected)',
+    'check-equal': 'self.assertEqual(${1:actual}, expected)',
+    'check-true': 'self.assertTrue(${1:value})',
+    'check-in': 'self.assertIn(${1:item}, items)',
+    'check-close': 'self.assertAlmostEqual(${1:actual}, expected)',
+    error: body(UNITTEST, 'self.assertRaises'),
+    replace: 'with patch.object(${1:module}, "name", return_value=value):\n    $0',
+    mock: 'mock = Mock(return_value=${1:value})',
+    called: '${1:mock}.assert_called_once_with(args)',
+    skip: '@unittest.skip("${1:not written yet}")'
+  }
+};
+// What each needs imported first
+const NEEDS = {
+  pytest: { error: 'import pytest', 'check-close': 'import pytest', parametrize: 'import pytest', skip: 'import pytest',
+    before: 'import pytest', after: 'import pytest', 'before-all': 'import pytest', 'after-all': 'import pytest' },
+  unittest: {}
+};
+// And what from unittest.mock
+const MOCKS = { pytest: { mock: 'Mock' }, unittest: { mock: 'Mock', replace: 'patch' } };
+// A line the file needs, at its top if it is missing
+const withLine = (text, line) => (text.split('\n').includes(line) ? text : `${line}\n${text}`);
+// A name from unittest.mock: added to the line that imports from it, if there is one
+function withMockName(text, name){
+  const lines = text.split('\n'), i = lines.findIndex(l => /^from unittest\.mock import /.test(l));
+  if (i < 0) return withLine(text, `from unittest.mock import ${name}`);
+  const names = lines[i].replace(/^from unittest\.mock import /, '').split(',').map(n => n.trim());
+  if (names.includes(name)) return text;
+  lines[i] = `from unittest.mock import ${[...names, name].sort().join(', ')}`;
+  return lines.join('\n');
+}
+
+// The test the caret is in, or else the nearest (the one before it on a tie):
+// its def's line and its last line
+function testAt(text, at){
+  const lines = text.split('\n'), cur = lineOf(text, at);
+  const spans = testsInFile(text, 'tests').map(t => ({ def: t.line, end: blockEnd(lines, t.line) }));
+  const far = t => (cur < t.def ? t.def - cur : Math.max(0, cur - t.end));
+  const span = spans.reduce((a, t) => (far(t) < far(a) ? t : a));
+  return { lines, cur, span, inside: far(span) === 0 };
+}
+// Into a test, as near the caret as it can be: on the caret's line if it is
+// blank, in the test or just under it still indented as its body; after
+// the caret's line, at its indent (one deeper after a line that opens a
+// block); or else at the end of the nearest test
+function inTest(text, at, snippet){
+  const { lines, cur, span, inside } = testAt(text, at), own = indentOf(lines[span.def]);
+  const deeper = l => (indentOf(l).length > own.length ? indentOf(l) : '');
+  const opens = l => indentOf(l) + (/:\s*(#.*)?$/.test(l) ? '    ' : '');
+  if (!lines[cur].trim() && (inside || (cur > span.end && deeper(lines[cur]) && lines.slice(span.end + 1, cur).every(l => !l.trim())))){
+    let above = cur - 1;
+    while (above > span.def && !lines[above].trim()) above--;
+    const ind = deeper(lines[cur]) || (above > span.def ? opens(lines[above]) : own + '    ');
+    const from = lineStart(lines, cur);
+    return place(text.slice(0, from) + text.slice(from + lines[cur].length), from, snippet, { indent: ind, lead: ind });
+  }
+  const after = inside ? cur : span.end;
+  const ind = after > span.def ? opens(lines[after]) : own + '    ';
+  return place(text, lineEnd(lines, after), snippet, { indent: ind, lead: '\n' + ind });
+}
+function skip(text, at, snippet){
+  const { lines, span } = testAt(text, at), ind = indentOf(lines[span.def]);
+  if (/^\s*@(?:pytest\.mark|unittest)\.skip/.test(lines[span.def - 1] ?? '')) return caret(text, lineStart(lines, span.def) + ind.length);
+  return place(text, lineStart(lines, span.def), snippet, { lead: ind, tail: '\n' });
+}
+// pytest's monkeypatch is a fixture: the test asks for it by name
+function withMonkeypatch(text, at){
+  const { lines, span } = testAt(text, at), m = /^(\s*(?:async\s+)?def\s+\w+\s*\()([^)]*)\)/.exec(lines[span.def]);
+  if (!m || /\bmonkeypatch\b/.test(m[2])) return { text, at };
+  const from = lineStart(lines, span.def) + m[0].length - 1;
+  return first(text, at, text.slice(0, from) + (m[2].trim() ? ', monkeypatch' : 'monkeypatch') + text.slice(from));
+}
+
+function fixtureScaffold(kind, text){
+  const all = kind.endsWith('-all'), before = kind.startsWith('before');
+  const lines = text.split('\n'), f = fixtureOf(lines, all);
+  if (f){
+    const ind = indentOf(lines[f.yield]);
+    return before
+      ? place(text, lineStart(lines, f.yield), '${1:pass}', { lead: ind, tail: '\n' })
+      : place(text, lineEnd(lines, f.yield), '${1:pass}', { lead: '\n' + ind });
+  }
+  // The one for each test after the module's, both before the first test
+  const once = !all && fixtureOf(lines, true);
+  if (once) return place(text, lineEnd(lines, blockEnd(lines, once.def)), fixture(all, before), { lead: '\n\n\n' });
+  const top = lines.findIndex(l => /^(@|def\s|async\s+def\s|class\s)/.test(l));
+  if (top < 0) return place(text, text.length, fixture(all, before), { lead: endLead(text, 2), tail: '\n' });
+  return place(text, lineStart(lines, top), fixture(all, before), { tail: '\n\n\n' });
+}
+
+function unittestScaffold(kind, text){
+  const lines = text.split('\n');
+  const classes = lines.flatMap((l, i) => (/^class (Test\w*|\w+(?=\s*\([^)]*TestCase))/.test(l) ? [i] : []));
+  if (!classes.length){
+    // A class to hold it
+    const src = withLine(text, 'import unittest');
+    const cls = kind === 'test' ? body(UNITTEST, 'class TestCase')
+      : `class ThingTest(unittest.TestCase):\n    ${(kind === 'parametrize' ? WRITE.unittest.parametrize : hookBody(HOOKS[kind])).replace(/\n/g, '\n    ')}`;
+    return place(src, src.length, cls, { lead: endLead(src, 2), tail: '\n' });
+  }
+  if (kind === 'test' || kind === 'parametrize'){
+    const c = classes.at(-1), end = blockEnd(lines, c);
+    return place(text, lineEnd(lines, end), WRITE.unittest[kind], { indent: '    ', lead: end > c ? '\n\n    ' : '\n    ' });
+  }
+  const c = classes[0], end = blockEnd(lines, c), order = Object.values(HOOKS), name = HOOKS[kind];
+  const hookAt = h => { for (let j = c + 1; j <= end; j++) if (new RegExp(`^\\s+def ${h}\\s*\\(`).test(lines[j])) return j; return -1; };
+  const own = hookAt(name);
+  if (own >= 0) return caret(text, lineEnd(lines, blockEnd(lines, own)));
+  // After the hooks that run before it, or else at the top of the class
+  const prev = Math.max(...order.slice(0, order.indexOf(name)).map(hookAt));
+  if (prev >= 0) return place(text, lineEnd(lines, blockEnd(lines, prev)), hookBody(name), { indent: '    ', lead: '\n\n    ' });
+  return place(text, lineEnd(lines, c), hookBody(name), { indent: '    ', lead: '\n    ', tail: end > c ? '\n' : '' });
+}
+
+const INSIDE = new Set(['check-equal', 'check-true', 'check-in', 'check-close', 'error', 'replace', 'mock', 'called', 'skip']);
+// `at` is the caret, for what goes into a test
+export function scaffoldOf(kind, text, { fw = 'pytest', at = text.length, id = 'module' } = {}){
+  if (NEEDS[fw][kind]) ({ text, at } = first(text, at, withLine(text, NEEDS[fw][kind])));
+  if (MOCKS[fw][kind]) ({ text, at } = first(text, at, withMockName(text, MOCKS[fw][kind])));
+  if (INSIDE.has(kind)){
+    // With no test yet, it goes in a new one, in place of the test's body
+    const into = !testsInFile(text, 'tests').length;
+    if (into){
+      const t = scaffoldOf('test', text, { fw, id });
+      ({ text, at } = { text: t.text, at: t.next });
+      if (kind === 'skip') text = `${text.slice(0, at)}pass${text.slice(at)}`;
+    }
+    if (kind === 'skip') return skip(text, at, WRITE[fw].skip);
+    if (kind === 'replace' && fw === 'pytest') ({ text, at } = withMonkeypatch(text, at));
+    if (into) return place(text, at, WRITE[fw][kind], { indent: /[ \t]*$/.exec(text.slice(0, at))[0] });
+    return inTest(text, at, WRITE[fw][kind]);
+  }
+  if (fw === 'unittest') return unittestScaffold(kind, text);
+  if (kind === 'test' || kind === 'parametrize') return place(text, text.length, WRITE.pytest[kind], { lead: endLead(text, 2), tail: '\n' });
+  return fixtureScaffold(kind, text);
+}
+
 /* ---------- What a test does, read off its lines ----------
    The goals of Practice (code/practice.js) ask which tests do something, in
    words for any framework; how each framework writes it is said here.      */
@@ -226,6 +418,15 @@ export const PYTHON = {
   consoleClass,
   snippets: snippetsFor,
   calls: callsOf,
+  scaffold: scaffoldOf,
+  scaffoldTitles: fw => (fw === 'pytest'
+    ? { test: 'def test_…()', 'check-equal': 'assert a == b', 'check-true': 'assert value', 'check-in': 'assert item in items',
+      'check-close': 'pytest.approx', error: 'pytest.raises', before: 'Before yield, in an autouse fixture', after: 'After yield, in an autouse fixture',
+      'before-all': 'Before yield, in a module fixture', 'after-all': 'After yield, in a module fixture', parametrize: 'pytest.mark.parametrize',
+      replace: 'monkeypatch.setattr', mock: 'unittest.mock.Mock', called: 'assert_called_once_with', skip: 'pytest.mark.skip' }
+    : { test: 'def test_…(self)', 'check-equal': 'assertEqual', 'check-true': 'assertTrue', 'check-in': 'assertIn',
+      'check-close': 'assertAlmostEqual', error: 'assertRaises', before: 'setUp', after: 'tearDown', 'before-all': 'setUpClass',
+      'after-all': 'tearDownClass', parametrize: 'self.subTest', replace: 'patch.object', mock: 'unittest.mock.Mock', called: 'assert_called_once_with', skip: 'unittest.skip' }),
   parametrizedIn, raisesIn, setupIn, truthsIn,
   comment: '#', indent: '    ', opensBlock: /:\s*(#.*)?$/,
   emptyText: fw => (fw === 'pytest'

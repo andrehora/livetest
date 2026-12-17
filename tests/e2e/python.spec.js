@@ -3,6 +3,11 @@
 import { test, expect } from '@playwright/test';
 import { CODE_LOAD as PYTHON, allPassed, codeReady, codeRun, mutatedCodeIds, openApp, realWorldCode, setMode, steadyCodeIds, fromMenu, chooseSetup } from './app.mjs';
 
+// The Tests panel's "+" menu: Test, Equals, Before, Replace, …
+const add = async (page, name) => {
+  await page.click('#codeAddBtn');
+  await page.getByRole('menuitem', { name, exact: true }).click();
+};
 const overflow = page => page.evaluate(() => document.documentElement.scrollHeight - document.documentElement.clientHeight);
 // Language first, then framework: "Python 3.14.2 · unittest"
 const ready = page => codeReady(page, /^Python 3\.\d+\.\d+ · (unittest|pytest)/);
@@ -1144,6 +1149,45 @@ class MyTest(unittest.TestCase):
     await page.keyboard.press('Escape');
     await expect(dlg).toBeHidden();
     expect(await overflow(page)).toBeLessThanOrEqual(0);
+    expect(errors).toEqual([]);
+  });
+
+  test('Test and Fixture write a test and autouse fixtures where they belong, and the tests run', async ({ page }) => {
+    test.setTimeout(2 * PYTHON);
+    const { errors } = await openApp(page, { hash: '#python#pytest#counter' });
+    const tests = page.locator('#codeTestsEd textarea');
+    await add(page, 'Test');
+    // The name is selected, and Tab goes on to the body
+    await expect(tests).toBeFocused();
+    await page.keyboard.type('starts_empty');
+    await page.keyboard.press('Tab');
+    await page.keyboard.type('assert Counter().value == 0');
+    await expect(tests).toHaveValue(/\n\n\ndef test_starts_empty\(\):\n {4}assert Counter\(\)\.value == 0\n$/);
+    // Each item's tooltip names the framework's own
+    await page.click('#codeAddBtn');
+    await expect(page.getByRole('menuitem', { name: 'Before all' })).toHaveAttribute('title', /module fixture/);
+    await page.keyboard.press('Escape');
+    await expect(page.locator('#codeAddBtn')).toBeFocused();
+    await add(page, 'Before');
+    await add(page, 'After');
+    await add(page, 'Before all');
+    await expect(tests).toHaveValue(/^import pytest\nfrom counter import Counter\n\n\n@pytest\.fixture\(scope="module", autouse=True\)\ndef before_and_after_all\(\):\n {4}pass\n {4}yield\n\n\n@pytest\.fixture\(autouse=True\)\ndef before_and_after_each\(\):\n {4}pass\n {4}yield\n {4}pass\n\n\ndef test_starts_at_zero/);
+    await ready(page);
+    expect(allPassed(await codeRun(page))).toBe(6);
+    // Parametrize: one test, parametrized, that runs once per case
+    await add(page, 'Parametrize');
+    await expect(tests).toHaveValue(/@pytest\.mark\.parametrize\("given, expected"/);
+    expect(allPassed(await codeRun(page))).toBe(8);
+    // Close to, and Mocking's: monkeypatch asked for by the test, a mock, and its call checked
+    await tests.evaluate(t => { const at = t.value.indexOf('assert Counter().value == 0'); t.focus(); t.setSelectionRange(at, at); });
+    await add(page, 'Close to');
+    await page.keyboard.type('0.1 + 0.2');
+    await add(page, 'Replace');
+    await expect(tests).toHaveValue(/def test_starts_empty\(monkeypatch\):\n {4}assert Counter\(\)\.value == 0\n {4}assert 0\.1 \+ 0\.2 == pytest\.approx\(expected\)\n {4}monkeypatch\.setattr\(module, "name", value\)\n/);
+    await add(page, 'Mock');
+    await page.keyboard.type('1');
+    await add(page, 'Called with');
+    await expect(tests).toHaveValue(/^from unittest\.mock import Mock\n[\s\S]*\n {4}monkeypatch\.setattr\(module, "name", value\)\n {4}mock = Mock\(return_value=1\)\n {4}mock\.assert_called_once_with\(args\)\n/);
     expect(errors).toEqual([]);
   });
 });

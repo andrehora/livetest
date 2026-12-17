@@ -1,6 +1,7 @@
 import { examplesFor } from '../../../examples/code.js';
 import { highlighter } from '../highlight.js';
 import { smellsOf } from './smells.js';
+import { caret, endLead, first, lineEnd, lineStart, place } from '../snippets.js';
 
 /* ---------- JS/TS mode's profile: what code/code.js needs to know about JavaScript ----------
 
@@ -133,6 +134,140 @@ const MOCHA = (lang, from) => [
   { label: '.to.throw', detail: 'the function throws', body: '.to.throw(${1:Error})' },
   { label: '.to.not.equal', detail: '!== expected', body: '.to.not.equal(${1:unexpected})' },
 ];
+/* ---------- Scaffolds: the Tests panel's "+" menu (code/snippets.js) ----------
+   Framework basics' ideas (code/guide.js), each written where it belongs.
+   A test, or an it per case, goes at the end of the last describe at the
+   top level; the hooks at the top of the first, in the order they run. A
+   check, an error expected, a replacement, a mock or a check of its calls
+   goes into the it the caret is in, on its line if blank or else after it,
+   or at the end of the it nearest the caret; Skip marks that it. A hook
+   already there, or an it skipped already, only takes the caret. With no
+   describe, a test or a hook goes at the end of the file. Mocha's stubs
+   are put back after each test.                                         */
+const indentOf = l => /^\s*/.exec(l)[0];
+const lineOf = (text, at) => text.slice(0, at).split('\n').length - 1;
+// The line that closes the block opened on line i: a "}" at its indent
+function closer(lines, i){
+  const ind = indentOf(lines[i]);
+  for (let j = i + 1; j < lines.length; j++){
+    if (lines[j].startsWith(ind + '}')) return j;
+    if (lines[j].trim() && indentOf(lines[j]).length < ind.length) return -1;
+  }
+  return -1;
+}
+// The last line written before line j
+const lastBefore = (lines, j) => { let i = j - 1; while (i > 0 && !lines[i].trim()) i--; return i; };
+// Each framework's hooks, in the order they run
+const HOOKS = {
+  jasmine: { 'before-all': 'beforeAll', 'after-all': 'afterAll', before: 'beforeEach', after: 'afterEach' },
+  mocha: { 'before-all': 'before', 'after-all': 'after', before: 'beforeEach', after: 'afterEach' }
+};
+const hookBody = (name, content = '$0') => `${name}(() => {\n  ${content}\n});`;
+const WRITE = {
+  jasmine: {
+    'check-equal': 'expect(${1:actual}).toBe(expected);',
+    'check-true': 'expect(${1:value}).toBeTrue();',
+    'check-in': 'expect(${1:items}).toContain(item);',
+    'check-close': 'expect(${1:actual}).toBeCloseTo(expected);',
+    error: 'expect(() => ${1:call()}).toThrowError(Error);',
+    replace: 'spyOn(${1:object}, "method").and.returnValue(value);',
+    mock: 'const mock = jasmine.createSpy("mock").and.returnValue(${1:value});',
+    called: 'expect(${1:mock}).toHaveBeenCalledWith(args);'
+  },
+  mocha: {
+    'check-equal': 'expect(${1:actual}).to.equal(expected);',
+    'check-true': 'expect(${1:value}).to.be.true;',
+    'check-in': 'expect(${1:items}).to.include(item);',
+    'check-close': 'expect(${1:actual}).to.be.closeTo(expected, 0.001);',
+    error: 'expect(() => ${1:call()}).to.throw(Error);',
+    replace: 'sinon.stub(${1:object}, "method").returns(value);',
+    mock: 'const mock = sinon.stub().returns(${1:value});',
+    called: 'sinon.assert.calledWith(${1:mock}, args);'
+  }
+};
+const TEST = BLOCKS.find(s => s.label === 'it').body;
+const parametrize = fw => `for (const [given, expected] of [[1, 1], [2, 2]]) {\n  it(\`\${1:handles} \${given}\`, () => {\n    expect($0given)${fw === 'mocha' ? '.to.equal' : '.toBe'}(expected);\n  });\n}`;
+
+// The it the caret is in, or else the nearest (the one before it on a tie):
+// its line and the line that closes it
+function testAt(text, at){
+  const lines = text.split('\n'), cur = lineOf(text, at);
+  const spans = testsInJs(text, 'tests').map(t => ({ def: t.line, end: Math.max(t.line, closer(lines, t.line)) }));
+  const far = t => (cur < t.def ? t.def - cur : cur < t.end ? 0 : cur - t.end + 1);
+  const span = spans.reduce((a, t) => (far(t) < far(a) ? t : a));
+  return { lines, cur, span, inside: far(span) === 0 };
+}
+// Into an it, as near the caret as it can be: on the caret's line if it is
+// blank; after the caret's line, at its indent (one deeper after a line
+// that opens a block); or else at the end of the nearest it
+function inTest(text, at, snippet){
+  const { lines, cur, span, inside } = testAt(text, at), own = indentOf(lines[span.def]);
+  const opens = l => indentOf(l) + (/[{[(]\s*(\/\/.*)?$/.test(l) ? '  ' : '');
+  if (inside && cur > span.def && !lines[cur].trim()){
+    const above = Math.max(span.def, lastBefore(lines, cur));
+    const ind = indentOf(lines[cur]).length > own.length ? indentOf(lines[cur]) : above > span.def ? opens(lines[above]) : own + '  ';
+    const from = lineStart(lines, cur);
+    return place(text.slice(0, from) + text.slice(from + lines[cur].length), from, snippet, { indent: ind, lead: ind });
+  }
+  const after = inside ? cur : Math.max(span.def, lastBefore(lines, span.end));
+  const ind = after > span.def ? opens(lines[after]) : own + '  ';
+  return place(text, lineEnd(lines, after), snippet, { indent: ind, lead: '\n' + ind });
+}
+// xit in Jasmine, it.skip in Mocha
+function skip(text, at, fw){
+  const { lines, span } = testAt(text, at), line = lines[span.def], ind = indentOf(line);
+  const from = lineStart(lines, span.def) + ind.length;
+  if (!/^\s*it\s*\(/.test(line)) return caret(text, from);
+  const word = fw === 'mocha' ? 'it.skip' : 'xit';
+  return { text: text.slice(0, from) + word + text.slice(from + 2), select: [from, from + word.length], next: null };
+}
+const describesOf = lines => lines.flatMap((l, i) => (/^[xf]?describe\s*\(/.test(l) && closer(lines, i) > 0 ? [i] : []));
+// A hook, at the top of the first describe after those that run before it.
+// With `content`, a line for it, in the hook there already if there is one
+function hook(text, fw, kind, content){
+  const lines = text.split('\n'), describes = describesOf(lines), name = HOOKS[fw][kind];
+  if (!describes.length) return place(text, text.length, hookBody(name, content), { lead: endLead(text, 1), tail: '\n' });
+  const d = describes[0], end = closer(lines, d), inner = indentOf(lines[d]) + '  ';
+  const hookAt = h => { for (let j = d + 1; j < end; j++) if (lines[j].startsWith(`${inner}${h}(`) && closer(lines, j) > 0) return j; return -1; };
+  const own = hookAt(name);
+  if (own >= 0){
+    if (content) return place(text, lineEnd(lines, own), content, { lead: '\n' + inner + '  ' });
+    const c = closer(lines, own);
+    return caret(text, lineEnd(lines, c > own + 1 ? c - 1 : own));
+  }
+  const order = Object.values(HOOKS[fw]), prev = Math.max(...order.slice(0, order.indexOf(name)).map(hookAt));
+  if (prev >= 0) return place(text, lineEnd(lines, closer(lines, prev)), hookBody(name, content), { indent: inner, lead: '\n\n' + inner });
+  return place(text, lineEnd(lines, d), hookBody(name, content), { indent: inner, lead: '\n' + inner, tail: lastBefore(lines, end) > d ? '\n' : '' });
+}
+// Mocha's mocks need Sinon, and what replaces a method putting back after each test
+function withSinon(text, at, lang, restore){
+  if (!/\bsinon\b.*(require\(|from\s)/.test(text)) ({ text, at } = first(text, at, `${lang === 'ts' ? 'import * as sinon from "sinon";' : 'const sinon = require("sinon");'}\n${text}`));
+  if (restore && !/sinon\.restore\(\)/.test(text)) ({ text, at } = first(text, at, hook(text, 'mocha', 'after', 'sinon.restore();').text));
+  return { text, at };
+}
+
+const INSIDE = new Set(['check-equal', 'check-true', 'check-in', 'check-close', 'error', 'replace', 'mock', 'called', 'skip']);
+// `at` is the caret, for what goes into a test
+export function scaffoldOf(kind, text, { fw = 'jasmine', lang = 'js', at = text.length, id = 'module' } = {}){
+  if (INSIDE.has(kind)){
+    // With no test yet, it goes in a new one, in place of the test's body
+    const into = !testsInJs(text, 'tests').length;
+    if (into){
+      const t = scaffoldOf('test', text, { fw, lang, id });
+      ({ text, at } = { text: t.text, at: t.next });
+    }
+    if (kind === 'skip') return skip(text, at, fw);
+    if (['replace', 'mock', 'called'].includes(kind) && fw === 'mocha') ({ text, at } = withSinon(text, at, lang, kind === 'replace'));
+    if (into) return place(text, at, WRITE[fw][kind], { indent: /[ \t]*$/.exec(text.slice(0, at))[0] });
+    return inTest(text, at, WRITE[fw][kind]);
+  }
+  if (kind !== 'test' && kind !== 'parametrize') return hook(text, fw, kind);
+  const lines = text.split('\n'), describes = describesOf(lines), write = kind === 'test' ? TEST : parametrize(fw);
+  if (!describes.length) return place(text, text.length, write, { lead: endLead(text, 1), tail: '\n' });
+  const d = describes.at(-1), last = lastBefore(lines, closer(lines, d)), inner = indentOf(lines[d]) + '  ';
+  return place(text, lineEnd(lines, last), write, { indent: inner, lead: (last > d ? '\n\n' : '\n') + inner });
+}
+
 // `id` is the example, whose module the import line names
 export const snippetsFor = (fw, lang = 'js', id = 'module') => (fw === 'mocha' ? MOCHA : JASMINE)(lang, `./${id}`);
 
@@ -156,6 +291,13 @@ export const JAVASCRIPT = {
   testsIn: testsInJs,
   consoleClass,
   snippets: snippetsFor,
+  scaffold: scaffoldOf,
+  scaffoldTitles: fw => ({ test: 'it("…", …)', 'check-equal': fw === 'mocha' ? 'to.equal' : 'toBe',
+    'check-true': fw === 'mocha' ? 'to.be.true' : 'toBeTrue', 'check-in': fw === 'mocha' ? 'to.include' : 'toContain',
+    'check-close': fw === 'mocha' ? 'to.be.closeTo' : 'toBeCloseTo', error: fw === 'mocha' ? 'to.throw' : 'toThrowError',
+    before: 'beforeEach', after: 'afterEach', 'before-all': fw === 'mocha' ? 'before' : 'beforeAll', 'after-all': fw === 'mocha' ? 'after' : 'afterAll',
+    parametrize: 'An it per case, in a loop', replace: fw === 'mocha' ? 'sinon.stub' : 'spyOn',
+    mock: fw === 'mocha' ? 'sinon.stub()' : 'jasmine.createSpy', called: fw === 'mocha' ? 'sinon.assert.calledWith' : 'toHaveBeenCalledWith', skip: fw === 'mocha' ? 'it.skip' : 'xit' }),
   comment: '//', indent: '  ', opensBlock: /[{[(]\s*(\/\/.*)?$/,
   emptyText: () => 'A test is an it("…", () => { … }) inside a describe("…", () => { … }).',
   worker: (fw, lang) => new Worker(new URL(`./worker.js?fw=${fw}&lang=${lang}`, import.meta.url), { type: 'module' }),

@@ -116,6 +116,17 @@ svg.i{width:16px;height:16px;flex:none;stroke:currentColor;fill:none;stroke-widt
 /* The theme's switch says it is on with a tick, not its colour alone */
 .menu [role="menuitemcheckbox"]::after{content:"";margin-left:auto;width:14px;text-align:center;color:var(--run);font-weight:700}
 .menu [role="menuitemcheckbox"][aria-checked="true"]::after{content:"✓"}
+/* The Tests panel's "+" menu: every item showing, a column a kind (Add,
+   Assert, Fixture, Mocking), its name a small heading over its items. It
+   scrolls if the panel is short (code/complete.js sets how tall it may be) */
+/* It hangs from the panel's head, to the panel's right edge */
+.panel-menu{position:static}
+.add-menu{display:grid;grid-template-columns:repeat(4,auto);gap:0;padding:6px;width:max-content;right:8px;max-width:calc(100% - 16px);overflow-y:auto;overscroll-behavior:contain}
+.add-row{display:flex;flex-direction:column;min-width:0;padding:0 4px}
+.add-row + .add-row{border-left:1px solid var(--line)}
+.add-label{padding:4px 8px 6px;font-size:var(--small-font);font-weight:600;color:var(--muted)}
+.add-items{display:flex;flex-direction:column;gap:2px}
+.add-menu [role="menuitem"]{min-height:var(--small-tap);padding:var(--small-pad);font-size:var(--small-font);white-space:nowrap}
 
 /* ---------- Buttons and controls ---------- */
 button{font:inherit;font-size:var(--btn-font);line-height:1;border-radius:var(--btn-r);padding:var(--btn-pad);min-height:var(--tap);cursor:pointer;border:1px solid var(--line);background:var(--panel);color:var(--ink);display:inline-flex;align-items:center;justify-content:center;gap:7px;white-space:nowrap;-webkit-tap-highlight-color:transparent}
@@ -684,6 +695,9 @@ th[aria-sort="ascending"] .rank-sort svg.i{transform:rotate(180deg)}
 .code-seg button{font-size:12px;font-weight:600;padding:5px 4px}
 .code-tests-panel .head-actions{flex-wrap:nowrap}
 .code-tests-panel .panel-head h2{flex:0 1 auto;overflow:hidden}
+/* Open large comes first, and the title takes the room up to the actions */
+.code-tests-panel #codeTestsOpen{margin-left:-6px}
+.code-tests-panel #codeTestsOpen + h2{margin-right:auto}
 .code-tests-panel .code-file{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .console-panel .panel-head{flex-wrap:nowrap}
 .console-panel .panel-head h2{gap:10px;flex:0 1 auto;min-width:0;overflow:hidden}
@@ -927,9 +941,11 @@ dialog::backdrop{background:rgba(10,14,22,.5)}
   /* The screen-size toggle goes, but Site/HTML stays, at a size worth tapping */
   .seg{display:none} .view-seg,.res-seg,.practice-seg,.code-seg,.code-flowseg,.cov-seg{display:inline-flex}
   .view-seg button,.res-seg button,.code-seg button{min-height:var(--small-tap);padding:0 12px;font-size:var(--small-font)}
-  .code-tests-panel .head-actions{display:contents}
-  .code-tests-panel .panel-head h2{flex:1 1 calc(100% - 3 * var(--icon-tap) - 24px);min-width:0}
-  .code-tests-panel .head-actions>.icon-btn{order:1}
+  /* Open large, the title, then +, Reset and Collapse: one row, the file's
+     name giving way */
+  .code-tests-panel .panel-head{flex-wrap:nowrap}
+  .code-tests-panel .panel-head h2{flex:1 1 auto;min-width:0}
+  .code-tests-panel .head-actions{flex:none}
   /* The code's coverage row: Code/Flow, the scores and the note fill it */
   .code-module-panel .panel-head{flex-wrap:nowrap}
   .code-module-panel .head-actions{flex:none;flex-wrap:nowrap}
@@ -1046,6 +1062,10 @@ dialog::backdrop{background:rgba(10,14,22,.5)}
   /* The code modes': Run tests takes the row. What
      runs the tests is left out; only a failure takes a row */
   .code-tests-panel .toolbar{display:grid;grid-template-columns:1fr}
+  /* The "+" menu: smaller, so its four columns fit */
+  .add-menu{--small-font:12px;--small-pad:6px;--small-tap:34px;padding:4px}
+  .add-row{padding:0 2px}
+  .add-label{padding:4px 6px}
   .code-tests-panel .toolbar > button{min-width:0;justify-content:center}
   .code-tests-panel .code-state{grid-column:1/-1;margin-left:0}
   .code-tests-panel .code-state:not(.bad){display:none}
