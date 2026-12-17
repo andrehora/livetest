@@ -3,17 +3,12 @@
 // left here is the half that needs a browser — the hundred real pages, and the
 // list on screen owning its keys.
 import { test, expect } from '@playwright/test';
-import { openApp, runAll, selectSite, siteIds } from './app.mjs';
+import { openApp, runAll, selectSite, siteFrameReady, siteIds } from './app.mjs';
 
 const ids = await siteIds();
 
 async function ready(page, id){
-  await page.waitForFunction(id => {
-    const f = document.getElementById('app');
-    if (!f.src.includes(`examples/html/${id}/`)) return false;
-    const d = f.contentDocument;
-    return !!d && !!d.body && d.body.children.length > 0;
-  }, id);
+  await siteFrameReady(page, id);
   await page.evaluate(() => window.livetest.catalog.harvest());
 }
 

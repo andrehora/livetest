@@ -3,19 +3,9 @@
 // every one of the hundred example pages, with its own scripts run, offers
 // only targets that exist and parse, and that a run adds the screens it opens.
 import { test, expect } from '@playwright/test';
-import { openApp, runAll, selectSite, setSpeed, siteIds, fromMenu } from './app.mjs';
+import { openApp, runAll, selectSite, setSpeed, siteFrameReady, siteIds, fromMenu } from './app.mjs';
 
 const ids = await siteIds();
-
-// Wait for that site's page, not the one before it, to have rendered in the iframe.
-async function frameReady(page, id){
-  await page.waitForFunction(id => {
-    const f = document.getElementById('app');
-    if (!f.src.includes(`examples/html/${id}/`)) return false;
-    const d = f.contentDocument;
-    return !!d && !!d.body && d.body.children.length > 0;
-  }, id);
-}
 
 // Harvest and check in one go, so the page can't change between the two.
 function audit(page){
@@ -50,7 +40,7 @@ test.describe('Site catalog', () => {
     const { errors } = await openApp(page);
     for (const id of ids){
       await selectSite(page, id);
-      await frameReady(page, id);
+      await siteFrameReady(page, id);
       const { problems, counts } = await audit(page);
       expect(problems, `${id}: catalog entries that are wrong`).toEqual([]);
       const actionable = counts.click + counts.field + counts.select + counts.toggle;
@@ -62,7 +52,7 @@ test.describe('Site catalog', () => {
 
   test('a run reveals screens the first page does not show', async ({ page }) => {
     await openApp(page, { site: 'login' });
-    await frameReady(page, 'login');
+    await siteFrameReady(page, 'login');
     const before = await page.evaluate(() => window.livetest.catalog.harvest().texts.map(e => e.text));
     await setSpeed(page, 'fast');
     await runAll(page);
@@ -76,7 +66,7 @@ test.describe('Site catalog', () => {
 
   test('what a page adds later is offered without a run', async ({ page }) => {
     await openApp(page, { site: 'login' });
-    await frameReady(page, 'login');
+    await siteFrameReady(page, 'login');
     // Long after load, as a slow fetch would
     await page.evaluate(() => {
       const d = document.getElementById('app').contentDocument;
@@ -90,7 +80,7 @@ test.describe('Site catalog', () => {
 
   test('Reset forgets the site, since its data shapes the page', async ({ page }) => {
     await openApp(page, { site: 'login' });
-    await frameReady(page, 'login');
+    await siteFrameReady(page, 'login');
     const targets = () => page.evaluate(() => window.livetest.catalog.snapshot('login').click.map(e => e.target));
     const fresh = await page.evaluate(() => window.livetest.catalog.harvest().click.map(e => e.target));
 
@@ -101,7 +91,7 @@ test.describe('Site catalog', () => {
 
     await fromMenu(page, '#reset');
     await expect(page.locator('#summary')).toHaveText('');
-    await frameReady(page, 'login');
+    await siteFrameReady(page, 'login');
     // Back to what the reloaded page offers, with the run's leftovers gone
     await expect.poll(targets).toEqual(fresh);
   });
