@@ -132,6 +132,37 @@ test.describe('Open GitHub repo', () => {
     await expect(page.locator('#repoForm')).toBeVisible();
   });
 
+  test('the repos to try are the language\'s, and More shows every one', async ({ page }) => {
+    await openApp(page, { mode: 'python' });
+    await page.click('#srcGithub');
+    const row = lang => page.locator(`#repoForm .repo-try-row[data-lang="${lang}"]`);
+    const extra = page.locator('#repoForm [data-repo="mahmoud/boltons"]');
+    await expect(row('python')).toBeVisible();
+    await expect(row('js')).toBeHidden();
+    await expect(row('ts')).toBeHidden();
+    await expect(extra).toBeHidden();
+    // Only the language's first repo, until More
+    await expect(row('python').locator('button:visible')).toHaveText(['TheAlgorithms/Python']);
+    await page.click('#repoTryMore');
+    await expect(page.locator('#repoTryMore')).toHaveAttribute('aria-expanded', 'true');
+    await expect(page.locator('#repoTryMore')).toHaveText('Fewer');
+    for (const lang of ['python', 'js', 'ts']) await expect(row(lang)).toBeVisible();
+    await extra.click();
+    await expect(page.locator('#repoInput')).toHaveValue('mahmoud/boltons');
+    await page.click('#repoTryMore');
+    await expect(page.locator('#repoTryMore')).toHaveAttribute('aria-expanded', 'false');
+    await expect(row('js')).toBeHidden();
+    await expect(extra).toBeHidden();
+  });
+
+  test('in TypeScript, the repos to try are TypeScript\'s', async ({ page }) => {
+    await openApp(page, { hash: '#typescript#jasmine' });
+    await page.click('#srcGithub');
+    await expect(page.locator('#repoForm .repo-try-row[data-lang="ts"]')).toBeVisible();
+    await expect(page.locator('#repoForm .repo-try-row[data-lang="python"]')).toBeHidden();
+    await expect(page.locator('#repoForm .repo-try-row[data-lang="js"]')).toBeHidden();
+  });
+
   test('a link to a repo alone opens it on its first pair', async ({ page }) => {
     await routeGithub(page);
     // GitHub answers once the address has been seen to keep the link as typed
@@ -275,5 +306,19 @@ test.describe('Open GitHub repo', () => {
     await page.click('#srcGithub');
     await expect(page.locator('#siteName')).toHaveText('tests/test_cart.py');
     await expect(page.locator('#repoForm')).toBeHidden();
+  });
+
+  test('a JavaScript pair written as ES modules runs, with import and export', async ({ page }) => {
+    await routeGithub(page, {
+      'src/caesar.js': "const shift = (c, n) => String.fromCharCode((c.charCodeAt(0) - 97 + n + 26) % 26 + 97);\n\nexport const encrypt = (s, n) => [...s].map(c => shift(c, n)).join('');\nexport default encrypt;\n",
+      'src/__test__/caesar.test.js': "import encrypt, { encrypt as named } from '../caesar';\n\ndescribe('caesar', () => {\n  it('shifts', () => { expect(encrypt('abc', 1)).toBe('bcd'); });\n  it('wraps', () => { expect(named('z', 1)).toBe('a'); });\n});\n"
+    });
+    const { errors } = await openApp(page, { mode: 'javascript' });
+    await openRepo(page, REPO);
+    await opened(page, 'src/__test__/caesar.test.js');
+    await expect(page.locator('#toast')).toContainText(`Found 1 test in ${REPO}. 1 passed.`);
+    await expect(page.locator('#codeTestsEd textarea')).toHaveValue(/from '\.\/caesar'/);
+    expect(await codeRun(page)).toMatch(/^All 2 tests passed in [\d.]+s$/);
+    expect(errors).toEqual([]);
   });
 });

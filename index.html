@@ -51,29 +51,39 @@
         <input id="repoInput" type="text" placeholder="owner/name or GitHub link" autocomplete="off" autocapitalize="off"
           spellcheck="false" aria-describedby="repoError">
         <!-- Repos whose tests pass in LiveTest, by language -->
-        <div class="repo-try" role="group" aria-labelledby="repoTryHead">
+        <div id="repoTry" class="repo-try" role="group" aria-labelledby="repoTryHead">
           <span id="repoTryHead" class="repo-try-head">Try</span>
-          <div class="repo-try-row" role="group" aria-label="Python">
+          <div class="repo-try-row" role="group" aria-label="Python" data-lang="python">
             <span aria-hidden="true">Python</span>
             <div class="repo-try-list">
               <button type="button" class="small" data-repo="TheAlgorithms/Python">TheAlgorithms/Python</button>
-              <button type="button" class="small" data-repo="faif/python-patterns">faif/python-patterns</button>
+              <button type="button" class="small" data-repo="faif/python-patterns" data-more hidden>faif/python-patterns</button>
+              <button type="button" class="small" data-repo="mahmoud/boltons" data-more hidden>mahmoud/boltons</button>
+              <button type="button" class="small" data-repo="realpython/materials" data-more hidden>realpython/materials</button>
             </div>
           </div>
-          <div class="repo-try-row" role="group" aria-label="JavaScript">
+          <div class="repo-try-row" role="group" aria-label="JavaScript" data-lang="js">
             <span aria-hidden="true">JavaScript</span>
             <div class="repo-try-list">
               <button type="button" class="small" data-repo="mgechev/javascript-algorithms">mgechev/javascript-algorithms</button>
-              <button type="button" class="small" data-repo="amejiarosario/dsa.js-data-structures-algorithms-javascript"
+              <button type="button" class="small" data-repo="amejiarosario/dsa.js-data-structures-algorithms-javascript" data-more hidden
                 aria-label="amejiarosario/dsa.js-data-structures-algorithms-javascript"
                 title="amejiarosario/dsa.js-data-structures-algorithms-javascript">amejiarosario/dsa.js</button>
+              <button type="button" class="small" data-repo="TheAlgorithms/JavaScript" data-more hidden>TheAlgorithms/JavaScript</button>
+              <button type="button" class="small" data-repo="trekhleb/javascript-algorithms" data-more hidden>trekhleb/javascript-algorithms</button>
             </div>
           </div>
-          <div class="repo-try-row" role="group" aria-label="TypeScript">
+          <div class="repo-try-row" role="group" aria-label="TypeScript" data-lang="ts">
             <span aria-hidden="true">TypeScript</span>
             <div class="repo-try-list">
               <button type="button" class="small" data-repo="TheAlgorithms/TypeScript">TheAlgorithms/TypeScript</button>
-              <button type="button" class="small" data-repo="basarat/algorithms">basarat/algorithms</button>
+              <button type="button" class="small" data-repo="basarat/algorithms" data-more hidden>basarat/algorithms</button>
+            </div>
+          </div>
+          <div class="repo-try-row">
+            <span aria-hidden="true"></span>
+            <div class="repo-try-list">
+              <button type="button" id="repoTryMore" class="ghost small" aria-expanded="false" aria-controls="repoTry">More</button>
             </div>
           </div>
         </div>

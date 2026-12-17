@@ -4,8 +4,9 @@ import { applyFramework } from '../share.js';
 import { mode } from '../state.js';
 import { toast } from '../ui.js';
 import { selectExample } from './code.js';
-import { CODE_MODES, addExamples, codeModeOf, inLang, isCodeMode, isPractice } from './core.js';
+import { CODE_MODES, addExamples, codeModeOf, inLang, isCodeMode, isPractice, session } from './core.js';
 import { detectFramework, githubId, pairFiles, parseRepo, rewriteImports } from './repo.js';
+import { LOGOS } from './logos.js';
 
 /* ---------- A GitHub repo's code and tests, as examples ----------
    The bar's Open (picker.js) asks for "owner/name". The repo's files are
@@ -256,6 +257,7 @@ const setError = text => {
 function showForm(from){
   asker = from || askers[0];
   form.hidden = false;
+  showTry();
   document.dispatchEvent(new CustomEvent('livetest:repo-form', { detail: { open: true } }));
   setError('');
   input.focus();
@@ -293,6 +295,27 @@ form.querySelectorAll('[data-repo]').forEach(b => b.addEventListener('click', ()
   setError('');
   input.focus();
 }));
+// The repos to try: those in the language on screen, or with More every one;
+// Fewer goes back to the language's
+const more = $id('repoTryMore');
+// Each language's name with its logo before it, Python's gradients renamed as the guide's are
+const LOGO_OF = { python: LOGOS.python.replaceAll('python-original-', 'repo-try-python-'), js: LOGOS.javascript, ts: LOGOS.typescript };
+form.querySelectorAll('.repo-try-row[data-lang] > span').forEach(s => s.insertAdjacentHTML('afterbegin', LOGO_OF[s.parentElement.dataset.lang]));
+function showTry(){
+  const all = more.getAttribute('aria-expanded') === 'true';
+  const m = codeModeOf(mode), lang = m === 'python' ? 'python' : m && session(m).lang;
+  const rows = [...form.querySelectorAll('.repo-try-row[data-lang]')];
+  const mine = rows.some(r => r.dataset.lang === lang);
+  rows.forEach(r => { r.hidden = !all && mine && r.dataset.lang !== lang; });
+  form.querySelectorAll('[data-more]').forEach(b => { b.hidden = !all; });
+  $id('repoTry').classList.toggle('all', all);
+}
+more.addEventListener('click', () => {
+  const all = more.getAttribute('aria-expanded') !== 'true';
+  more.setAttribute('aria-expanded', String(all));
+  more.textContent = all ? 'Fewer' : 'More';
+  showTry();
+});
 form.addEventListener('submit', async e => {
   e.preventDefault();
   if (busy) return;

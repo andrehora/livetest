@@ -120,12 +120,27 @@ svg.i{width:16px;height:16px;flex:none;stroke:currentColor;fill:none;stroke-widt
 .repo-form input[aria-invalid="true"]{border-color:var(--fail)}
 .repo-head{display:flex;align-items:center;justify-content:space-between;gap:8px}
 .repo-head .icon-btn{min-height:var(--small-tap);width:var(--small-tap);padding:0}
-.repo-try{display:grid;gap:5px;color:var(--muted);font-size:var(--small-font)}
-/* One line per language: its name, then its repos side by side */
-.repo-try-row{display:grid;grid-template-columns:6em 1fr;align-items:center;gap:6px}
+.repo-try{display:grid;gap:5px;margin-top:8px;color:var(--muted);font-size:var(--small-font)}
+/* Each language: its name, then its repos */
+.repo-try-row{display:grid;gap:3px}
 .repo-try-row > span{font-size:12px}
+.repo-try-row > span:empty{display:none}
 .repo-try-list{display:flex;flex-wrap:nowrap;gap:6px;min-width:0}
 .repo-form .repo-try button.small{min-height:0;padding:3px 7px;border-radius:var(--small-r);font-size:12px}
+/* More: "Try" with Fewer beside it, then a card per language, its logo and
+   name above its repos, which wrap */
+.repo-try.all{grid-template-columns:1fr auto;align-items:center;gap:6px}
+.repo-try.all > .repo-try-row[data-lang]{grid-column:1 / -1}
+.repo-try.all > .repo-try-row:not([data-lang]){grid-row:1;grid-column:2}
+.repo-try.all .repo-try-list{flex-wrap:wrap}
+.repo-try.all .repo-try-row[data-lang]{gap:6px;padding:8px 10px;border:1px solid var(--line);border-radius:var(--small-r);background:var(--panel-2)}
+.repo-try-row[data-lang] > span{display:inline-flex;align-items:center;gap:6px;font-weight:600;color:var(--ink)}
+.repo-try-row[data-lang] > span svg{width:16px;height:16px;flex:none;background:var(--logo-bg,transparent);border-radius:4px;padding:var(--logo-pad,0)}
+/* Until More, one line: "Try:", the language's first repo, then More */
+.repo-try:not(.all){display:flex;flex-wrap:wrap;align-items:center;gap:6px}
+.repo-try:not(.all) .repo-try-head::after{content:":" / ""}
+.repo-try:not(.all) .repo-try-row{display:flex;align-items:center;gap:6px}
+.repo-try:not(.all) .repo-try-row > span{display:none}
 .repo-form .err{margin:0}
 .repo-form .err:empty{display:none}
 .repo-actions{display:flex;justify-content:flex-end;gap:8px}
@@ -471,7 +486,7 @@ button.smell-line:hover{background:color-mix(in srgb,var(--ink) 6%,transparent)}
 .tres{font-size:11px;font-weight:700;line-height:1}
 [data-status="pass"] .tres{color:var(--pass)} [data-status="pass"] .tres::before{content:"✓"}
 [data-status="fail"] .tres{color:var(--fail)} [data-status="fail"] .tres::before{content:"✕"}
-.pop{position:absolute;z-index:30;top:calc(100% + 6px);left:0;width:min(360px,86vw);max-height:min(72vh,560px);display:flex;flex-direction:column;background:var(--panel);border:1px solid var(--line);border-radius:12px;box-shadow:0 16px 48px rgba(16,24,40,.22);overflow:hidden}
+.pop{position:absolute;z-index:30;top:calc(100% + 6px);left:0;width:min(400px,86vw);max-height:min(72vh,560px);display:flex;flex-direction:column;background:var(--panel);border:1px solid var(--line);border-radius:12px;box-shadow:0 16px 48px rgba(16,24,40,.22);overflow:hidden}
 /* Where the example showing is in the list */
 .pop-head{display:flex;align-items:center;gap:6px;padding:8px}
 .pop-list{overflow:auto;padding:0 6px 8px;overscroll-behavior:contain}
@@ -495,11 +510,17 @@ button.smell-line:hover{background:color-mix(in srgb,var(--ink) 6%,transparent)}
 /* Each example's place in the list, as the count beside the picker gives it */
 .pop-list .tab .tnum{flex:none;min-width:2ch;text-align:right;font-size:var(--small-font);font-weight:400;color:var(--muted);font-variant-numeric:tabular-nums}
 .pop-list .tab .tsub{margin-left:auto;font-size:var(--small-font);color:var(--muted)}
+.pop-list .tab .tcount{flex:none;min-width:8ch;text-align:right;font-size:var(--small-font);font-weight:400;color:var(--muted);white-space:nowrap;font-variant-numeric:tabular-nums}
+.pop-list .tab .tcount:empty{display:none}
+/* A site's count at the right, as an example's is, its ✓ or ✕ after it */
+.pop-list .tab:not(.ex-tab) .tcount{margin-left:auto}
+.pop-list .tab:not(.ex-tab) .tcount:not(:empty) + .tres{margin-left:0}
 .pop-list .tab.ex-tab .tsub{margin-left:0;font-size:inherit;color:var(--ink)}
 .pop-list .tab.ex-tab .tname{margin-left:auto;font-size:var(--small-font);font-weight:400;color:var(--muted)}
 /* A GitHub repo's pair is its test file's path alone, where the idea would be */
 .pop-list .tab.ex-path .tname{order:1;margin-left:0;min-width:0;overflow:hidden;text-overflow:ellipsis;font-size:inherit;font-weight:inherit;color:var(--ink)}
 .pop-list .tab.ex-path .tres{order:2}
+.pop-list .tab.ex-path .tcount{order:3;margin-left:auto}
 .site-count{flex:none;font-size:var(--small-font);color:var(--muted);font-variant-numeric:tabular-nums;padding-right:4px}
 .addr{display:flex;align-items:center;justify-content:flex-end;gap:8px;margin-left:auto}
 .icon-btn{padding:0;width:var(--icon-tap);height:var(--icon-tap);min-height:0;flex:none;border-radius:var(--small-r)}
@@ -1060,7 +1081,7 @@ button.ghost.toast-close:hover:not(:disabled){background:color-mix(in srgb,var(-
 @media (max-width:600px){
   /* The examples to try, one row on a phone */
   /* A phone has room for the repos alone: the language goes above them */
-  .repo-form .repo-try-row{grid-template-columns:1fr;gap:2px}
+  .repo-form .repo-try-row{gap:2px}
   .repo-form .repo-try-list{gap:4px}
   .repo-try-row > span{font-size:11px}
   .repo-form .repo-try button.small{padding:2px 5px;font-size:11px}

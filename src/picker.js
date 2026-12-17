@@ -4,14 +4,14 @@ import { $id, errorEl, resultsEl, specEl, tabsEl } from './dom.js';
 import { createSkeleton } from './html/create.js';
 import { catIconSvg } from './html/icons.js';
 import { selectExample } from './code/code.js';
-import { CODE_MODES, NEW, exampleOf, codeModeOf, inLang, isCodeCreate, isPractice } from './code/core.js';
+import { CODE_MODES, NEW, exampleOf, codeModeOf, inLang, isCodeCreate, isPractice, session, shipped, shownFramework } from './code/core.js';
 import { statusOf } from './code/progress.js';
 import { preview } from './html/run.js';
 import { syncUrl } from './share.js';
-import { loadApp, persist, stashEditor, testsFor } from './html/sites.js';
+import { exampleTests, loadApp, persist, stashEditor, testsFor } from './html/sites.js';
 import { editorSite, mode, previewTimer, recording, running, setCurrentSite, setEditorSite } from './state.js';
 import { paintTabs } from './ui.js';
-import { middleEllipsis } from './util.js';
+import { middleEllipsis, plural } from './util.js';
 
 // An example's name, cut in the middle when it is too long (a GitHub repo's
 // path), the bar's shorter than the list's: the whole of it on hover and for a screen reader
@@ -121,7 +121,7 @@ function renderExampleTabs(){
     const b = document.createElement('button');
     // What it teaches first, the name after it: a student looks for the idea
     b.type = 'button'; b.className = 'tab ex-tab'; b.dataset.site = id;
-    b.innerHTML = '<span class="tnum" aria-hidden="true"></span><span class="tsub"></span><span class="tres"></span><span class="tname"></span>';
+    b.innerHTML = '<span class="tnum" aria-hidden="true"></span><span class="tsub"></span><span class="tres"></span><span class="tname"></span><span class="tcount"></span>';
     b.querySelector('.tnum').textContent = numberIn(listed(), id) || '';
     setName(b.querySelector('.tname'), p.examples[id].name);
     // A GitHub repo's pair is its test file's path alone (code/github.js)
@@ -182,7 +182,7 @@ export function renderTabs(){
     for (const id of SITE_IDS.filter(i => SITES[i].category === cat)){
       const b = document.createElement('button');
       b.type = 'button'; b.className = 'tab'; b.dataset.site = id;
-      b.innerHTML = '<span class="tnum" aria-hidden="true"></span><span class="tname"></span><span class="tres" aria-hidden="true"></span>';
+      b.innerHTML = '<span class="tnum" aria-hidden="true"></span><span class="tname"></span><span class="tcount"></span><span class="tres" aria-hidden="true"></span>';
       b.querySelector('.tnum').textContent = SITE_IDS.indexOf(id) + 1;
       b.querySelector('.tname').textContent = SITES[id].name;
       b.addEventListener('click', () => { closePicker(true); selectSite(id); });
@@ -270,11 +270,40 @@ document.addEventListener('livetest:examples', () => {
   paintSource();
   if (!sitePop.hidden) showListed();
 });
+/* ---------- How many tests each example has ----------
+   "n tests" after each name: the tests the example ships with (a site's
+   tests.yaml, a code example's test file in the framework it opens in: the
+   one chosen, or its own when it has none in it), found as the editors find
+   them before a run. Fetched as the list opens, once each. */
+const COUNTS = new Map();
+function testCount(id){
+  const m = listMode();
+  let key, count;
+  if (m){
+    const s = session(m), p = profile(), fw = shownFramework(m, id);
+    key = `${m}/${fw}/${s.lang}/${id}`;
+    count = async () => p.testsIn(await shipped(id, 'tests', fw), p.files(id, fw, s.lang).tests, fw).length;
+  } else {
+    key = `site/${id}`;
+    count = async () => (await exampleTests(id)).split('\n').filter(l => /^test\s*:/.test(l)).length;
+  }
+  if (!COUNTS.has(key)) COUNTS.set(key, count().catch(() => null));
+  return COUNTS.get(key);
+}
+// A lesson starts with few tests or none, on purpose, so it shows no count
+function paintCounts(){
+  if (isPractice(mode)) return;
+  for (const b of shownTabs()){
+    const el = b.querySelector('.tcount');
+    testCount(b.dataset.site).then(n => { el.textContent = n ? plural(n, 'test') : ''; });
+  }
+}
 function openPicker(){
   // The room below the picker, which a narrow screen's list keeps to (app.css)
   sitePop.style.setProperty('--pop-room', `${Math.round(innerHeight - siteBtn.getBoundingClientRect().bottom - 12)}px`);
   sitePop.hidden = false; siteBtn.setAttribute('aria-expanded', 'true');
   showListed();
+  paintCounts();
   showCurrent();
   // Focus on the example showing, or else the first, for the arrows to walk from
   const items = shownTabs();

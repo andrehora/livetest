@@ -29,7 +29,7 @@ test('the example picker lists the examples by group and marks the open one', as
   await expect(page.locator('#sitePop')).toMatchAriaSnapshot(`
     - group "Example sites":
       - text: Accounts
-      - button "Login" [pressed]
+      - button /^Login \\d+ tests?$/ [pressed]
   `);
 });
 
@@ -252,13 +252,7 @@ test('Open… asks for owner/name in a form', async ({ page }) => {
     - group "Try":
       - group "Python":
         - button "TheAlgorithms/Python"
-        - button "faif/python-patterns"
-      - group "JavaScript":
-        - button "mgechev/javascript-algorithms"
-        - button "amejiarosario/dsa.js-data-structures-algorithms-javascript"
-      - group "TypeScript":
-        - button "TheAlgorithms/TypeScript"
-        - button "basarat/algorithms"
+      - button "More"
     - button "Cancel"
     - button "Open"
   `);

@@ -15,7 +15,9 @@
    The compiler is fetched only when TS is chosen, and only transpiles: types
    are removed, not checked. Each .ts file is compiled as it is required, with
    a source map, and the lines of a stack trace are mapped back through it to
-   the lines that were written.
+   the lines that were written. A .js file written with import and export (an
+   ES module, as many repos on GitHub are) is compiled the same way, the
+   compiler fetched for it the first time one is run.
 
    Messages in and out are the ones code/python/worker.js uses; see there. A test's id is
    "<file>::<describe> > <describe> > <it>".
@@ -67,7 +69,7 @@ let chai = null;
 const ready = (async () => {
   await script(LIBS[FW]);
   if (FW === 'mocha') [chai] = await Promise.all([import(CHAI), script(SINON)]);
-  if (LANG === 'ts') await script(TS);
+  if (LANG === 'ts') await needTs();
   tell('ready', { versions: {
     [FW]: version(LIBS[FW]),
     ...(chai && { chai: version(CHAI), sinon: version(SINON) }),
@@ -97,9 +99,22 @@ function frames(stack){
 }
 
 /* ---------- TypeScript ---------- */
-// A .ts file as JavaScript, or a SyntaxError that says where
+// The compiler, fetched once
+let tsLoad = null;
+const needTs = () => (tsLoad ||= script(TS).catch(e => { tsLoad = null; throw e; }));
+// A .js file written as an ES module: a line that starts with import or export
+const ESM = /^[ \t]*(?:import\s*[\w{*'"]|export\b)/m;
+const isEsm = (name, text) => name.endsWith('.js') && ESM.test(text);
+// The compiler, before a run that has an ES module in it; a run without it
+// says so as the file loads (compile)
+async function esmReady(files){
+  if (!files || globalThis.ts || !Object.entries(files).some(([n, t]) => isEsm(n, t))) return;
+  try { await needTs(); } catch { /* compile says what to do */ }
+}
+// A .ts file, or a .js ES module, as CommonJS, or a SyntaxError that says where
 function compile(name){
   const { ts } = globalThis;
+  if (!ts) throw new Error('import and export need the TypeScript compiler, which did not load. Check your connection and run again.');
   const r = ts.transpileModule(FILES[name], {
     fileName: name, reportDiagnostics: true,
     compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022, sourceMap: true, esModuleInterop: true }
@@ -158,7 +173,8 @@ function guard(limit){
 // The file as it runs, with probes when they still parse; the same text
 // either way for a file not measured
 function source(name){
-  const js = name.endsWith('.ts') ? compile(name) : FILES[name];
+  if (!name.endsWith('.ts') && !isEsm(name, FILES[name])) delete MAPS[name];
+  const js = name.endsWith('.ts') || isEsm(name, FILES[name]) ? compile(name) : FILES[name];
   if (name !== COVER) return [js];
   const r = instrument(js, PROBE, { branches: true });
   try { new Function('module', 'exports', 'require', PROBE, BRANCH, r.code); } catch { probed = false; return [js]; }
@@ -451,6 +467,7 @@ async function check(data){
 
 onmessage = async ({ data }) => {
   try { await ready; } catch { return; }       // already reported
+  await esmReady(data.files && { ...data.files, ...(data.original != null && { 'original.js': data.original }) });
   if (data.check) return check(data);
   if (data.measure) return measure(data);
   if (data.brief) return brief(data);

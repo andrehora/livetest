@@ -229,15 +229,16 @@ export const progressEl = $id('codeProgress');
 // What an edit is kept under: the code per language, the tests per framework too
 export const key = ({ id, lang, framework, create }, which) => (which === 'code' ? `${id}/${lang}` : `${create ? 'create:' : ''}${id}/${lang}/${framework}`);
 // Every code mode ships the same way: examples/<mode>/<id>/ holds the code,
-// and a folder per framework the tests (Practice's answer beside them)
-export async function shipped(id, which){
+// and a folder per framework the tests (Practice's answer beside them); the
+// tests in the framework chosen, unless `fw` names another
+export async function shipped(id, which, fw = S().framework){
   if (id === NEW) return '';
   const gh = P().examples[id]?.github;
   if (gh) return gh.load(which === 'code' ? 'code' : 'tests');
-  const s = S(), f = P().files(id, s.framework, s.lang);
+  const s = S(), f = P().files(id, fw, s.lang);
   // A lesson whose answer is the code fixed ships it beside the code
   const fixed = which === 'answer' && P().examples[id]?.answer === 'code';
-  const file = which === 'code' ? f.code : fixed ? P().answer : `${s.framework}/${which === 'answer' ? P().answer : f.tests}`;
+  const file = which === 'code' ? f.code : fixed ? P().answer : `${fw}/${which === 'answer' ? P().answer : f.tests}`;
   const r = await fetch(new URL(`../../examples/${P().dir || active}/${id}/${file}`, import.meta.url));
   if (!r.ok) throw new Error(`${id}: ${r.status}`);
   return r.text();

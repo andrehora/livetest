@@ -76,6 +76,27 @@ test.describe('Site picker', () => {
     await expect(page.locator('#siteCount')).toHaveText(`${ids.length} of ${ids.length}`);
     await expect(page.locator('#sitePop')).toBeHidden();
   });
+
+  test('says how many tests each site and code example has', async ({ page }) => {
+    await openApp(page, { site: 'login' });
+    await page.click('#siteBtn');
+    await expect(page.locator('#tabs .tab[data-site="login"] .tcount')).toHaveText('3 tests');
+    await expect(page.getByRole('button', { name: 'Login 3 tests' })).toBeVisible();
+    await page.keyboard.press('Escape');
+    // A code example's, in the framework showing
+    await setMode(page, 'python');
+    await page.click('#siteBtn');
+    await expect(page.locator('#tabs .tab[data-site="counter"] .tcount')).toHaveText('5 tests');
+    await page.keyboard.press('Escape');
+    // One written for pytest alone, in unittest: its tests in pytest, where it opens
+    await chooseSetup(page, { lang: 'python', fw: 'unittest' });
+    await page.click('#siteBtn');
+    await expect(page.locator('#tabs .tab[data-site="rich-align"] .tcount')).toHaveText(/^\d+ tests?$/);
+    await page.keyboard.press('Escape');
+    await chooseSetup(page, { lang: 'js', fw: 'jasmine' });
+    await page.click('#siteBtn');
+    await expect(page.locator('#tabs .tab[data-site="counter"] .tcount')).toHaveText('5 tests');
+  });
 });
 
 test.describe('Shareable links', () => {
