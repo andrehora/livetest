@@ -454,7 +454,15 @@ function fileName(el, name, url){
 // Put the example, in the framework and language chosen, into the editors.
 // One written for some frameworks only opens in the first of them it has.
 function show(){
-  const m = active, id = exampleOf(m), s = S();
+  const m = active, id = exampleOf(m), s = S(), gh = P().examples[id]?.github;
+  if (gh){
+    // A GitHub repo's pair (code/github.js) opens in its own language, and
+    // the first time in the framework its test file is written for
+    if (!gh.framework) return gh.detect().then(() => active === m && exampleOf(m) === id && show(),
+      () => toast('The example did not load. Check your connection, then choose it again.'));
+    if (gh.lang !== 'python' && s.lang !== gh.lang) return switchTo({ lang: gh.lang });
+    if (!gh.opened){ gh.opened = true; if (s.framework !== gh.framework) return switchTo({ framework: gh.framework }); }
+  }
   if (!fits(id, s.framework)) return switchTo({ framework: P().frameworks.find(f => fits(id, f.id)).id });
   const chosen = { id, lang: s.lang, framework: s.framework, create: creating };
   s.want = chosen;
@@ -477,9 +485,9 @@ function show(){
     applyTools();
     coverLesson();
     $id('codeTitle').textContent = P().codeTitle(s.lang);
-    // A Real world example's file names link to where they come from
-    const from = P().examples[id]?.installed && SOURCES[id];
-    fileName($id('codeFile'), from ? installedName(P().examples[id].installed) : f.code, from?.code[0]);
+    // A Real world example's file names link to where they come from, and a GitHub pair's to its files
+    const from = P().examples[id]?.installed ? SOURCES[id] : gh && { code: [gh.url('code')], tests: [gh.url('tests')] };
+    fileName($id('codeFile'), P().examples[id]?.installed ? installedName(P().examples[id].installed) : f.code, from?.code[0]);
     fileName($id('codeTestsFile'), f.tests, from?.tests[0]);
     // the example's group, as a site's category is shown in the end-to-end modes
     $id('codeCat').textContent = P().examples[id]?.group ?? '';
@@ -512,11 +520,40 @@ function switchTo(change){
   const choices = k === 'framework' ? P().frameworks : P().langs;
   if (!choices?.some(c => c.id === v) || v === s[k] || (k === 'framework' && !fits(exampleOf(active), v))) return;
   stopCodeTests(); stash();
+  const was = s[k];
   s[k] = v;
+  if (k === 'lang' ? intoLang(active, v) : intoFramework(active, was, v)) document.dispatchEvent(new CustomEvent('livetest:code-example'));
   syncUrl();                         // both are written in the link
   if (P().fresh){ s.versions = null; drop(); boot(); }
   else if (s.ready) setState(label());
   return show();
+}
+// A GitHub pair is in one language: choosing the other leaves it for its
+// twin in that language (app.test.js for app.test.ts), or the mode's first example.
+// Whether it left.
+function intoLang(m, lang){
+  const id = exampleOf(m), gh = CODE_MODES[m].examples[id]?.github;
+  if (!gh || gh.lang === 'python' || gh.lang === lang) return false;
+  const twin = id.replace(/\.(js|ts)$/, `.${lang}`);
+  setCodeExample(m, CODE_MODES[m].examples[twin] ? twin : CODE_MODES[m].ids[0]);
+  return true;
+}
+// The same for a framework, when the repo has the pair's twin in it: the
+// file in that framework's folder ("…/pytest/test_app.py" to
+// "…/unittest/test_app.py"; "jasmine/app.spec.js" to "mocha/app.test.js").
+// Without one the pair stays, and runs on that framework as it can.
+function intoFramework(m, from, to){
+  const id = exampleOf(m), gh = CODE_MODES[m].examples[id]?.github;
+  if (!gh) return false;
+  const at = id.indexOf(':', 7) + 1, path = id.slice(at);
+  const moved = path.split('/').map((part, i, all) => (i < all.length - 1 && part === from ? to : part)).join('/');
+  const suffix = { jasmine: 'spec', mocha: 'test' };
+  const twins = [moved, suffix[to] ? moved.replace(/\.(spec|test)\.(js|ts)$/, `.${suffix[to]}.$2`) : null]
+    .filter(t => t && t !== path).map(t => id.slice(0, at) + t);
+  const twin = twins.find(t => CODE_MODES[m].examples[t]);
+  if (!twin) return false;
+  setCodeExample(m, twin);
+  return true;
 }
 export const setFramework = framework => switchTo({ framework });
 export const setLang = lang => switchTo({ lang });
@@ -527,6 +564,7 @@ export function chooseLang(m, lang){
   const s = session(m);
   if (lang === s.lang || !CODE_MODES[m].langs?.some(c => c.id === lang)) return;
   drop(m); s.lang = lang; s.versions = null;
+  intoLang(m, lang);
 }
 // The same for a framework, which a link names: set now in the mode on
 // screen, or kept for when another one opens

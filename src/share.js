@@ -22,7 +22,11 @@ import { toast } from './ui.js';
    "#typescript-create#mocha#stack", "#python-practice#pytest#username".
    A shorter one still opens, filling in the example's own framework and the
    first example, and is then written out in full.
-   Home is "/": Python on its first example, kept as typed. Any other hash is home.  */
+   Home is "/": Python on its first example, kept as typed. Any other hash is home.
+   A GitHub repo's pair (code/github.js) is linked by its id,
+   "#python#pytest#github:owner/repo:tests/test_app.py": opening the link fetches
+   the repo again, then opens the pair. A repo alone, "#python#github:owner/repo",
+   opens it on its first pair.  */
 
 // The parts of the fragment, in the order they are written. A fragment is
 // everything after the first "#", so the second one is just a separator.
@@ -54,6 +58,34 @@ const read = (hash = location.hash) => {
   const codeExample = isExample(area, ex) ? ex : null;
   const fits = isFramework(area, fw) && writtenFor(codeExample ?? CODE_MODES[area].ids[0], fw, area);
   return { mode: at.mode, lang: at.lang, site: null, codeExample, framework: fits ? fw : null };
+};
+// The GitHub repo a unit link names, and its pair if it names one, not
+// opened yet: { repo, id }, id null for the repo alone; or null
+export const githubFromHash = (hash = location.hash) => {
+  const [first, ...rest] = parts(hash), at = UNIT[first];
+  const ex = rest.slice(0, 2).find(p => p.startsWith('github:'));
+  const m = at && ex && /^github:([\w.-]+\/[\w.-]+?)(?::(.+))?$/.exec(ex);
+  if (!m || (m[2] && isExample(codeModeOf(at.mode), ex))) return null;
+  return { repo: m[1], id: m[2] ? ex : null };
+};
+// The link of a repo still being fetched and checked: the address keeps it as
+// typed until the repo opens, then says the pair it opened
+let linking = null;
+// Keeps a repo's link in the address from the start, before the repo is asked for
+export const holdLink = (hash = location.hash) => { if (githubFromHash(hash)) linking = hash; };
+// Asks code/github.js to fetch the repo a link names and open its pair
+export const openLinkedRepo = (hash = location.hash) => {
+  const gh = githubFromHash(hash);
+  if (!gh) return false;
+  const detail = { ...gh, hash };
+  linking = hash;
+  document.dispatchEvent(new CustomEvent('livetest:open-repo', { detail }));
+  Promise.resolve(detail.opened).finally(() => {
+    if (linking !== hash) return;
+    linking = null;
+    syncUrl();
+  });
+  return true;
 };
 export const siteFromHash = hash => read(hash).site;
 export const codeExampleFromHash = hash => read(hash).codeExample;
@@ -100,7 +132,7 @@ const says = (id, m) => {
 // purpose, so the URL is replaced rather than pushed. An address that already
 // says what is showing is left as typed; "index.html" is still dropped.
 export function syncUrl(id = editorSite, m = mode){
-  if (applying) return;
+  if (applying || (linking && location.hash === linking)) return;
   if (location.pathname === homePath() && says(id, m)) return;
   try { history.replaceState(null, '', says(id, m) ? location.href.replace(/index\.html(?=[?#]|$)/, '') : shareUrl(id, m)); } catch {}
 }
@@ -125,6 +157,15 @@ $id('share').addEventListener('click', () => copyLink(editorSite));
 let applying = false;
 window.addEventListener('hashchange', () => {
   if (running || recording) return;
+  // A GitHub pair not opened yet: its mode now, the pair once the repo is in
+  const hash = location.hash, gh = githubFromHash(hash);
+  if (gh){
+    applying = true;
+    try { applyLang(linkedMode(hash), hash); if (linkedMode(hash) !== mode) setMode(linkedMode(hash)); }
+    finally { applying = false; }
+    openLinkedRepo(hash);
+    return;
+  }
   // An emptied hash is home: Python, on its first example.
   const m = linkedMode();
   const id = siteFromHash() || SITE_IDS[0];

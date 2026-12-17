@@ -1039,6 +1039,27 @@ def measure(files, target, framework, cover, example):
     lines, hit, branches = covered(files[cover])
     tell('measured', example=example, file=cover, lines=lines, hit=hit, branches=branches)
 
+# Whether a GitHub repo's pair passes as it is (code/github.js): its tests
+# run quietly, then its files are taken away again, so no pair imports
+# another's. Each test's name and whether it passed; None when it did not load.
+def check(files, target, framework, example):
+    files = json.loads(files)
+    modules = write_files(files)
+    results = None
+    try:
+        results = failing(target, framework, modules)
+    except BaseException:
+        results = None
+    finally:
+        forget(modules)
+        for name in files:
+            try:
+                os.remove(name)
+            except OSError:
+                pass
+            FILES.discard(name)
+    tell('checked', example=example, results=results)
+
 def run(files, target, framework, cover=None):
     files = json.loads(files)
     forget(write_files(files))
@@ -1077,7 +1098,7 @@ const ready = (async () => {
   } });
   // A package an example imports, such as requests, is fetched the first time
   const load = src => py.loadPackagesFromImports(src, { messageCallback: () => {}, errorCallback: () => {} });
-  return { load, view: py.globals.get('view'), run: py.globals.get('run'), mutate: py.globals.get('mutate'), list: py.globals.get('list_mutants'), smells: py.globals.get('list_smells'), brief: py.globals.get('brief'), measure: py.globals.get('measure') };
+  return { load, view: py.globals.get('view'), run: py.globals.get('run'), mutate: py.globals.get('mutate'), list: py.globals.get('list_mutants'), smells: py.globals.get('list_smells'), brief: py.globals.get('brief'), measure: py.globals.get('measure'), check: py.globals.get('check') };
 })();
 ready.catch(e => postMessage({ type: 'error', message: String(e?.message || e) }));
 
@@ -1093,6 +1114,7 @@ onmessage = async ({ data }) => {
     else if (data.brief) py.brief(JSON.stringify(data.files), data.cover, data.target, data.original, data.framework);
     else if (data.smells) py.smells(data.src, data.example ?? undefined);
     else if (data.measure) py.measure(JSON.stringify(data.files), data.target, data.framework, data.cover, data.example);
+    else if (data.check) py.check(JSON.stringify(data.files), data.target, data.framework, data.example);
     else if (data.mutate){
       py.mutate(JSON.stringify(data.files), data.target, data.framework, data.cover, data.only ?? undefined);   // undefined is None; null is not
       postMessage({ type: 'mutation-done' });

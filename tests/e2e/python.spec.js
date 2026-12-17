@@ -1146,6 +1146,19 @@ class MyTest(unittest.TestCase):
     await page.keyboard.press('ArrowLeft');
     await expect(dlg.getByRole('tab', { name: 'pytest' })).toHaveAttribute('aria-selected', 'true');
     await expect(dlg.getByRole('tabpanel')).toContainText('pytest.raises');
+    // An idea's tab shows that idea in every framework, and no framework is selected
+    await dlg.getByRole('tab', { name: 'Expect an error' }).click();
+    await expect(dlg.getByRole('tab', { name: 'pytest' })).toHaveAttribute('aria-selected', 'false');
+    await expect(dlg.getByRole('tabpanel', { name: 'Expect an error' }).getByRole('heading')).toHaveText(['pytest', 'unittest', 'Jasmine', 'Mocha']);
+    await expect(dlg.getByRole('tabpanel')).toContainText('assertRaises');
+    await expect(dlg.getByRole('tabpanel')).not.toContainText('@pytest.fixture');
+    await page.keyboard.press('ArrowRight');
+    await expect(dlg.getByRole('tab', { name: 'Set up and tear down' })).toBeFocused();
+    await expect(dlg.getByRole('tabpanel')).toContainText('beforeEach');
+    // A framework's tab brings back its whole page
+    await dlg.getByRole('tab', { name: 'unittest' }).click();
+    await expect(dlg.getByRole('tab', { name: 'Set up and tear down' })).toHaveAttribute('aria-selected', 'false');
+    await expect(dlg.getByRole('tabpanel', { name: 'unittest' }).getByRole('heading', { name: '1. Write a test' })).toBeVisible();
     await page.keyboard.press('Escape');
     await expect(dlg).toBeHidden();
     expect(await overflow(page)).toBeLessThanOrEqual(0);

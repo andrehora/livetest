@@ -193,7 +193,7 @@ test('unit mode offers language, framework and its extra tabs', async ({ page })
   `);
 });
 
-test('framework basics offers each framework as a tab, and its ideas', async ({ page }) => {
+test('framework basics offers each framework and each idea as a tab', async ({ page }) => {
   await openApp(page, { hash: '#python#pytest#calculator' });
   await page.click('#guideBtn');
   await expect(page.getByRole('dialog', { name: 'Framework basics' })).toMatchAriaSnapshot(`
@@ -204,6 +204,14 @@ test('framework basics offers each framework as a tab, and its ideas', async ({ 
       - tab "unittest"
       - tab "Jasmine"
       - tab "Mocha"
+    - tablist "Section":
+      - tab "Write a test"
+      - tab "Check results"
+      - tab "Expect an error"
+      - tab "Set up and tear down"
+      - tab "Parametrize"
+      - tab "Skip a test"
+      - tab "Mock"
     - tabpanel "pytest":
       - heading "1. Write a test" [level=3]
   `);
@@ -221,5 +229,28 @@ test('YAML test basics names each idea, with no tabs', async ({ page }) => {
     - heading "4. Check the result" [level=3]
     - heading "5. Repeat the first steps" [level=3]
     - heading "6. Wait and vary" [level=3]
+  `);
+});
+
+test('Open GitHub repo asks for owner/name in a form', async ({ page }) => {
+  await openApp(page, { hash: '#python#pytest#counter' });
+  await page.click('#menuBtn');
+  await page.click('#openRepo');
+  await expect(page.getByRole('dialog', { name: 'GitHub repo' })).toMatchAriaSnapshot(`
+    - text: GitHub repo
+    - button "How it works"
+    - textbox "GitHub repo"
+    - group "Try":
+      - group "Python":
+        - button "TheAlgorithms/Python"
+        - button "faif/python-patterns"
+      - group "JavaScript":
+        - button "mgechev/javascript-algorithms"
+        - button "amejiarosario/dsa.js-data-structures-algorithms-javascript"
+      - group "TypeScript":
+        - button "TheAlgorithms/TypeScript"
+        - button "basarat/algorithms"
+    - button "Cancel"
+    - button "Open"
   `);
 });

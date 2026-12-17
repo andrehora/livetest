@@ -6,7 +6,8 @@ import { mode } from '../state.js';
    whole run went, 'pass' or 'fail', and each lesson whether its last whole run
    met its goals (code/practice.js). Kept by id alone, no scores. The picker
    shows a green ✓ or a red ✕. Python and JS/TS have the same examples, so the
-   mark is the example's, in either. Reset clears it.                        */
+   mark is the example's, in either. Reset clears it. A GitHub repo's pair
+   (code/github.js) keeps its mark until a reload: it is never stored.       */
 export const PROGRESS = 'live-test-runner:progress';
 const status = {};
 try {
@@ -20,7 +21,8 @@ export function setStatus(id, ok){
   const s = ok ? 'pass' : 'fail';
   if (status[id] === s) return;
   status[id] = s;
-  try { localStorage.setItem(PROGRESS, JSON.stringify({ status })); } catch {}
+  const kept = Object.fromEntries(Object.entries(status).filter(([k]) => !k.startsWith('github:')));
+  try { localStorage.setItem(PROGRESS, JSON.stringify({ status: kept })); } catch {}
   document.dispatchEvent(new CustomEvent('livetest:progress'));
 }
 export function clearProgress(){

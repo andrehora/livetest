@@ -107,11 +107,43 @@ export function shows(tool){
 // Whether example `id` of code mode `m` (the one on screen) has tests in framework `fw`; New is written in any
 export const writtenFor = (id, fw, m = active) => id === NEW || !CODE_MODES[m].examples[id]?.frameworks || CODE_MODES[m].examples[id].frameworks.includes(fw);
 // The examples of the mode on screen written for the framework chosen: what All examples reads
-export const idsInFramework = () => P().ids.filter(id => writtenFor(id, S().framework));
+// (a GitHub repo's pairs are not among them: they are no example's to compare)
+export const idsInFramework = () => P().ids.filter(id => !P().examples[id].github && writtenFor(id, S().framework));
 // The framework an example opens in when nothing says otherwise: the first it is written for
-export const ownFramework = (m, id) => CODE_MODES[m].frameworks.find(f => writtenFor(id, f.id, m)).id;
+export const ownFramework = (m, id) => CODE_MODES[m].examples[id]?.github?.framework
+  ?? CODE_MODES[m].frameworks.find(f => writtenFor(id, f.id, m)).id;
 // The framework an example is shown in: the one chosen, unless it has no tests in it (code.js show)
 export const shownFramework = (m, id) => (writtenFor(id, session(m).framework, m) ? session(m).framework : ownFramework(m, id));
+
+/* ---------- A GitHub repo's pairs: examples added while the app runs ----------
+   code/github.js makes one entry per pair of a repo's code and test file,
+   { name, teaches, group, frameworks, github }, under the id it is linked by,
+   in the mode of its language. Its files keep their own names, side by side as the
+   runner has them ("app.py", "test_app.py"), and `github.load` fetches them.
+   Nothing about them is stored: a reload forgets them, and a link fetches
+   the repo again. */
+const base = path => path.slice(path.lastIndexOf('/') + 1);
+// Whether example `id` of code mode `m` is in the language it is in now: a
+// GitHub pair of JS/TS is JavaScript or TypeScript, so the picker lists it in one
+export const inLang = (m, id) => {
+  const gh = CODE_MODES[m]?.examples[id]?.github;
+  return !gh || gh.lang === 'python' || gh.lang === session(m).lang;
+};
+export function addExamples(m, entries){
+  const p = CODE_MODES[m];
+  if (!p.ownFiles){
+    p.ownFiles = p.files;
+    p.files = (id, ...rest) => {
+      const gh = p.examples[id]?.github;
+      return gh ? { code: base(gh.code), tests: base(gh.tests) } : p.ownFiles(id, ...rest);
+    };
+  }
+  for (const [id, entry] of entries){
+    if (p.examples[id]) continue;
+    p.examples[id] = entry;
+    p.ids.push(id);
+  }
+}
 
 /* ---------- What the runtime says, and what a job asks it ----------
    Each panel names the messages it handles when it loads, as it would add a
@@ -199,6 +231,8 @@ export const key = ({ id, lang, framework, create }, which) => (which === 'code'
 // and a folder per framework the tests (Practice's answer beside them)
 export async function shipped(id, which){
   if (id === NEW) return '';
+  const gh = P().examples[id]?.github;
+  if (gh) return gh.load(which === 'code' ? 'code' : 'tests');
   const s = S(), f = P().files(id, s.framework, s.lang);
   // A lesson whose answer is the code fixed ships it beside the code
   const fixed = which === 'answer' && P().examples[id]?.answer === 'code';

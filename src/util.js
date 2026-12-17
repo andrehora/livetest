@@ -8,6 +8,23 @@ export const clean = s => String(s ?? '').replace(/\s+/g, ' ').trim();
 // unless another plural is given
 export const plural = (n, one, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
 // Text that matches itself, put into a regular expression
+// A name longer than `max` with its middle cut to "…". A path loses whole
+// folders, keeping as many of the last ones as fit, as they are what tell two
+// files apart ("examples/…/unittest/test_stack.py"), then as many of the first;
+// anything else, or a path whose last part alone is too long, loses characters,
+// more of its end kept.
+export function middleEllipsis(text, max = 36){
+  if (text.length <= max) return text;
+  const parts = text.split('/');
+  for (let tail = parts.length - 1; tail >= 1; tail--){
+    for (let head = parts.length - 1 - tail; head >= 0; head--){
+      const cut = [...parts.slice(0, head), '…', ...parts.slice(-tail)].join('/');
+      if (cut.length <= max) return cut;
+    }
+  }
+  const tail = Math.ceil((max - 1) * 0.6);
+  return `${text.slice(0, max - 1 - tail)}…${text.slice(-tail)}`;
+}
 export const escRe = s => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 // How a score reads, in three bands: all of it, most of it (60% on), or less
 export const band = p => (p === 100 ? 'ok' : p >= 60 ? 'warn' : 'bad');

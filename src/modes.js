@@ -135,7 +135,7 @@ function syncPractice(){
 }
 export const LEAVE = 'Choose Example to leave the lesson';
 const LESSON_LOCKS = () => [...document.querySelectorAll('.area-seg [data-area]'),
-  ...['setupBtn', 'siteBtn', 'prevSite', 'nextSite', 'newCode', 'codeTestsOpen'].map(id => document.getElementById(id))];
+  ...['setupBtn', 'siteBtn', 'prevSite', 'nextSite', 'newCode', 'openRepo', 'codeTestsOpen'].map(id => document.getElementById(id))];
 document.addEventListener('livetest:mode', syncPractice);
 document.addEventListener('livetest:code-example', syncPractice);
 document.querySelectorAll('.area-seg [data-area]')

@@ -1,0 +1,242 @@
+// Open GitHub repo: a repo's code and test files, paired by name, as unit
+// examples, each pair's tests run as it loads and only those that pass
+// listed. GitHub is routed to the files below, so these run the same every
+// time; running a Python pair's tests still downloads Python from jsDelivr.
+import { test, expect } from '@playwright/test';
+import { CODE_LOAD, codeReady, codeRun, fromMenu, openApp, setMode } from './app.mjs';
+
+const REPO = 'octo/shop';
+const FILES = {
+  'src/shop/cart.py': 'def total(prices):\n    return sum(prices)\n',
+  'tests/test_cart.py': 'from shop.cart import total\n\n\ndef test_empty():\n    assert total([]) == 0\n\n\ndef test_sums():\n    assert total([1, 2]) == 3\n',
+  'tests/test_cli.py': 'def test_unpaired():\n    assert True\n',
+  'src/shop/tax.py': 'def tax(price):\n    return price\n',
+  'tests/test_tax.py': 'from shop.tax import tax\n\n\ndef test_adds_tax():\n    assert tax(100) == 110\n',
+  'lib/price.js': 'module.exports = n => n * 2;\n',
+  'test/price.spec.js': "const { expect } = require('chai');\nconst price = require('../lib/price');\n\ndescribe('price', () => {\n  it('doubles', () => { expect(price(2)).to.equal(4); });\n});\n",
+  'README.md': '# shop\n'
+};
+
+// GitHub's API and raw files for REPO; any other repo is not there
+async function routeGithub(page, files = FILES){
+  await page.route('https://api.github.com/**', route => {
+    const url = new URL(route.request().url());
+    if (url.pathname === `/repos/${REPO}`) return route.fulfill({ json: { full_name: REPO, default_branch: 'main' } });
+    if (url.pathname === `/repos/${REPO}/git/trees/main`)
+      return route.fulfill({ json: { tree: Object.keys(files).map(path => ({ path, type: 'blob' })), truncated: false } });
+    return route.fulfill({ status: 404, json: { message: 'Not Found' } });
+  });
+  await page.route('https://raw.githubusercontent.com/**', route => {
+    const path = new URL(route.request().url()).pathname.replace(`/${REPO}/main/`, '');
+    return files[path] != null ? route.fulfill({ body: files[path], contentType: 'text/plain' }) : route.fulfill({ status: 404, body: '' });
+  });
+}
+const openRepo = async (page, name) => {
+  await fromMenu(page, '#openRepo');
+  await expect(page.locator('#repoInput')).toBeFocused();
+  await page.fill('#repoInput', name);
+  await page.press('#repoInput', 'Enter');
+};
+// Every pair is run as the repo loads, which waits for Python the first time
+const opened = (page, name) => expect(page.locator('#siteName')).toHaveText(name, { timeout: CODE_LOAD });
+test.describe.configure({ timeout: 2 * CODE_LOAD });
+
+test.describe('Open GitHub repo', () => {
+  test('runs every pair as it loads, lists those that pass, and opens the first', async ({ page }) => {
+    await routeGithub(page);
+    const { errors } = await openApp(page, { mode: 'python' });
+    await openRepo(page, REPO);
+    // While the pairs run, Open says how far it got
+    await expect(page.locator('#repoOpen')).toHaveText(/^Checking \d+ of 3…$/);
+    await opened(page, 'tests/test_cart.py');
+    await expect(page.locator('#repoForm')).toBeHidden();
+    // The news says what loaded and what passed, and stays until closed (or 10 seconds pass)
+    await expect(page.locator('#toast')).toContainText(`Found 3 tests in ${REPO}. 2 passed.`);
+    await expect(page.locator('#toast .toast-pass')).toHaveText('2 passed.');
+    await page.waitForTimeout(2500);
+    await expect(page.locator('#toast')).toHaveClass(/show/);
+    await page.click('#toast .toast-close');
+    await expect(page.locator('#toast')).not.toHaveClass(/show/);
+    await expect(page.locator('#toast .toast-close')).toHaveCount(0);
+    await expect(page.locator('#codeCat')).toHaveText(REPO);
+    await expect(page.locator('#codeFile')).toHaveText('cart.py');
+    await expect(page.locator('#codeFile a')).toHaveAttribute('href', `https://github.com/${REPO}/blob/main/src/shop/cart.py`);
+    await expect(page.locator('#codeTestsFile')).toHaveText('test_cart.py');
+    // The import of the code is pointed at the file beside the tests
+    await expect(page.locator('#codeTestsEd textarea')).toHaveValue(/^from cart import total$/m);
+    expect(new URL(page.url()).hash).toBe(`#python#pytest#github:${REPO}:tests/test_cart.py`);
+
+    // The picker's group is the repo, each pair its test file's path alone; the
+    // unpaired test file and the failing pair (test_tax.py) are left out
+    await page.click('#siteBtn');
+    const group = page.locator('#tabs .pop-group').filter({ has: page.locator('.pop-cat', { hasText: REPO }) });
+    await expect(group.locator('.tab')).toHaveCount(1);
+    await expect(group.locator('.tab .tname')).toHaveText('tests/test_cart.py');
+    await expect(group.locator('.tab .tsub')).toHaveCount(0);
+    await expect(group.locator('.tab .tnum')).toHaveText('1');      // a repo's pairs count from 1
+    await page.keyboard.press('Escape');
+
+    await codeReady(page, /^Python 3\.\d+\.\d+ · pytest/);
+    expect(await codeRun(page)).toMatch(/^All 2 tests passed in [\d.]+s$/);
+
+    // JS/TS has the repo's JS pair, in the runner its test file is written for
+    await setMode(page, 'javascript');
+    await openRepo(page, REPO);
+    await opened(page, 'test/price.spec.js');
+    await expect(page.locator('#setupBtn')).toHaveAttribute('data-fw', 'mocha');
+    await expect(page.locator('#codeTestsEd textarea')).toHaveValue(/require\('\.\/price'\)/);
+    expect(errors).toEqual([]);
+  });
+
+  test('a link to a pair fetches the repo again and opens it', async ({ page }) => {
+    await routeGithub(page);
+    await openApp(page, { hash: `#python#pytest#github:${REPO}:tests/test_cart.py` });
+    await opened(page, 'tests/test_cart.py');
+    expect(new URL(page.url()).hash).toBe(`#python#pytest#github:${REPO}:tests/test_cart.py`);
+  });
+
+  test('a reload keeps the repo for the session, without asking GitHub again', async ({ page }) => {
+    await routeGithub(page);
+    await openApp(page, { mode: 'python' });
+    await openRepo(page, REPO);
+    await opened(page, 'tests/test_cart.py');
+    // Only the files of the pairs that passed are kept: the cart's and the price's, not the tax's
+    const files = await page.evaluate(() => Object.keys(JSON.parse(sessionStorage.getItem('live-test-runner:github')).files).sort());
+    expect(files).toEqual(['lib/price.js', 'src/shop/cart.py', 'test/price.spec.js', 'tests/test_cart.py'].map(f => `${REPO}@main:${f}`));
+    const asked = [];
+    page.on('request', r => { if (/github(usercontent)?\.com/.test(r.url())) asked.push(r.url()); });
+    await page.reload();
+    await expect(page.locator('#siteName')).toHaveText('tests/test_cart.py');
+    await expect(page.locator('#codeTestsEd textarea')).toHaveValue(/^from cart import total$/m);
+    await page.click('#siteBtn');
+    await expect(page.locator('#tabs .pop-cat', { hasText: REPO })).toBeVisible();
+    expect(asked).toEqual([]);
+    // Reset forgets it: the next reload opens home
+    await page.keyboard.press('Escape');
+    await fromMenu(page, '#reset');
+    await page.goto('/index.html');
+    await expect(page.locator('#siteName')).toHaveText('Counter');
+    await page.click('#siteBtn');
+    await expect(page.locator('#tabs .pop-cat', { hasText: REPO })).toHaveCount(0);
+  });
+
+  test('an example to try fills in the box', async ({ page }) => {
+    await openApp(page, { mode: 'python' });
+    await fromMenu(page, '#openRepo');
+    await page.click('#repoForm [data-repo="TheAlgorithms/Python"]');
+    await expect(page.locator('#repoInput')).toHaveValue('TheAlgorithms/Python');
+    await expect(page.locator('#repoInput')).toBeFocused();
+    await expect(page.locator('#repoForm')).toBeVisible();
+  });
+
+  test('a link to a repo alone opens it on its first pair', async ({ page }) => {
+    await routeGithub(page);
+    // GitHub answers once the address has been seen to keep the link as typed
+    let answer;
+    const held = new Promise(resolve => { answer = resolve; });
+    await page.route(`https://api.github.com/repos/${REPO}/git/trees/**`, async route => { await held; return route.fallback(); });
+    await openApp(page, { hash: `#python#github:${REPO}` });
+    await page.waitForTimeout(500);
+    expect(new URL(page.url()).hash).toBe(`#python#github:${REPO}`);
+    answer();
+    await opened(page, 'tests/test_cart.py');
+    await expect(page.locator('#codeCat')).toHaveText(REPO);
+    await expect.poll(() => new URL(page.url()).hash).toBe(`#python#pytest#github:${REPO}:tests/test_cart.py`);
+    await expect(page.locator('#toast')).toContainText(`Found 3 tests in ${REPO}. 2 passed.`);
+    await page.waitForTimeout(2500);
+    await expect(page.locator('#toast')).toHaveClass(/show/);
+  });
+
+  test('says how to fix a name that is not a repo', async ({ page }) => {
+    await routeGithub(page);
+    await openApp(page, { mode: 'python' });
+    await openRepo(page, 'shop');
+    await expect(page.locator('#repoError')).toHaveText('Type the repo as owner/name, for example TheAlgorithms/Python.');
+    await expect(page.locator('#repoInput')).toHaveAttribute('aria-invalid', 'true');
+    await page.fill('#repoInput', 'octo/nothing');
+    await page.press('#repoInput', 'Enter');
+    await expect(page.locator('#repoError')).toHaveText('No public repo octo/nothing on GitHub. Check the spelling.');
+    await page.keyboard.press('Escape');
+    await expect(page.locator('#repoForm')).toBeHidden();
+    await expect(page.locator('#menuBtn')).toBeFocused();
+  });
+
+  test('its ? explains how pairs are found, and closing it goes back to the form', async ({ page }) => {
+    await openApp(page, { mode: 'python' });
+    await fromMenu(page, '#openRepo');
+    await page.click('#repoHelpBtn');
+    const help = page.getByRole('dialog', { name: 'Open a GitHub repo' });
+    await expect(help).toBeVisible();
+    await expect(help).toContainText('test_app.py');
+    await page.keyboard.press('Escape');
+    await expect(help).toBeHidden();
+    await expect(page.locator('#repoForm')).toBeVisible();
+    await expect(page.locator('#repoHelpBtn')).toBeFocused();
+  });
+
+  test('choosing the other framework goes to the pair\'s twin in it', async ({ page }) => {
+    await routeGithub(page, {
+      'app/stack.py': 'class Stack:\n    pass\n',
+      'app/pytest/test_stack.py': 'from stack import Stack\n\n\ndef test_new():\n    assert Stack()\n',
+      'app/unittest/test_stack.py': 'import unittest\nfrom stack import Stack\n\n\nclass StackTest(unittest.TestCase):\n    def test_new(self):\n        self.assertTrue(Stack())\n'
+    });
+    await openApp(page, { mode: 'python' });
+    await openRepo(page, REPO);
+    await opened(page, 'app/pytest/test_stack.py');
+    await page.click('#setupBtn');
+    await expect(page.locator('#setupList [data-lang="python"][data-fw="unittest"]')).toBeEnabled();
+    await page.click('#setupList [data-lang="python"][data-fw="unittest"]');
+    await expect(page.locator('#siteName')).toHaveText('app/unittest/test_stack.py');
+    await expect(page.locator('#setupBtn')).toHaveAttribute('data-fw', 'unittest');
+    await expect(page.locator('#codeTestsEd textarea')).toHaveValue(/class StackTest/);
+  });
+
+  test('a repo with nothing in the language on screen opens in the language it has', async ({ page }) => {
+    await routeGithub(page, {
+      'src/total.ts': 'export const total = (xs: number[]) => xs.reduce((a, b) => a + b, 0);\n',
+      'src/total.test.ts': "import { total } from './total';\n\ntest.each([[[1, 2], 3], [[], 0]])('totals %p', (xs, sum) => {\n  expect(total(xs)).toStrictEqual(sum);\n});\n"
+    });
+    await openApp(page, { mode: 'python' });
+    await openRepo(page, REPO);
+    await opened(page, 'src/total.test.ts');
+    expect(await page.evaluate(() => window.livetest.modes.get())).toBe('javascript');
+    await expect(page.locator('#setupBtn')).toHaveAttribute('data-fw', 'jasmine');
+    await expect(page.locator('#toast')).toContainText(`Found 1 test in ${REPO}. 1 passed.`);
+    // Jest's test.each and toStrictEqual run on Jasmine
+    await expect(page.locator('#codeState')).toHaveText(/Jasmine/, { timeout: CODE_LOAD });
+    expect(await codeRun(page)).toMatch(/^All 2 tests passed in [\d.]+s$/);
+  });
+
+  test('says so when no pair passes, and lists none', async ({ page }) => {
+    await routeGithub(page, { 'a.js': 'module.exports = 1;\n', 'a.test.js': "it('fails', () => { expect(require('./a')).toBe(2); });\n" });
+    await openApp(page, { mode: 'javascript' });
+    await openRepo(page, REPO);
+    await expect(page.locator('#repoError')).toHaveText(`Found 1 test in ${REPO}. None passed.`, { timeout: CODE_LOAD });
+  });
+
+  test('its tests, large, offer only its own language', async ({ page }) => {
+    await routeGithub(page);
+    await openApp(page, { mode: 'python' });
+    await openRepo(page, REPO);
+    await opened(page, 'tests/test_cart.py');
+    await page.click('#codeTestsOpen');
+    const mine = page.locator('#cmpMine');
+    await mine.locator('.setup-btn').click();
+    const row = (lang, fw) => mine.locator(`.setup-list [data-lang="${lang}"][data-fw="${fw}"]`);
+    await expect(row('python', 'pytest')).toBeEnabled();
+    await expect(row('python', 'unittest')).toBeEnabled();
+    await expect(row('js', 'jasmine')).toBeDisabled();
+    await expect(row('js', 'jasmine')).toHaveAttribute('title', 'Not written for JavaScript');
+    await expect(row('ts', 'mocha')).toBeDisabled();
+    await row('python', 'unittest').click();
+    await expect(mine.locator('.setup-btn')).toHaveAttribute('data-fw', 'unittest');
+    await mine.locator('.setup-btn').click();
+    await expect(row('python', 'pytest')).toBeEnabled();
+  });
+
+  test('is only in the unit modes', async ({ page }) => {
+    await openApp(page);
+    await page.click('#menuBtn');
+    await expect(page.locator('#openRepo')).toBeHidden();
+  });
+});

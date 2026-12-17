@@ -11,9 +11,27 @@ export function setProgress(frac, state, el = progressEl){
   el.className = 'progress' + (state ? ' ' + state : '');
   if (frac != null) el.firstElementChild.style.width = `${Math.round(frac * 100)}%`;
 }
-export function toast(msg){
-  const t = $id('toast'); t.textContent = msg; t.classList.add('show');
-  clearTimeout(toast.timer); toast.timer = setTimeout(() => t.classList.remove('show'), 1800);
+// A short message at the bottom, gone after `ms`. A closable one, for news
+// worth reading (Open GitHub repo's), has a Close button and stays until then.
+// msg is text, or nodes to show as they are
+export function toast(msg, { ms = 3000, closable = false } = {}){
+  const t = $id('toast');
+  const hide = () => {
+    clearTimeout(toast.timer);
+    t.classList.remove('show');
+    t.querySelector('.toast-close')?.remove();     // out of the tab order once gone
+  };
+  t.replaceChildren(msg);
+  t.classList.toggle('closable', closable);
+  if (closable){
+    const b = Object.assign(document.createElement('button'), { type: 'button', className: 'ghost toast-close', title: 'Close' });
+    b.setAttribute('aria-label', 'Close');
+    b.innerHTML = '<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>';
+    b.addEventListener('click', hide);
+    t.append(b);
+  }
+  t.classList.add('show');
+  clearTimeout(toast.timer); toast.timer = setTimeout(hide, ms);
 }
 export const STATUS = 'live-test-runner:status';
 export let siteStatus = {};

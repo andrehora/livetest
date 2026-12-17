@@ -4,13 +4,25 @@ import { $id, errorEl, resultsEl, specEl, tabsEl } from './dom.js';
 import { createSkeleton } from './html/create.js';
 import { catIconSvg } from './html/icons.js';
 import { selectExample } from './code/code.js';
-import { CODE_MODES, NEW, exampleOf, codeModeOf, isCodeCreate, isPractice } from './code/core.js';
+import { CODE_MODES, NEW, exampleOf, codeModeOf, inLang, isCodeCreate, isPractice } from './code/core.js';
 import { statusOf } from './code/progress.js';
 import { preview } from './html/run.js';
 import { syncUrl } from './share.js';
 import { loadApp, persist, stashEditor, testsFor } from './html/sites.js';
 import { editorSite, mode, previewTimer, recording, running, setCurrentSite, setEditorSite } from './state.js';
 import { paintTabs } from './ui.js';
+import { middleEllipsis } from './util.js';
+
+// An example's name, cut in the middle when it is too long (a GitHub repo's
+// path), the bar's shorter than the list's: the whole of it on hover and for a screen reader
+function setName(el, name, max){
+  const short = middleEllipsis(name, max);
+  if (short === name){ el.textContent = name; el.removeAttribute('title'); return; }
+  el.title = name;
+  el.innerHTML = '<span aria-hidden="true"></span><span class="sr-only"></span>';
+  el.firstChild.textContent = short;
+  el.lastChild.textContent = name;
+}
 
 /* ---------- Site picker: the examples, grouped ---------- */
 export const CATEGORIES = [...new Set(SITE_IDS.map(id => SITES[id].category))];
@@ -52,9 +64,11 @@ function renderExampleTabs(){
     // What it teaches first, the name after it: a student looks for the idea
     b.type = 'button'; b.className = 'tab ex-tab'; b.dataset.site = id;
     b.innerHTML = '<span class="tnum" aria-hidden="true"></span><span class="tsub"></span><span class="tres"></span><span class="tname"></span>';
-    b.querySelector('.tnum').textContent = p.ids.indexOf(id) + 1;
-    b.querySelector('.tname').textContent = p.examples[id].name;
-    b.querySelector('.tsub').textContent = p.examples[id].teaches;
+    b.querySelector('.tnum').textContent = numberIn(listed(), id) || '';
+    setName(b.querySelector('.tname'), p.examples[id].name);
+    // A GitHub repo's pair is its test file's path alone (code/github.js)
+    if (p.examples[id].teaches) b.querySelector('.tsub').textContent = p.examples[id].teaches;
+    else { b.querySelector('.tsub').remove(); b.classList.add('ex-path'); }
     b.addEventListener('click', () => { closePicker(true); pick(id); });
     group.appendChild(b);
   }
@@ -84,7 +98,7 @@ function setExampleView(id){
   tabsEl.querySelectorAll('.tab').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.site === id)));
   $id('siteSwatch').innerHTML = lesson ? BULB : '';
   $id('siteSwatch').style.removeProperty('--cat');
-  $id('siteName').textContent = ex.name;
+  setName($id('siteName'), ex.name, 28);   // the bar has less room than the list
   // What the example teaches, before its name, as in the list
   $id('siteGoal').textContent = ex.teaches;
   siteBtn.classList.add('leads-goal');
@@ -126,7 +140,7 @@ export function setView(id){
   const swatch = $id('siteSwatch');
   swatch.innerHTML = catIconSvg(SITES[id].category);
   swatch.style.setProperty('--cat', SITES[id].accent);
-  $id('siteName').textContent = SITES[id].name;
+  setName($id('siteName'), SITES[id].name);
   siteBtn.removeAttribute('aria-label');
   $id('siteGoal').textContent = '';
   siteBtn.classList.remove('leads-goal');
@@ -152,15 +166,23 @@ function setCount(id){
 // changes length when the mode changes is a list you cannot keep your place in.
 // The All examples tab in the panel is where "which examples have one" is
 // answered now, and it names them.
-export const listed = () => (profile() ? profile().ids : SITE_IDS);
+// A GitHub repo's JS and TS pairs are listed in their own language alone.
+export const listed = () => (profile() ? profile().ids.filter(id => inLang(listMode(), id)) : SITE_IDS);
+// An example's number in the list. A GitHub repo's pairs are counted from 1
+// within their repo's group, apart from the shipped examples.
+const numberIn = (list, id) => {
+  const ex = profile().examples, gh = ex[id].github;
+  return (gh ? list.filter(i => ex[i].github?.repo === gh.repo) : list).indexOf(id) + 1;
+};
 // Only the examples the mode lists, and only the groups that have one
 function showListed(){
-  const inList = new Set(listed());
+  const list = listed(), inList = new Set(list), numbered = !!profile();
   tabsEl.querySelectorAll('.pop-group').forEach(g => {
     let any = false;
     g.querySelectorAll('.tab').forEach(b => {
       const hit = inList.has(b.dataset.site);
       b.hidden = !hit; if (hit) any = true;
+      if (hit && numbered) b.querySelector('.tnum').textContent = numberIn(list, b.dataset.site);
     });
     g.hidden = !any;
   });
@@ -183,6 +205,13 @@ const relist = () => {
   if (!sitePop.hidden) showListed();
 };
 document.addEventListener('livetest:mode', relist);
+// A GitHub repo opened adds its pairs to the list (code/github.js)
+document.addEventListener('livetest:examples', () => {
+  if (!profile()) return;
+  renderExampleTabs();
+  setExampleView(current());
+  if (!sitePop.hidden) showListed();
+});
 function openPicker(){
   // The room below the picker, which a narrow screen's list keeps to (app.css)
   sitePop.style.setProperty('--pop-room', `${Math.round(innerHeight - siteBtn.getBoundingClientRect().bottom - 12)}px`);

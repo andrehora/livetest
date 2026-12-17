@@ -102,6 +102,12 @@ steps:
 - The worker splices the code into the installed file (stdlib: a copy in `/installed`), so edits run. No Mutation or Create.
 - Not from a frozen module (`posixpath`) or a stdlib package (`html`): the copy would never run, or would hide the package's other modules.
 
+**GitHub repo** (unit modes only; `code/github.js`, `code/repo.js`):
+- The menu's Open GitHub repo takes `owner/name`. Its pairs are `<app>.py` + `test_<app>.py`, and `<app>.js|ts` + `<app>.test|spec.js|ts`; an unpaired test file is skipped.
+- Each pair is an example in a group named after the repo, shown as its test file's path, and linked as `#python#pytest#github:owner/repo:tests/test_app.py`.
+- The framework comes from the test file's contents, not its suffix. Its imports of the code are pointed at the flat file beside it.
+- Kept for the tab's session only (`:github`), and not in All examples.
+
 **Practice lesson:**
 - Same idea as its example, different code. Small: one idea, no nested functions, no comments in the code.
 - `examples/practice/python/<id>/`: `<module>.py`, `pytest/test_<module>.py` (the start: the imports, and none, one or a few tests), `pytest/answer.py`. A lesson about a bug in the code says `answer: "code"` and ships the fixed code as `answer.py` beside `<module>.py`.
@@ -131,7 +137,8 @@ Some example tests are smelly on purpose, with no comment saying so (`smells.tes
 
 ## Storage
 
-- Keys: `live-test-runner` and `:create`, `:history`, `:status`, `:site-keys`, `:progress`, `:layout`, `:theme`.
+- Keys: `live-test-runner` and `:create`, `:history`, `:status`, `:site-keys`, `:progress`, `:layout`, `:theme`; and `:github` in sessionStorage.
+- `:github` holds the GitHub repos opened this session and the files fetched (`code/github.js`), so a reload keeps them.
 - `:progress` holds only each code example's and lesson's last run, pass or fail (`code/progress.js`), never a score.
 - Always `try/catch`.
 - Never store the catalog, scores, mutation results, edited markup or code edits.

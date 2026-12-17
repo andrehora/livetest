@@ -8,7 +8,7 @@ import { load } from './env.mjs';
 
 const { GUIDE, ORDER, SECTIONS } = await load('src/code/guide.js');
 const { YAML_GUIDE } = await load('src/html/guide.js');
-const { renderGuide } = await load('src/guide.js');
+const { renderGuide, renderIdea } = await load('src/guide.js');
 const { validate } = await load('src/html/parse.js');
 const HOSTS = { pytest: ['docs.pytest.org', 'docs.python.org'], unittest: ['docs.python.org'], jasmine: ['jasmine.github.io'], mocha: ['mochajs.org', 'www.chaijs.com', 'sinonjs.org'] };
 
@@ -73,4 +73,11 @@ test('the Mock idea shows two examples apart: a replacement that answers, and a 
   }
   const html = renderGuide(GUIDE.pytest);
   assert.equal((html.match(/<section class="guide-sec">[\s\S]*?<\/section>/g).at(-1).match(/<pre /g) || []).length, 2);
+});
+
+test('an idea shows in every framework, each under its name, and no other idea', () => {
+  const html = renderIdea(SECTIONS.indexOf('Expect an error'));
+  assert.deepEqual([...html.matchAll(/<h3>(.*?)<\/h3>/g)].map(m => m[1]), ORDER.map(fw => GUIDE[fw].label));
+  for (const fw of ORDER) assert.ok(html.includes(GUIDE[fw].hl(GUIDE[fw].sections[2].code).join('\n')), fw);
+  assert.doesNotMatch(html, /test_adds_two_numbers/);
 });

@@ -6,7 +6,17 @@ import { diffLines, markHtml } from './diff.js';
 import { apisOf, luckyUrl } from './apis.js';
 import { anchorsOf, mapLine, pairTests, testSpans } from './pair.js';
 import { differs, termsIn, used } from './terms.js';
-import { CODE_MODES, LANGS, NEW, S, active, exampleOf, key, sessions, testsEd } from './core.js';
+import { CODE_MODES, LANGS, NEW, S, active, exampleOf, key, sessions, testsEd, writtenFor } from './core.js';
+
+// Whether a side `c` has tests for example `id` in framework `fw`. A GitHub
+// repo's pair (code/github.js) is one file, in its own mode and language.
+const ghOf = id => CODE_MODES[active]?.examples[id]?.github;
+const hasIn = (id, c, fw) => {
+  if (id === NEW) return true;
+  const gh = ghOf(id);
+  if (gh) return c.mode === active && (!c.lang || c.lang === gh.lang) && writtenFor(id, fw);
+  return hasFramework(id, fw);
+};
 
 /* ---------- The tests, large, and another framework's beside them ----------
    The Tests panel's Open large shows the file on screen alone, read-only, in a
@@ -60,6 +70,7 @@ async function textOf(c, id){
   const edited = sessions[c.mode]?.edits.get(key({ id, lang: c.lang, framework: c.fw }, 'tests'));
   if (edited != null) return edited;
   if (id === NEW) return '';
+  if (ghOf(id)) return hasIn(id, c, c.fw) ? ghOf(id).load('tests').catch(() => null) : null;
   if (!hasFramework(id, c.fw)) return null;
   const file = CODE_MODES[c.mode].files(id, c.fw, c.lang ?? undefined).tests;
   const url = new URL(`../../examples/${c.mode}/${id}/${c.fw}/${file}`, import.meta.url).href;
@@ -69,11 +80,18 @@ async function textOf(c, id){
 
 // Each side's setup chip, as the app bar's (code/setup.js): its rows change
 // only what that side shows
+// Each row is asked of its own language, not the one the side shows: a GitHub
+// pair is in one language, and only that one's rows can be chosen
 function drawSwitches(pane){
-  const c = pane.shows, id = exampleOf(active), has = fw => id === NEW || hasFramework(id, fw);
+  const c = pane.shows, id = exampleOf(active);
   drawChip(pane.chip, {
     lang: langOf(c), fw: fwOf(c),
-    pick: (l, f) => ({ pressed: l === langOf(c) && f.id === c.fw, off: !has(f.id) && `Not written for ${f.label}` }),
+    pick: (l, f) => {
+      const row = { mode: l.mode, lang: l.lang ?? null, fw: f.id };
+      const inLang = !ghOf(id) || hasIn(id, row, null);
+      const off = !hasIn(id, row, f.id) && `Not written for ${inLang ? f.label : l.label}`;
+      return { pressed: l === langOf(c) && f.id === c.fw, off };
+    },
   });
 }
 async function show(pane, c){
@@ -105,7 +123,7 @@ function draw(pane){
   if (text === null){
     const id = exampleOf(active);
     code.innerHTML = '<span class="cmp-none"></span>';
-    code.firstChild.textContent = id === NEW || hasFramework(id, shows.fw)
+    code.firstChild.textContent = hasIn(id, shows, shows.fw)
       ? 'These tests did not load. Close and try again.'
       : `This example has no ${fwOf(shows).label} tests. Pick another framework above.`;
     return;

@@ -25,6 +25,7 @@
    that ran, are mapped back to the lines that were written.              */
 import { BRANCH, PROBE, instrument } from './cover.js';
 import { flowsOf } from './flow.js';
+import { installJest } from './jest.js';
 import { mutantsOf } from './mutate.js';
 import { lineMap } from './sourcemap.js';
 import { escRe, plural } from '../../util.js';
@@ -226,6 +227,7 @@ async function runJasmine(testsFile, target, out = LOUD){
   // the globals; running is left to whoever boots it, which is us
   const env = globalThis.jasmine.getEnv();
   env.configure({ random: false });
+  installJest(globalThis);                    // test(), .each and toStrictEqual, for tests written for Jest
   makeRequire()(`./${testsFile}`);            // defines the suites
 
   // Every spec, as the runner will name it, before any of them runs
@@ -438,8 +440,18 @@ async function measure(data){
   tell('measured', { example: data.example, ...coverage() });
 }
 
+// Whether a GitHub repo's pair passes as it is (code/github.js): each
+// test's title and whether it passed, or null when the file did not load
+async function check(data){
+  FILES = data.files; COVER = null; probed = null; branchesAt = null; GUARD = null;
+  silence();
+  const r = await failing(data.target);
+  tell('checked', { example: data.example, results: r && Object.fromEntries(r) });
+}
+
 onmessage = async ({ data }) => {
   try { await ready; } catch { return; }       // already reported
+  if (data.check) return check(data);
   if (data.measure) return measure(data);
   if (data.brief) return brief(data);
   if (data.mutate) return mutate(data);

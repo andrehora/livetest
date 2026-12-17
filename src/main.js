@@ -18,7 +18,7 @@ import { found as smellFound, scanSites, report as smellReport, setSmellView, sm
 import { startRecording, stopRecording } from './html/recorder.js';
 import { expandedTests, resultsTab, setResultsTab } from './html/results.js';
 import { nextResolve, preview, releaseNext, run, runsDone, syncUI } from './html/run.js';
-import { applyFramework, applyLang, copyLink, codeExampleFromHash, linkedMode, modeFromHash, shareUrl, siteFromHash, syncUrl } from './share.js';
+import { applyFramework, applyLang, copyLink, codeExampleFromHash, holdLink, linkedMode, modeFromHash, openLinkedRepo, shareUrl, siteFromHash, syncUrl } from './share.js';
 import { CREATE, SITE_KEYS, STORE, createTests, exampleTests, loadApp, persist, savedTests, siteKeys, testsFor } from './html/sites.js';
 import { clearBugHtml, clearEditedHtml, editorSite, mode, previewTimer, recording, running, setEditorSite, setCodeExample, setPreviewTimer, setStopRequested } from './state.js';
 import { STATUS, paintTabs, setProgress, siteStatus, toast } from './ui.js';
@@ -28,6 +28,7 @@ import './code/complete.js';   // and the code modes' one
 import './code/compare.js';    // the code modes' tests, large and side by side
 import './guide.js';           // how to write a test, from each Tests panel's ?
 import './menu.js';           // the app bar's menu: the theme, a link and Reset
+import { forgetRepos, restoreRepos } from './code/github.js';   // and its Open GitHub repo
 import { setTheme, theme } from './theme.js';
 
 /* ---------- Wiring ---------- */
@@ -81,6 +82,7 @@ async function resetAll(){
   expandedTests.clear();
   try { for (const k of [STORE, CREATE, SITE_KEYS, HIST, STATUS]) localStorage.removeItem(k); } catch {}
   clearProgress();                   // the guided path starts over
+  forgetRepos();                     // and the GitHub repos kept for the session
   resetCodeModes();                  // and the code modes' files back as they ship
   specEl.value = mode === 'create' ? await createSkeleton(site) : await exampleTests(site);
   errorEl.textContent = ''; summaryEl.textContent = ''; summaryEl.className = ''; setProgress(null);
@@ -124,7 +126,10 @@ $id('resetSpec').addEventListener('click', async () => {
 });
 // A link like "#e2e#coupon-code" names the mode and the example to open; with
 // no hash the page opens home
-const linked = siteFromHash(), opening = linkedMode(), linkedCodeExample = codeExampleFromHash();
+// The GitHub repos opened earlier in the session, before the link, which may name one of their pairs
+restoreRepos();
+holdLink();                 // a repo's link stays as typed while it loads
+const linked = siteFromHash(), opening = linkedMode(), linkedCodeExample = codeExampleFromHash(), bootHash = location.hash;
 if (linked) setEditorSite(linked);
 if (linkedCodeExample) setCodeExample(codeModeOf(opening), linkedCodeExample);
 renderTabs();
@@ -138,6 +143,9 @@ syncUrl(editorSite);
 specEl.value = await testsFor(editorSite) ?? await createSkeleton(editorSite);
 renderBugs();
 preview(); loadApp(); syncUI();
+// A link to a GitHub repo's pair: the mode opened on its first example; the
+// repo is fetched now, and the pair opens once it is in (code/github.js)
+openLinkedRepo(bootHash);
 
 // LiveTest's own tests drive the app through this.
 window.livetest = {
