@@ -3,7 +3,7 @@
 // listed. GitHub is routed to the files below, so these run the same every
 // time; running a Python pair's tests still downloads Python from jsDelivr.
 import { test, expect } from '@playwright/test';
-import { CODE_LOAD, codeReady, codeRun, fromMenu, openApp, setMode } from './app.mjs';
+import { CODE_LOAD, allPassed, codeReady, codeRun, fromMenu, openApp, setMode } from './app.mjs';
 
 const REPO = 'octo/shop';
 const FILES = {
@@ -351,7 +351,7 @@ test.describe('Open GitHub repo', () => {
     await expect(page.locator('#srcExamples')).toHaveAttribute('aria-pressed', 'false');
     // The picker lists the repo's pairs alone, in every language, and its arrows stay in them
     await page.click('#siteBtn');
-    await expect(page.locator('#siteCount')).toHaveText('1 of 2');
+    await expect(page.locator('#siteCount')).toHaveText('2 of 2');
     await expect(page.locator('#tabs .tab:visible')).toHaveCount(2);
     // with Open another repo, which asks for one and closes back onto it
     await page.click('#repoMore');
@@ -363,7 +363,7 @@ test.describe('Open GitHub repo', () => {
     await page.click('#nextSite');
     await opened(page, 'test/price.spec.js');
     expect(await page.evaluate(() => window.livetest.modes.get())).toBe('javascript');
-    await page.click('#nextSite');
+    await page.click('#prevSite');
     await opened(page, 'tests/test_cart.py');
     expect(await page.evaluate(() => window.livetest.modes.get())).toBe('python');
     // Examples goes back to the example last shown, and GitHub to the pair
@@ -422,7 +422,8 @@ test.describe('Open GitHub repo', () => {
     });
     const { errors } = await openApp(page, { mode: 'python' });
     await openRepo(page, REPO);
-    await opened(page, 'test_abs.py');
+    // At the repo's root, the name is the whole path, so it has no hover
+    await expect(page.locator('#siteName')).toHaveText('test_abs.py', { timeout: CODE_LOAD });
     await page.click('#siteBtn');
     const sort = page.getByRole('group', { name: 'Sort by' });
     const names = page.locator('#tabs .tab:not([hidden]) .tname');
@@ -438,6 +439,34 @@ test.describe('Open GitHub repo', () => {
     await page.click('#srcExamples');
     await page.click('#siteBtn');
     await expect(sort).toBeHidden();
+    expect(errors).toEqual([]);
+  });
+
+  test('a pair\'s Share in the top bar carries its code and tests as edited, and opens as a saved file with its names', async ({ page, context }) => {
+    await context.grantPermissions(['clipboard-read', 'clipboard-write']);
+    await routeGithub(page);
+    const { errors } = await openApp(page, { mode: 'python' });
+    await openRepo(page, REPO);
+    await opened(page, 'tests/test_cart.py');
+    const tests = page.locator('#codeTestsEd textarea');
+    await tests.evaluate(t => { t.focus(); t.setSelectionRange(t.value.length, t.value.length); });
+    await page.keyboard.type('\n\ndef test_one():\n    assert total([1]) == 1\n');
+    await page.click('#shareFile');
+    await expect(page.locator('#toast')).toHaveText('Link copied! Anyone who opens it gets this file.');
+    const link = await page.evaluate(() => navigator.clipboard.readText());
+    expect(link).toMatch(/\/#python#pytest#saved:test-cart-py#[\w-]+$/);
+
+    // Opened anywhere, it is a saved file under the pair's file names, edits and all, and it runs
+    await page.evaluate(() => sessionStorage.clear());
+    await page.goto('about:blank');
+    await page.goto(link);
+    await expect(page.locator('#siteName')).toHaveText('test_cart.py');
+    await expect(page.locator('#codeFile')).toHaveText('cart.py');
+    await expect(page.locator('#codeTestsFile')).toHaveText('test_cart.py');
+    await expect(tests).toHaveValue(/^from cart import total$[\s\S]*def test_one\(\)/m);
+    expect(new URL(page.url()).hash).toBe('#python#pytest#saved:test-cart-py');
+    await codeReady(page, /^Python 3\.\d+\.\d+ · pytest/);
+    expect(allPassed(await codeRun(page))).toBe(3);
     expect(errors).toEqual([]);
   });
 });

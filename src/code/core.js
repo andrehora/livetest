@@ -144,8 +144,9 @@ export function addExamples(m, entries){
     p.ownFiles = p.files;
     p.files = (id, ...rest) => {
       const gh = p.examples[id]?.github, sv = p.examples[id]?.saved;
-      // A saved file keeps New's names, so the imports written in it still work
-      if (sv) return p.ownFiles(NEW, rest[0], sv.lang);
+      // A saved file keeps New's names, so the imports written in it still work;
+      // one shared from a GitHub pair, the pair's
+      if (sv) return sv.fileNames ? { ...sv.fileNames } : p.ownFiles(NEW, rest[0], sv.lang);
       return gh ? { code: base(gh.code), tests: base(gh.tests) } : p.ownFiles(id, ...rest);
     };
   }

@@ -1300,4 +1300,111 @@ class MyTest(unittest.TestCase):
     await expect(page.locator('#siteCount')).toHaveText('No saved files yet.');
     expect(errors).toEqual([]);
   });
+
+  test('New and its saved files switch to any language and framework, onto New there', async ({ page }) => {
+    const { errors } = await openApp(page, { mode: 'python' });
+    const hash = () => new URL(page.url()).hash;
+    await page.click('#srcNew');
+    await page.locator('#codeEd textarea').fill('def double(n):\n    return n * 2\n');
+    await page.click('#saveFile');
+    await page.fill('#saveInput', 'Bank');
+    await page.keyboard.press('Enter');
+    await expect(page.locator('#siteName')).toHaveText('Bank');
+    // A saved file's other frameworks are not locked: they open New in it
+    await page.click('#setupBtn');
+    await expect(page.locator('#setupList [data-lang="python"][data-fw="unittest"]')).toBeEnabled();
+    await chooseSetup(page, { lang: 'python', fw: 'unittest' });
+    await expect(page.locator('#siteName')).toHaveText('New');
+    expect(hash()).toBe('#python#unittest#new');
+    // So do the other languages, from a saved file too, never an example
+    await page.click('#siteBtn');
+    await page.locator('#tabs .tab:not([hidden])', { hasText: 'Bank' }).click();
+    await expect(page.locator('#siteName')).toHaveText('Bank');
+    for (const [lang, fw, link] of [['js', 'mocha', '#javascript#mocha#new'], ['ts', 'jasmine', '#typescript#jasmine#new'], ['python', 'pytest', '#python#pytest#new']]){
+      await chooseSetup(page, { lang, fw });
+      await expect(page.locator('#siteName')).toHaveText('New');
+      await expect(page.locator('#srcNew')).toHaveAttribute('aria-pressed', 'true');
+      expect(hash()).toBe(link);
+    }
+    expect(errors).toEqual([]);
+  });
+
+  test('a saved file\'s Share in the top bar carries its code and tests, and opening it saves the file shared', async ({ page, context }) => {
+    await context.grantPermissions(['clipboard-read', 'clipboard-write']);
+    const { errors } = await openApp(page, { mode: 'python' });
+    const code = page.locator('#codeEd textarea'), tests = page.locator('#codeTestsEd textarea');
+    const hash = () => new URL(page.url()).hash;
+    const names = () => page.evaluate(() => window.livetest.saved.list().map(f => f.name));
+    await page.click('#srcNew');
+    await code.fill('def double(n):\n    return n * 2  # ✓\n');
+    await tests.fill('from new import double\n\ndef test_doubles():\n    assert double(2) == 4\n');
+    await page.click('#saveFile');
+    await page.fill('#saveInput', 'Bank');
+    await page.keyboard.press('Enter');
+    await expect(page.locator('#siteName')).toHaveText('Bank');
+
+    // The top bar's link, on a saved file only, builds it on the click; the address keeps the short one
+    const share = page.locator('#shareFile');
+    await expect(share).toBeVisible();
+    await expect(share).toHaveAccessibleName('Share');
+    await share.click();
+    await expect(page.locator('#toast')).toHaveText('Link copied! Anyone who opens it gets this file.');
+    const link = await page.evaluate(() => navigator.clipboard.readText());
+    expect(link).toMatch(/\/#python#pytest#saved:bank#[\w-]+$/);
+    expect(hash()).toBe('#python#pytest#saved:bank');
+    // The menu's Copy link stays the page's short link
+    await fromMenu(page, '#share');
+    await expect.poll(() => page.evaluate(() => navigator.clipboard.readText())).toBe(page.url());
+    await page.click('#srcNew');
+    await page.click('#siteBtn');
+    await page.click('#newMore');
+    await expect(share).toBeHidden();
+    await page.click('#siteBtn');
+    await page.locator('#tabs .tab:not([hidden])', { hasText: 'Bank' }).click();
+
+    // Opened where it is not saved, it is saved and shows, under its short link
+    await page.evaluate(() => window.livetest.saved.removeAll());
+    await page.goto('about:blank');
+    await page.goto(link);
+    await expect(page.locator('#siteName')).toHaveText('Bank');
+    await expect(page.locator('#toast')).toHaveText('Saved as Bank');
+    await expect(code).toHaveValue('def double(n):\n    return n * 2  # ✓\n');
+    await expect(tests).toHaveValue(/def test_doubles/);
+    expect(hash()).toBe('#python#pytest#saved:bank');
+    expect(await names()).toEqual(['Bank']);
+
+    // Pasted again, it is the same file, not another
+    await page.evaluate(url => { location.href = url; }, link);
+    await expect.poll(hash).toBe('#python#pytest#saved:bank');
+    expect(await names()).toEqual(['Bank']);
+
+    // A broken one says so, and opens home
+    await page.evaluate(() => { location.hash = '#python#pytest#saved:bank#broken'; });
+    await expect(page.locator('#toast')).toHaveText('This link’s file couldn’t be opened. Ask for a new link.');
+    await expect(page.locator('#siteName')).toHaveText('Counter');
+    expect(errors).toEqual([]);
+  });
+
+  test('autocomplete in a saved file imports from New\'s module, not its id', async ({ page }) => {
+    const { errors } = await openApp(page, { mode: 'python' });
+    const tests = page.locator('#codeTestsEd textarea'), pop = page.locator('#codeAc');
+    await page.click('#srcNew');
+    await page.locator('#codeEd textarea').fill('def double(n):\n    return n * 2\n');
+    await page.click('#saveFile');
+    await page.fill('#saveInput', 'Bank');
+    await page.keyboard.press('Enter');
+    await expect(page.locator('#siteName')).toHaveText('Bank');
+    await tests.fill('');
+    await tests.focus();
+    await page.keyboard.type('from');
+    await expect(pop.locator('.ac-label').first()).toHaveText('from new import');
+    await page.keyboard.press('Enter');
+    await page.keyboard.type('double');
+    await expect(tests).toHaveValue(/^from new import double\n/);
+    // and the function it imports is offered by its name
+    await page.keyboard.press('Enter');
+    await page.keyboard.type('dou');
+    await expect(pop.locator('.ac-label').first()).toHaveText('double');
+    expect(errors).toEqual([]);
+  });
 });

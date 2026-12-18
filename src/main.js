@@ -18,7 +18,7 @@ import { found as smellFound, scanSites, report as smellReport, setSmellView, sm
 import { startRecording, stopRecording } from './html/recorder.js';
 import { expandedTests, resultsTab, setResultsTab } from './html/results.js';
 import { nextResolve, preview, releaseNext, run, runsDone, syncUI } from './html/run.js';
-import { applyFramework, applyLang, copyLink, codeExampleFromHash, holdLink, linkedMode, modeFromHash, openLinkedRepo, shareUrl, siteFromHash, syncUrl } from './share.js';
+import { applyFramework, applyLang, copyLink, codeExampleFromHash, holdLink, linkedMode, modeFromHash, openLinkedRepo, openShared, shareUrl, siteFromHash, syncUrl } from './share.js';
 import { CREATE, SITE_KEYS, STORE, createTests, exampleTests, loadApp, persist, savedTests, siteKeys, testsFor } from './html/sites.js';
 import { clearBugHtml, clearEditedHtml, editorSite, mode, previewTimer, recording, running, setEditorSite, setCodeExample, setPreviewTimer, setStopRequested } from './state.js';
 import { STATUS, paintTabs, setProgress, siteStatus, toast } from './ui.js';
@@ -132,6 +132,8 @@ $id('resetSpec').addEventListener('click', async () => {
 restoreRepos();
 // and the files saved from New, which it may name too
 restoreSaved();
+// A saved file's link with its code and tests in it is saved here, and the link becomes its short one
+await openShared();
 holdLink();                 // a repo's link stays as typed while it loads
 const linked = siteFromHash(), opening = linkedMode(), linkedCodeExample = codeExampleFromHash(), bootHash = location.hash;
 if (linked) setEditorSite(linked);

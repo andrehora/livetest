@@ -388,7 +388,9 @@ function testCount(id){
   if (m){
     const s = session(m), p = CODE_MODES[m], fw = shownFramework(m, id);
     key = `${m}/${fw}/${s.lang}/${id}`;
-    count = async () => p.testsIn(await shipped(id, 'tests', fw), p.files(id, fw, s.lang).tests, fw).length;
+    // A repo's pair loads its own file, in whichever mode it is
+    const gh = p.examples[id]?.github, text = () => (gh ? gh.load('tests') : shipped(id, 'tests', fw));
+    count = async () => p.testsIn(await text(), p.files(id, fw, s.lang).tests, fw).length;
   } else {
     key = `site/${id}`;
     count = async () => (await exampleTests(id)).split('\n').filter(l => /^test\s*:/.test(l)).length;

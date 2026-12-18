@@ -1,5 +1,5 @@
 import { codeState } from './code.js';
-import { CODE_MODES, codeEd, codeModeOf, job } from './core.js';
+import { CODE_MODES, codeEd, codeModeOf, files, job } from './core.js';
 import { expand, match } from './snippets.js';
 import { menuButton } from '../menu.js';
 import { mode } from '../state.js';
@@ -37,9 +37,12 @@ function accept(s){
 function updateCodeCompletion(forced = false){
   const L = CODE_MODES[codeModeOf(mode)];
   if (!L || ta.readOnly || document.activeElement !== ta || ta.selectionStart !== ta.selectionEnd) return list.close();
-  const { example, framework, lang } = codeState();
+  const { framework, lang } = codeState();
+  // The module the tests import is the code file's name, not the example's id:
+  // a saved file's is New's ("new.py"), a GitHub pair's its own ("app.py")
+  const module = files().code.replace(/\.[^.]+$/, '');
   // The functions the tests import from the code first, then the framework's
-  const snippets = [...L.calls?.(codeEd.value, ta.value, example) ?? [], ...L.snippets(framework, lang, example)];
+  const snippets = [...L.calls?.(codeEd.value, ta.value, module) ?? [], ...L.snippets(framework, lang, module)];
   found = match(snippets, ta.value, ta.selectionStart, { forced, comment: L.comment });
   if (found) list.show(found.items); else list.close();
 }

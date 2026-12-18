@@ -8,7 +8,7 @@ import { env, load } from './env.mjs';
 // A broken stored value, before the module reads it
 await env();
 localStorage.setItem('live-test-runner:saved', 'not json');
-const { MAX_NAME, checkName, parseKept, savedFiles, slugOf } = await load('src/code/saved.js');
+const { MAX_NAME, checkName, importShared, packFile, parseKept, savedFiles, slugOf, unpackFile } = await load('src/code/saved.js');
 
 test('a broken stored value reads as no files', () => {
   assert.deepEqual(savedFiles(), []);
@@ -39,4 +39,47 @@ test('a stored value keeps only the files whole, once each', () => {
   assert.deepEqual(parseKept(JSON.stringify({ v: 2, files: [ok] })), []);
   assert.deepEqual(parseKept('{'), []);
   assert.deepEqual(parseKept(null), []);
+});
+
+/* ---------- Shared by a link ---------- */
+
+test('a file packed for a link reads back the same, accents and an empty test file too', async () => {
+  const f = { name: 'Café', code: 'def f():\n    return "ü → ✓"\n', tests: '' };
+  const data = await packFile(f);
+  assert.match(data, /^[\w-]+$/);
+  assert.deepEqual(await unpackFile(data), f);
+});
+
+test('a broken, cut or too big link reads as nothing', async () => {
+  const data = await packFile({ name: 'Bank', code: 'x = 1\n'.repeat(50), tests: '' });
+  assert.equal(await unpackFile('not a link!'), null);
+  assert.equal(await unpackFile('AAAA'), null);
+  assert.equal(await unpackFile(data.slice(0, data.length >> 1)), null);
+  assert.equal(await unpackFile(await packFile({ name: 'Big', code: 'x'.repeat(300_000), tests: '' })), null);
+  assert.equal(await unpackFile(await packFile({ name: ' ', code: '', tests: '' })), null);
+  assert.equal(await unpackFile(null), null);
+});
+
+test('a shared file is saved once, a taken name with a number after it', () => {
+  const bank = { m: 'python', lang: null, framework: 'pytest', name: 'Bank', code: 'x = 1\n', tests: '' };
+  assert.deepEqual(importShared(bank), { id: 'saved:bank', added: true });
+  assert.deepEqual(importShared(bank), { id: 'saved:bank', added: false });
+  assert.deepEqual(importShared({ ...bank, code: 'x = 2\n' }), { id: 'saved:bank-2', added: true });
+  assert.deepEqual(savedFiles().map(f => f.name), ['Bank', 'Bank 2']);
+  assert.match(importShared({ ...bank, framework: 'nope' }).error, /Ask for a new link/);
+  assert.match(importShared({ ...bank, m: 'nope' }).error, /Ask for a new link/);
+});
+
+test('a pair shared by a link keeps its own file names, and is another file than one without them', async () => {
+  const pair = { name: 'test_cart.py', code: 'x = 1\n', tests: 'from cart import x\n', fileNames: { code: 'cart.py', tests: 'test_cart.py' } };
+  assert.deepEqual(await unpackFile(await packFile(pair)), pair);
+  for (const fileNames of [{ code: '../cart.py', tests: 'test_cart.py' }, { code: 'cart.py', tests: 'cart.py' }, { code: 'cart.rb', tests: 'test_cart.py' }, 'cart.py'])
+    assert.equal(await unpackFile(await packFile({ ...pair, fileNames })), null);
+  const at = { m: 'python', lang: null, framework: 'pytest' };
+  assert.deepEqual(importShared({ ...at, ...pair }), { id: 'saved:test-cart-py', added: true });
+  assert.deepEqual(importShared({ ...at, ...pair }), { id: 'saved:test-cart-py', added: false });
+  const { fileNames, ...plain } = pair;
+  assert.deepEqual(importShared({ ...at, ...plain }).added, true);
+  const kept = parseKept(localStorage.getItem('live-test-runner:saved')).filter(f => f.name.startsWith('test_cart'));
+  assert.deepEqual(kept.map(f => f.fileNames), [fileNames, undefined]);
 });

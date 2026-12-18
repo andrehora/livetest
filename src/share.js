@@ -3,7 +3,8 @@ import { $id } from './dom.js';
 import { MODES, setMode } from './modes.js';
 import { selectSite } from './picker.js';
 import { chooseFramework, chooseLang, selectExample } from './code/code.js';
-import { CODE_MODES, exampleOf, codeModeOf, isExample, isPractice, ownFramework, session, shownFramework, writtenFor } from './code/core.js';
+import { CODE_MODES, S, codeEd, exampleOf, codeModeOf, isCodeCreate, isExample, isPractice, ownFramework, session, shownFramework, testsEd, writtenFor } from './code/core.js';
+import { MAX_NAME, importShared, packFile, savedFile, slugOf, unpackFile } from './code/saved.js';
 import { editorSite, mode, recording, running } from './state.js';
 import { toast } from './ui.js';
 
@@ -26,7 +27,12 @@ import { toast } from './ui.js';
    A GitHub repo's pair (code/github.js) is linked by its id,
    "#python#pytest#github:owner/repo:tests/test_app.py": opening the link fetches
    the repo again, then opens the pair. A repo alone, "#python#github:owner/repo",
-   opens it on its first pair.  */
+   opens it on its first pair.
+   A saved file (code/saved.js) is linked by its id, "#python#pytest#saved:bank";
+   its link in the top bar adds its name, code and tests, compressed, as a last part:
+   "#python#pytest#saved:bank#<data>". Opening that saves the file there too,
+   and the address becomes the short link. A GitHub pair's link in the top bar
+   is the same, with the pair's file names, so it opens as a saved file.  */
 
 // The parts of the fragment, in the order they are written. A fragment is
 // everything after the first "#", so the second one is just a separator.
@@ -87,6 +93,27 @@ export const openLinkedRepo = (hash = location.hash) => {
   });
   return true;
 };
+// The saved file a link carries, not saved here yet: { m, lang, framework, data,
+// link }, link the language's own word and side; or null
+export const sharedFromHash = (hash = location.hash) => {
+  const [first, framework, id, data, ...more] = parts(hash), at = UNIT[first];
+  if (!at || sideOf(at.mode) || !/^saved:[a-z0-9-]+$/.test(id ?? '') || !data || more.length) return null;
+  return { m: codeModeOf(at.mode), lang: at.lang, framework, data, link: first };
+};
+const BAD_SHARE = 'This link’s file couldn’t be opened. Ask for a new link.';
+// Saves the file a link carries, and puts its short link in the address; an
+// unreadable one leaves home's, saying so. Whether it was saved.
+export async function openShared(hash = location.hash){
+  const sh = sharedFromHash(hash);
+  if (!sh) return false;
+  const file = await unpackFile(sh.data);
+  const got = file ? importShared({ ...sh, ...file }) : { error: BAD_SHARE };
+  const to = got.id ? `#${sh.link}#${sh.framework}#${got.id}` : '';
+  try { history.replaceState(null, '', `${location.origin}${homePath()}${location.search}${to}`); } catch {}
+  if (got.error) toast(got.error);
+  else if (got.added) toast(`Saved as ${file.name}`);
+  return !!got.id;
+}
 export const siteFromHash = hash => read(hash).site;
 export const codeExampleFromHash = hash => read(hash).codeExample;
 export const modeFromHash = hash => read(hash).mode;
@@ -136,8 +163,31 @@ export function syncUrl(id = editorSite, m = mode){
   if (location.pathname === homePath() && says(id, m)) return;
   try { history.replaceState(null, '', says(id, m) ? location.href.replace(/index\.html(?=[?#]|$)/, '') : shareUrl(id, m)); } catch {}
 }
-export async function copyLink(id = editorSite, m = mode){
-  const url = shareUrl(id, m);
+// The link of the saved file or GitHub pair on screen, with its code and tests
+// in it; null when it is neither. A pair's is the code and tests as edited, under
+// the pair's file names, and opens as a saved file named after its test file.
+const base = path => path.slice(path.lastIndexOf('/') + 1);
+const sharedLink = (id, m) => {
+  const area = codeModeOf(m);
+  if (!area || isPractice(m) || isCodeCreate(m)) return null;
+  const ex = exampleOf(m), gh = CODE_MODES[area].examples[ex]?.github;
+  const f = savedFile(area, ex) ?? (gh && S().shown?.id === ex && {
+    name: base(gh.tests).slice(0, MAX_NAME), code: codeEd.value, tests: testsEd.value,
+    fileNames: { code: base(gh.code), tests: base(gh.tests) } });
+  if (!f) return null;
+  const short = shareUrl(id, m, f.id ?? slugOf(f.name), session(area).framework);
+  return packFile(f).then(data => `${short}#${data}`, () => shareUrl(id, m));
+};
+// A link still being built is handed to the clipboard as a promise, so the
+// copy is still the click's when the link is ready
+async function writeLink(link){
+  if (typeof link !== 'string' && window.ClipboardItem && navigator.clipboard?.write){
+    try {
+      await navigator.clipboard.write([new ClipboardItem({ 'text/plain': link.then(t => new Blob([t], { type: 'text/plain' })) })]);
+      return link;
+    } catch {}
+  }
+  const url = await link;
   try { await navigator.clipboard.writeText(url); }
   catch {
     const t = document.createElement('textarea');
@@ -145,10 +195,23 @@ export async function copyLink(id = editorSite, m = mode){
     try { document.execCommand('copy'); } catch {}
     t.remove();
   }
+  return url;
+}
+export async function copyLink(id = editorSite, m = mode){
+  const url = await writeLink(shareUrl(id, m));
   toast('Link copied!');
   return url;
 }
+// The top bar's Share, on a saved file or a GitHub pair: a link that carries its code and tests
+export async function copySharedLink(id = editorSite, m = mode){
+  const link = sharedLink(id, m);
+  if (!link) return null;
+  const url = await writeLink(link);
+  toast('Link copied! Anyone who opens it gets this file.');
+  return url;
+}
 $id('share').addEventListener('click', () => copyLink(editorSite));
+$id('shareFile').addEventListener('click', () => copySharedLink(editorSite));
 // Someone pasting a link into the bar, or going back, changes the mode and the
 // example too. The mode goes first: it decides which file the example's editor
 // is about to be handed.
@@ -157,6 +220,11 @@ $id('share').addEventListener('click', () => copyLink(editorSite));
 let applying = false;
 window.addEventListener('hashchange', () => {
   if (running || recording) return;
+  // A saved file's link with its code and tests: saved here, then followed as its short link
+  if (sharedFromHash()){
+    openShared().then(() => window.dispatchEvent(new HashChangeEvent('hashchange')));
+    return;
+  }
   // A GitHub pair not opened yet: its mode now, the pair once the repo is in
   const hash = location.hash, gh = githubFromHash(hash);
   if (gh){

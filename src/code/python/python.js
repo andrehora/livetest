@@ -111,7 +111,7 @@ const PYTEST = [
   { label: 'tmp_path', detail: 'an empty folder for the test', body: 'tmp_path' },
   { label: 'monkeypatch.setattr', detail: 'replace an attribute', body: 'monkeypatch.setattr(${1:module}, "name", value)' },
 ];
-// `id` is the example, whose module the import line names
+// `id` is the module the import line names: the code file's name (code/complete.js)
 export const snippetsFor = (fw, lang, id = 'module') => [
   { label: `from ${moduleOf(id)} import`, start: true, detail: 'the code under test', body: `from ${moduleOf(id)} import \${1:name}\n$0` },
   ...(fw === 'pytest' ? PYTEST : UNITTEST)

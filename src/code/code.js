@@ -442,11 +442,12 @@ function drawSwitches(){
       pressed: l.id === cur && f.id === s.framework,
       kept: f.id === session(l.mode).framework,
       off: lesson ? 'Lessons are in Python and pytest'
-        : !writtenFor(exampleOf(active), f.id, l.mode) && `Not written for ${f.label}`,
+        : !fits(exampleOf(active), f.id, l.mode) && `Not written for ${f.label}`,
     }),
   });
 }
-const fits = writtenFor;
+// A saved file leaves for New in any other framework, so it fits them all
+const fits = (id, fw, m = active) => writtenFor(id, fw, m) || isSaved(m, id);
 // A file's name on top of its panel, a link to its source when it has one
 function fileName(el, name, url, title = 'Open on GitHub'){
   if (!url){ el.textContent = name; return; }
@@ -551,8 +552,10 @@ function intoLang(m, lang){
 // file in that framework's folder ("…/pytest/test_app.py" to
 // "…/unittest/test_app.py"; "jasmine/app.spec.js" to "mocha/app.test.js").
 // Without one the pair stays, and runs on that framework as it can.
+// A saved file is in one framework too, and leaves for New.
 function intoFramework(m, from, to){
-  const id = exampleOf(m), gh = CODE_MODES[m].examples[id]?.github;
+  const id = exampleOf(m), ex = CODE_MODES[m].examples[id], gh = ex?.github;
+  if (ex?.saved && ex.saved.framework !== to){ setCodeExample(m, NEW); return true; }
   if (!gh) return false;
   const at = id.indexOf(':', 7) + 1, path = id.slice(at);
   const moved = path.split('/').map((part, i, all) => (i < all.length - 1 && part === from ? to : part)).join('/');
@@ -593,6 +596,8 @@ export function enterCodeMode(mode){
   if (active){ stopCodeTests(); stash(); }
   // From the other language, the same example, as both modes have the same ones
   if (active && active !== m && isExample(m, exampleOf(active))) setCodeExample(m, exampleOf(active));
+  // and from a saved file, New: its own files are in the language it left
+  else if (active && active !== m && isSaved(active, exampleOf(active)) && isExample(m, NEW)) setCodeExample(m, NEW);
   // Create writes tests to an example's names, and New has none, nor a file saved from it
   if (create && (exampleOf(m) === NEW || isSaved(m, exampleOf(m)))){
     setCodeExample(m, CODE_MODES[m].ids[0]);

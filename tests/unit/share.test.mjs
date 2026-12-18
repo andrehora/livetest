@@ -6,7 +6,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { load } from './env.mjs';
 
-const { siteFromHash, modeFromHash, linkedMode, codeExampleFromHash, frameworkFromHash, langFromHash, shareUrl } = await load('src/share.js');
+const { sharedFromHash, siteFromHash, modeFromHash, linkedMode, codeExampleFromHash, frameworkFromHash, langFromHash, shareUrl } = await load('src/share.js');
 const { CODE_IDS: PY_IDS, CODE_IDS: JS_IDS } = await load('examples/code.js');
 const { MODES } = await load('src/modes.js');
 const { PRACTICE_IDS } = await load('examples/practice.js');
@@ -137,4 +137,12 @@ test('what a link says is what reading it back gives', () => {
 test('the modes run in the order the bar shows them', () => {
   assert.deepEqual(MODES, ['python', 'python-create', 'javascript', 'javascript-create', 'explore', 'create', 'python-practice']);
   assert.equal(MODES[0], 'python', 'the default, so the one "/" opens');
+});
+
+test('a saved file\'s link may carry its code and tests as a last part', () => {
+  assert.deepEqual(sharedFromHash('#python#pytest#saved:bank#eJxLz'), { m: 'python', lang: null, framework: 'pytest', data: 'eJxLz', link: 'python' });
+  assert.deepEqual(sharedFromHash('#typescript#mocha#saved:bank#abc'), { m: 'javascript', lang: 'ts', framework: 'mocha', data: 'abc', link: 'typescript' });
+  for (const hash of ['#python#pytest#saved:bank', '#python#pytest#counter#abc', '#python-create#pytest#saved:bank#abc',
+    '#python-practice#pytest#saved:bank#abc', '#e2e#saved:bank#abc', '#python#pytest#saved:bank#abc#more', ''])
+    assert.equal(sharedFromHash(hash), null, hash);
 });

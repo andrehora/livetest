@@ -39,9 +39,13 @@ export function checkName(name, names = []){
   if (names.some(x => x.toLowerCase() === n.toLowerCase())) return `A file is already called ${n}. Choose another name.`;
   return '';
 }
-// The files a stored value holds: { v, files: [{ id, name, m, lang, framework, code, tests }] }.
+// A file's own names, as a GitHub pair's shared by a link has: { code, tests },
+// plain names of the language's files. Without them it has New's.
+const namesFine = n => n === undefined || (!!n && typeof n === 'object'
+  && [n.code, n.tests].every(x => typeof x === 'string' && /^[\w.-]{1,80}\.(py|js|ts)$/.test(x)) && n.code !== n.tests);
+// The files a stored value holds: { v, files: [{ id, name, m, lang, framework, code, tests, fileNames? }] }.
 // One that is broken, or of another `v`, is left out
-const fine = f => !!f && typeof f === 'object' && typeof f.id === 'string' && /^saved:[a-z0-9-]+$/.test(f.id)
+const fine = f => namesFine(f?.fileNames) && !!f && typeof f === 'object' && typeof f.id === 'string' && /^saved:[a-z0-9-]+$/.test(f.id)
   && typeof f.name === 'string' && !!f.name.trim() && !!LANGS_OF[f.m]?.includes(f.lang)
   && typeof f.framework === 'string' && typeof f.code === 'string' && typeof f.tests === 'string';
 export function parseKept(text){
@@ -74,7 +78,7 @@ window.addEventListener('pagehide', () => { if (timer) write(); });
 // A file's entry among its mode's examples. Its texts are read from the file
 // kept, which every edit updates.
 const entryOf = f => ({ name: f.name, teaches: '', group: 'Saved', flaky: false, frameworks: [f.framework], installed: null,
-  saved: { lang: f.lang, framework: f.framework, load: async which => f[which] } });
+  saved: { lang: f.lang, framework: f.framework, fileNames: f.fileNames ?? null, load: async which => f[which] } });
 function register(list){
   for (const m of Object.keys(LANGS_OF)){
     const mine = list.filter(f => f.m === m);
@@ -88,6 +92,77 @@ export function restoreSaved(){
   register(files);
 }
 export const savedFiles = () => files.map(({ id, name, m, lang, framework }) => ({ id, name, m, lang, framework }));
+
+/* ---------- Shared by a link ----------
+   The top bar's link on a saved file carries its name, code and tests, compressed, as
+   the link's last part: "#python#pytest#saved:bank#<data>". Whoever opens it
+   gets the file saved in their browser too (share.js). */
+
+// The most a shared file may hold once unpacked, and its link before
+const LIMIT = 200_000;
+const b64url = bytes => {
+  let s = '';
+  for (let i = 0; i < bytes.length; i += 0x8000) s += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
+  return btoa(s).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+};
+const unb64url = text => Uint8Array.from(atob(text.replace(/-/g, '+').replace(/_/g, '/')), c => c.charCodeAt(0));
+// The file's name, code and tests, and its own file names if it has them, as a link's part
+export async function packFile({ name, code, tests, fileNames }){
+  const json = new TextEncoder().encode(JSON.stringify({ v: V, name, code, tests, fileNames }));
+  const packed = new Blob([json]).stream().pipeThrough(new CompressionStream('deflate-raw'));
+  return b64url(new Uint8Array(await new Response(packed).arrayBuffer()));
+}
+// A link's part read back: { name, code, tests }, or null when it is broken or too big
+export async function unpackFile(data){
+  try {
+    if (typeof data !== 'string' || !/^[\w-]+$/.test(data) || data.length > LIMIT) return null;
+    const reader = new Blob([unb64url(data)]).stream().pipeThrough(new DecompressionStream('deflate-raw')).getReader();
+    const chunks = [];
+    let size = 0;
+    for (;;){
+      const { done, value } = await reader.read();
+      if (done) break;
+      size += value.length;
+      if (size > LIMIT){ reader.cancel().catch(() => {}); return null; }
+      chunks.push(value);
+    }
+    const bytes = new Uint8Array(size);
+    let at = 0;
+    for (const c of chunks){ bytes.set(c, at); at += c.length; }
+    const f = JSON.parse(new TextDecoder('utf-8', { fatal: true }).decode(bytes));
+    if (f?.v !== V || typeof f.name !== 'string' || !f.name.trim() || f.name.trim().length > MAX_NAME
+      || typeof f.code !== 'string' || typeof f.tests !== 'string' || !namesFine(f.fileNames ?? undefined)) return null;
+    const file = { name: f.name.trim(), code: f.code, tests: f.tests };
+    if (f.fileNames) file.fileNames = { code: f.fileNames.code, tests: f.fileNames.tests };
+    return file;
+  } catch { return null; }
+}
+// A saved file, by its mode and id; null when there is none
+export const savedFile = (m, id) => files.find(f => f.m === m && f.id === id) ?? null;
+// A shared file saved here: { id, added }, or { error } saying how to fix it.
+// One already saved with the same code and tests is that one, whatever its name;
+// a name already taken gets a number after it, "Bank 2".
+export function importShared({ m, lang, framework, name, code, tests, fileNames }){
+  lang ??= LANGS_OF[m]?.[0];
+  if (!LANGS_OF[m]?.includes(lang) || !CODE_MODES[m]?.frameworks.some(x => x.id === framework))
+    return { error: 'This link’s file couldn’t be opened. Ask for a new link.' };
+  const named = f => `${f.fileNames?.code ?? ''}/${f.fileNames?.tests ?? ''}`;
+  const same = files.find(f => f.m === m && f.lang === lang && f.framework === framework && f.code === code && f.tests === tests
+    && named(f) === named({ fileNames }));
+  if (same) return { id: same.id, added: false };
+  const names = files.filter(f => f.m === m && f.lang === lang).map(f => f.name);
+  let n = name;
+  for (let i = 2; checkName(n, names); i++){
+    const tail = ` ${i}`;
+    n = name.slice(0, MAX_NAME - tail.length).trimEnd() + tail;
+  }
+  const f = { id: slugOf(n, files.map(x => x.id)), name: n, m, lang, framework, code, tests };
+  if (fileNames) f.fileNames = { code: fileNames.code, tests: fileNames.tests };
+  files.push(f);
+  if (!write()){ files.pop(); return { error: FULL }; }
+  register([f]);
+  return { id: f.id, added: true };
+}
 
 // New on screen, saved as `name`, and opened: { id }, or { error } saying how to fix it
 export function saveNew(name){
@@ -170,6 +245,9 @@ function paint(){
   btn.querySelector('.del-i').toggleAttribute('hidden', !sv);
   btn.setAttribute('aria-label', sv ? 'Delete' : 'Save');
   btn.title = sv ? 'Delete this saved file' : 'Save your code and tests';
+  // The link, on a saved file and on a GitHub pair (share.js)
+  const gh = !!m && !!CODE_MODES[m].examples[id]?.github;
+  $id('shareFile').hidden = !(sv || gh) || isPractice(mode) || isCodeCreate(mode);
   if (btn.hidden && dlg.open) dlg.close();
 }
 document.addEventListener('livetest:mode', paint);

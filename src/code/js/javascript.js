@@ -268,7 +268,7 @@ export function scaffoldOf(kind, text, { fw = 'jasmine', lang = 'js', at = text.
   return place(text, lineEnd(lines, last), write, { indent: inner, lead: (last > d ? '\n\n' : '\n') + inner });
 }
 
-// `id` is the example, whose module the import line names
+// `id` is the module the import line names: the code file's name (code/complete.js)
 export const snippetsFor = (fw, lang = 'js', id = 'module') => (fw === 'mocha' ? MOCHA : JASMINE)(lang, `./${id}`);
 
 export const JAVASCRIPT = {

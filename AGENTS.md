@@ -113,6 +113,7 @@ steps:
 - New's Save, beside the picker, names the code and tests on screen; they become a saved file, linked as `#python#pytest#saved:bank`.
 - New's picker lists only the saved files, in the language on screen. Its New file starts another, blank. New is a source, as Examples: it goes back to the file last shown there.
 - Kept in its language and framework, with New's file names. Every edit is stored as you type; Delete (its button) asks first.
+- Share (top bar, beside Delete; on a GitHub pair too, with the pair's file names) copies a link with its name, code and tests, compressed (`#python#pytest#saved:bank#<data>`), built only on the click. Opening it saves the file there (same code and tests: the same file; a taken name: "Bank 2"), then shows the short link.
 - Not in All examples, and not in Create.
 
 **Practice lesson:**
