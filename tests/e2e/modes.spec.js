@@ -3,7 +3,7 @@
 // example, because every panel below answers to it. Mutation and Smells are
 // tabs beside Results in both.
 import { test, expect } from '@playwright/test';
-import { openApp, runAll, setMode, setSpeed, setTab, chooseSetup } from './app.mjs';
+import { CODE_LOAD, openApp, runAll, setMode, setSpeed, setTab, chooseSetup } from './app.mjs';
 
 const SITE = 'coupon-code';
 const overflow = page => page.evaluate(() => document.documentElement.scrollHeight - document.documentElement.clientHeight);
@@ -270,13 +270,19 @@ test.describe('Links', () => {
         lang: document.querySelector('#setupList [aria-pressed="true"]')?.dataset.lang })
     };
   });
+  // The chip says TypeScript before the files are renamed for it, so wait for the files
+  const typescript = page => expect(page.locator('#codeFile')).toHaveText(/\.ts$/, { timeout: CODE_LOAD });
   const places = [
     ['Python, unittest', '#python#pytest#stack', page => chooseSetup(page, { fw: 'unittest' })],
     ['TypeScript, Mocha, first example', '#javascript#jasmine#counter', async page => {
       await chooseSetup(page, { lang: 'ts' });
       await chooseSetup(page, { fw: 'mocha' });
+      await typescript(page);
     }],
-    ['TypeScript Create', '#javascript-create#jasmine#calculator', page => chooseSetup(page, { lang: 'ts' })],
+    ['TypeScript Create', '#javascript-create#jasmine#calculator', async page => {
+      await chooseSetup(page, { lang: 'ts' });
+      await typescript(page);
+    }],
     ['the first lesson', '#python#pytest#calculator', page => page.click('.code-seg [data-codetab="practice"]')],
     ['a site', '#e2e#coupon-code', async () => {}]
   ];

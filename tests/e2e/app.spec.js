@@ -1,7 +1,7 @@
 // End-to-end tests of the app itself: picker, editor, running, stopping,
 // step by step, time travel, the HTML view, recorder, export, reset, persistence, layout.
 import { test, expect } from '@playwright/test';
-import { describeFailures, openApp, runAll, selectSite, setMode, setSpeed, siteIds, siteName, fromMenu, chooseSetup, unfold } from './app.mjs';
+import { CODE_LOAD, describeFailures, openApp, readResults, runAll, selectSite, setMode, setSpeed, siteIds, siteName, fromMenu, chooseSetup, unfold } from './app.mjs';
 
 const ids = await siteIds();
 // Home is whatever the manifest lists first, so reordering the examples cannot stale these tests.
@@ -887,23 +887,6 @@ test.describe('Persistence', () => {
 });
 
 test.describe('Layout and theming', () => {
-  test('the desktop page fits the window and panels scroll inside', async ({ page }) => {
-    await page.setViewportSize({ width: 1440, height: 900 });
-    await openApp(page);
-    const overflow = await page.evaluate(() => ({
-      page: document.documentElement.scrollHeight - document.documentElement.clientHeight,
-      body: document.body.scrollHeight - document.body.clientHeight
-    }));
-    expect(overflow.page).toBeLessThanOrEqual(1);
-    expect(overflow.body).toBeLessThanOrEqual(1);
-    // The results list is the thing that scrolls.
-    const scrolls = await page.evaluate(() => {
-      const el = document.getElementById('results');
-      return getComputedStyle(el).overflowY;
-    });
-    expect(['auto', 'scroll']).toContain(scrolls);
-  });
-
   test('the app bar links to the repository', async ({ page }) => {
     await openApp(page);
     const link = page.locator('.repo-link');
@@ -912,10 +895,6 @@ test.describe('Layout and theming', () => {
     // The published page allows no remote images, so the mark has to be inline.
     await expect(link.locator('svg')).toHaveCount(1);
     await expect(link).toBeVisible();
-    // It stays visible, and tappable, on a phone.
-    await page.setViewportSize({ width: 360, height: 740 });
-    await expect(link).toBeVisible();
-    expect((await link.boundingBox()).height).toBeGreaterThanOrEqual(34);
   });
 
   test('the screen size buttons resize the site panel', async ({ page }) => {
@@ -934,282 +913,32 @@ test.describe('Layout and theming', () => {
     expect(res.state, describeFailures(res)).toBe('ok');
     expect(errors).toEqual([]);
   });
-
-  test('runs a site on a 390px phone viewport without page errors', async ({ page }) => {
-    await page.setViewportSize({ width: 390, height: 844 });
-    const { errors } = await openApp(page, { site: 'contact-form' });
-    // A phone has no Speed: it runs at Normal
-    const res = await runAll(page);
-    expect(res.state, describeFailures(res)).toBe('ok');
-    expect(errors).toEqual([]);
-    await expect(page.locator('#run')).toBeVisible();
-  });
-
-  // The controls are sized mobile first: comfortable to tap, and compacted only
-  // once there is a wide screen to compact them for.
-  for (const width of [360, 390, 768]){
-    test(`every control is big enough to tap at ${width}px`, async ({ page }) => {
-      await page.setViewportSize({ width, height: 800 });
-      await openApp(page);
-      await page.click('#siteBtn');          // so the example list is measured too
-      await expect(page.locator('#sitePop')).toBeVisible();
-
-      const small = await page.$$eval(
-        'button:not([hidden]), select, .pop-list .tab',
-        els => els
-          .filter(e => e.offsetParent !== null && !e.closest('[hidden]'))
-          .map(e => ({ what: e.id || e.className || e.tagName, h: e.getBoundingClientRect().height }))
-          .filter(e => e.h < 34)
-      );
-      expect(small, `too small to tap: ${JSON.stringify(small)}`).toEqual([]);
-    });
-  }
-
-  test('a phone leaves out Record, Export, Speed, Repeat and Expand, and runs once at Normal speed', async ({ page }) => {
-    await openApp(page);
-    await page.selectOption('#repeat', '5');
-    await page.selectOption('#speed', 'fast');
-    await page.setViewportSize({ width: 390, height: 844 });
-    for (const sel of ['#record', '#export', '#speed', '#repeat']) await expect(page.locator(sel)).toBeHidden();
-    await expect(page.locator('#run')).toBeVisible();
-    await expect(page.locator('#repeat')).toHaveValue('1');
-    await expect(page.locator('#speed')).toHaveValue('normal');
-    await setMode(page, 'python');
-    await expect(page.locator('#codeRepeat')).toBeHidden();
-    await expect(page.locator('#codeTestsOpen')).toBeHidden();
-    await expect(page.locator('#codeRun')).toBeVisible();
-  });
-
-  // A unit run leaves the page where it is: the tests stay under your thumb
-  test('a phone does not scroll when the python tests run', async ({ page }) => {
-    await page.setViewportSize({ width: 390, height: 844 });
-    await openApp(page, { hash: '#python#pytest#counter' });
-    await page.click('#codeRun');
-    await expect(page.locator('#codeRun .lbl')).toHaveText('Stop');
-    await expect(page.locator('#codeRun .lbl')).toHaveText('Run tests', { timeout: 60_000 });
-    await page.waitForTimeout(300);
-    expect(await page.evaluate(() => scrollY)).toBe(0);
-  });
-
-  // An E2E run, in one column, scrolls down to the site, so the run is seen;
-  // two columns already show it, and do not scroll
-  for (const [width, scrolls] of [[390, true], [768, true], [1440, false]]){
-    test(`at ${width}px an E2E run ${scrolls ? 'scrolls to' : 'leaves'} the site`, async ({ page }) => {
-      await page.setViewportSize({ width, height: 844 });
-      const { errors } = await openApp(page, { site: 'contact-form' });
-      expect(await page.evaluate(() => scrollY)).toBe(0);
-      await page.click('#run');
-      await expect(page.locator('#run .lbl')).toHaveText('Stop');
-      // The whole site on screen: the page ends with it, so it may sit lower than the top
-      const site = () => page.locator('.browser').evaluate(el => { const r = el.getBoundingClientRect(); return r.top >= 0 && r.bottom <= innerHeight + 1; });
-      if (scrolls){
-        await expect.poll(site).toBe(true);
-        expect(await page.evaluate(() => scrollY)).toBeGreaterThan(0);
-      }
-      await expect(page.locator('#run .lbl')).toHaveText('Run tests', { timeout: 60_000 });
-      if (!scrolls) expect(await page.evaluate(() => scrollY)).toBe(0);
-      expect(errors).toEqual([]);
-    });
-  }
-
-  // Long lines stay whole on a phone: the code scrolls sideways, and the
-  // highlight and each line number stay beside their own line
-  for (const [mode, open, ed, ta] of [['html', { site: 'contact-form' }, '.editor', '#spec'], ['python', { hash: '#python#pytest#backup' }, '#codeTestsEd', '#codeTestsEd textarea']]){
-    test(`a phone scrolls long lines sideways in the ${mode} tests`, async ({ page }) => {
-      await page.setViewportSize({ width: 390, height: 844 });
-      await openApp(page, open);
-      const m = await page.evaluate(([ed, ta]) => {
-        const root = document.querySelector(ed), t = document.querySelector(ta);
-        const hl = root.querySelector('.hl'), lines = [...hl.children], nums = [...root.querySelector('.gutter').children];
-        const lh = parseFloat(getComputedStyle(t).lineHeight);
-        t.scrollLeft = 40; t.dispatchEvent(new Event('scroll'));
-        return {
-          sideways: t.scrollWidth - t.clientWidth,
-          tall: lines.filter(l => l.offsetHeight > lh * 1.5).length,
-          off: lines.map((l, i) => Math.abs(l.offsetTop - lines[0].offsetTop - (nums[i].offsetTop - nums[0].offsetTop))).filter(d => d > 1).length,
-          scrolled: Math.abs(hl.scrollLeft - t.scrollLeft)
-        };
-      }, [ed, ta]);
-      expect(m.sideways).toBeGreaterThan(0);
-      expect(m.tall).toBe(0);
-      expect(m.off).toBe(0);
-      expect(m.scrolled).toBeLessThanOrEqual(1);
-    });
-  }
-
-  test('a phone leaves out Create, in both modes, and leaves Create for Results', async ({ page }) => {
-    await openApp(page);
-    await page.click('.res-seg [data-resview="create"]');
-    await expect(page.locator('html')).toHaveAttribute('data-mode', 'create');
-    await page.setViewportSize({ width: 390, height: 844 });
-    await expect(page.locator('html')).toHaveAttribute('data-mode', 'explore');
-    await expect(page.locator('.res-seg [data-resview="results"]')).toHaveAttribute('aria-pressed', 'true');
-    await expect(page.locator('.res-seg [data-resview="create"]')).toBeHidden();
-    await setMode(page, 'python');
-    await expect(page.locator('.code-seg [data-codetab="create"]')).toBeHidden();
-    // A link into Create opens on Results
-    await page.goto('/index.html#python-create#pytest#counter');
-    await expect(page.locator('html')).toHaveAttribute('data-mode', 'python');
-    await expect(page.locator('.code-seg [data-codetab="results"]')).toHaveAttribute('aria-pressed', 'true');
-  });
-
-  test('a phone keeps the switch, a row of its own the whole width, above the example', async ({ page }) => {
-    await page.setViewportSize({ width: 390, height: 844 });
-    await openApp(page, { mode: 'python' });
-    const box = async sel => page.locator(sel).boundingBox();
-    const [seg, picker, bar] = await Promise.all(['#sourceSeg', '.picker', '.appbar'].map(box));
-    await expect(page.locator('#sourceSeg button')).toHaveText(['Examples', 'New', 'Open…']);
-    expect(picker.y).toBeGreaterThan(seg.y + seg.height);
-    expect(seg.x).toBeLessThan(bar.x + 14);
-    expect(seg.x + seg.width).toBeGreaterThan(bar.x + bar.width - 14);
-    for (const b of await page.locator('#sourceSeg button').all())
-      expect((await b.boundingBox()).height).toBeGreaterThanOrEqual(34);
-  });
-
-  test('a phone gets one column, no sideways scrolling, and the example list on screen', async ({ page }) => {
-    await page.setViewportSize({ width: 360, height: 740 });
-    await openApp(page);
-    const sideways = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
-    expect(sideways).toBeLessThanOrEqual(1);
-
-    // The example list opens right below the picker, and stays on screen
-    await page.click('#siteBtn');
-    const pop = await page.locator('#sitePop').boundingBox(), picker = await page.locator('.appbar .picker').boundingBox();
-    expect(pop.y - (picker.y + picker.height), 'a gap between the picker and its list').toBeLessThanOrEqual(6);
-    expect(pop.y).toBeGreaterThanOrEqual(picker.y + picker.height - 1);
-    expect(Math.abs(pop.width - picker.width)).toBeLessThanOrEqual(1);
-    expect(pop.y + pop.height).toBeLessThanOrEqual(740 + 1);
-    await page.click('#tabs .tab[data-site="login"]');
-    await expect(page.locator('#siteName')).toHaveText('Login');
-  });
-
-  test('the editor gutter lines up with the code at any size', async ({ page }) => {
-    for (const width of [390, 1440]){
-      await page.setViewportSize({ width, height: 900 });
-      await openApp(page);
-      // On a phone the code starts folded, so ask for it back before measuring.
-      if (await page.locator('#editor').isHidden()) await page.click('#foldSpec');
-      const { line, gutter } = await page.evaluate(() => ({
-        line: parseFloat(getComputedStyle(document.getElementById('spec')).lineHeight),
-        gutter: document.querySelector('#gutter div').getBoundingClientRect().height
-      }));
-      expect(Math.abs(line - gutter), `gutter and code disagree at ${width}px`).toBeLessThan(0.5);
-    }
-  });
-
-  test('a phone opens with the code showing, and the button folds it', async ({ page }) => {
-    await page.setViewportSize({ width: 390, height: 844 });
-    await openApp(page);
-    await expect(page.locator('#editor')).toBeVisible();
-    await expect(page.locator('#foldSpec')).toHaveAttribute('aria-expanded', 'true');
-    // Folding only hides the code: the tests are still there to run.
-    await page.click('#foldSpec');
-    await expect(page.locator('#editor')).toBeHidden();
-    await expect(page.locator('#run')).toBeEnabled();
-    await expect(page.locator('#results .test').first()).toBeVisible();
-  });
-
-  test('a phone shows the site last, below the tests and their results', async ({ page }) => {
-    await page.setViewportSize({ width: 390, height: 844 });
-    await openApp(page);
-    const y = async sel => (await page.locator(sel).boundingBox()).y;
-    const [tests, results, site] = [await y('.tests-panel'), await y('.results-panel'), await y('.browser')];
-    expect(results).toBeGreaterThan(tests);
-    expect(site).toBeGreaterThan(results);
-  });
-
-  test('a wide screen opens with the code showing', async ({ page }) => {
-    await page.setViewportSize({ width: 1440, height: 900 });
-    await openApp(page);
-    await expect(page.locator('#editor')).toBeVisible();
-  });
-
-  test('the app bar keeps the repository named and its menu tappable on a phone', async ({ page }) => {
-    await page.setViewportSize({ width: 360, height: 800 });
-    await openApp(page, { mode: 'python' });
-    for (const [sel, label] of [['.repo-link', /GitHub/], ['#menuBtn', 'Menu']]){
-      const el = page.locator(sel);
-      await expect(el).toBeVisible();
-      await expect(el).toHaveAccessibleName(label);
-      // The published page allows no remote images, so each mark is inline.
-      await expect(el.locator('svg')).toHaveCount(1);
-      expect((await el.boundingBox()).height, `${sel} is too small to tap`).toBeGreaterThanOrEqual(34);
-    }
-    // The menu is last, after the repository, and holds the theme, the link, Test LiveTest and Reset, in that order
-    const order = await page.$$eval('.appbar .repo-link, .appbar #menuBtn', els => els.map(e => e.id || e.className));
-    expect(order).toEqual(['repo-link', 'menuBtn']);
-    await page.click('#menuBtn');
-    await expect(page.getByRole('menu', { name: 'Menu' }).locator('[role^="menuitem"]')).toHaveText(['Dark theme', 'Copy link', 'Test LiveTest', 'Reset everything']);
-    for (const item of await page.locator('#appMenu [role^="menuitem"]').all())
-      expect((await item.boundingBox()).height).toBeGreaterThanOrEqual(34);
-  });
-
-  test('the app bar is rows on a phone: the name with GitHub and the menu, then the example', async ({ page }) => {
-    for (const width of [360, 390]){
-      await page.setViewportSize({ width, height: 844 });
-      await openApp(page);
-      const box = async sel => page.locator(sel).boundingBox();
-      const [brand, repo, menu, picker] = await Promise.all(['.brand', '.repo-link', '#menuBtn', '.picker'].map(box));
-      // First row: the name, then the repository and the menu at its right end
-      for (const [what, b] of [['the repository', repo], ['the menu', menu]])
-        expect(Math.abs(b.y - brand.y), `${what} is not on the brand's row at ${width}px`).toBeLessThan(20);
-      // The example has a row of its own
-      expect(picker.y, `the example is not on its own row at ${width}px`).toBeGreaterThan(brand.y + brand.height);
-      // Both rows use the whole bar
-      const bar = await box('.appbar');
-      for (const [what, row] of [['the first row', [brand, menu]], ['the example', [picker, picker]]]){
-        expect(row[0].x, `${what} does not start at the edge at ${width}px`).toBeLessThan(bar.x + 14);
-        expect(row[1].x + row[1].width, `${what} does not reach the edge at ${width}px`)
-          .toBeGreaterThan(bar.x + bar.width - 14);
-      }
-    }
-  });
-
-  test('on a phone the switch has the row under the name, the language and the example below', async ({ page }) => {
-    await openApp(page, { hash: '#javascript#jasmine#stack' });
-    for (const width of [320, 360, 390, 700]){
-      await page.setViewportSize({ width, height: 844 });
-      const box = async sel => page.locator(sel).boundingBox();
-      const [menu, chip, picker, bar] = await Promise.all(['#menuBtn', '#setupBtn', '.picker', '.appbar'].map(box));
-      const src = await box('#sourceSeg');
-      expect(src.y, `${width}px`).toBeGreaterThan(menu.y + menu.height);
-      expect(chip.y, `${width}px`).toBeGreaterThan(src.y + src.height);
-      expect(picker.y, `${width}px`).toBeGreaterThan(chip.y + chip.height);
-      expect(chip.x, `${width}px`).toBeLessThan(bar.x + 14);
-      expect(chip.x + chip.width, `${width}px`).toBeGreaterThan(bar.x + bar.width - 14);
-      // Each of the switch's three keeps its whole name
-      for (const b of await page.locator('#sourceSeg button').all())
-        expect(await b.evaluate(el => el.scrollWidth <= el.clientWidth), `${width}px`).toBe(true);
-      // The framework's name stays whole
-      expect(await page.locator('#setupFw').evaluate(el => {
-        const r = document.createRange(); r.selectNodeContents(el);
-        return r.getBoundingClientRect().right <= el.getBoundingClientRect().right + 1;
-      }), `${width}px`).toBe(true);
-    }
-  });
-
-  for (const width of [390, 700]) test(`the site panel head fills two rows at ${width}px`, async ({ page }) => {
-    await page.setViewportSize({ width, height: 844 });
-    await openApp(page);
-    const head = await page.locator('.site-head').boundingBox();
-    const title = await page.locator('.site-head h2').boundingBox();
-    const reload = await page.locator('.site-head #reload').boundingBox();
-    const seg = await page.locator('.site-head .view-seg').boundingBox();
-    // The reload ends the first row, beside the name rather than below it.
-    expect(reload.y).toBeLessThan(title.y + title.height);
-    expect(reload.x).toBeGreaterThanOrEqual(title.x + title.width - 1);
-    expect(head.x + head.width - (reload.x + reload.width), 'the reload is not at the end of its row')
-      .toBeLessThan(12);
-    // Site/HTML has the whole second row.
-    expect(seg.y).toBeGreaterThanOrEqual(reload.y + reload.height - 1);
-    expect(seg.width / head.width, 'Site/HTML does not fill its row').toBeGreaterThan(0.9);
-  });
 });
 
-test.describe('Panel heads on small screens', () => {
+// One test per width the stylesheet tells apart (its breakpoints are 359, 419,
+// 479, 600 and 900px), each at the narrowest width of its range, where a part
+// is likeliest not to fit. A step names each check.
+test.describe('Layout by width', () => {
+  const box = (page, sel) => page.locator(sel).boundingBox();
+  const sideways = page => page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+
+  // The controls are sized mobile first: comfortable to tap, and compacted only
+  // once there is a wide screen to compact them for. The example list is measured too.
+  async function tappable(page){
+    await page.click('#siteBtn');
+    await expect(page.locator('#sitePop')).toBeVisible();
+    const small = await page.$$eval(
+      'button:not([hidden]), select, .pop-list .tab',
+      els => els
+        .filter(e => e.offsetParent !== null && !e.closest('[hidden]'))
+        .map(e => ({ what: e.id || e.className || e.tagName, h: e.getBoundingClientRect().height }))
+        .filter(e => e.h < 34)
+    );
+    expect(small, `too small to tap: ${JSON.stringify(small)}`).toEqual([]);
+  }
+
   // Every head keeps its parts inside it, whatever the mode and the tab
-  for (const width of [320, 390, 700]) test(`no panel head spills over at ${width}px`, async ({ page }) => {
-    await page.setViewportSize({ width, height: 844 });
+  async function headsFit(page, width){
     for (const mode of ['html', 'python']){
       await openApp(page, mode === 'html' ? {} : { mode });
       const tabs = mode === 'html' ? '.res-seg button:visible:not([disabled])' : '.code-seg button:visible:not([disabled])';
@@ -1222,21 +951,311 @@ test.describe('Panel heads on small screens', () => {
               return q.width && (q.right > r.right + 1 || q.left < r.left - 1); }).map(e => e.id || e.className); }));
         expect(spill, `${mode}, ${await tab.textContent()}: spills over at ${width}px`).toEqual([]);
       }
-      expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(1);
+      expect(await sideways(page)).toBeLessThanOrEqual(1);
     }
+  }
+
+  // Up to the tablet, the source switch has the row under the name, then the
+  // language, then the example, each keeping its whole name
+  async function switchRows(page, width){
+    await openApp(page, { hash: '#javascript#jasmine#stack' });
+    const [menu, chip, picker, bar, src] = await Promise.all(['#menuBtn', '#setupBtn', '.picker', '.appbar', '#sourceSeg'].map(s => box(page, s)));
+    expect(src.y, `${width}px`).toBeGreaterThan(menu.y + menu.height);
+    expect(chip.y, `${width}px`).toBeGreaterThan(src.y + src.height);
+    expect(picker.y, `${width}px`).toBeGreaterThan(chip.y + chip.height);
+    expect(chip.x, `${width}px`).toBeLessThan(bar.x + 14);
+    expect(chip.x + chip.width, `${width}px`).toBeGreaterThan(bar.x + bar.width - 14);
+    for (const b of await page.locator('#sourceSeg button').all())
+      expect(await b.evaluate(el => el.scrollWidth <= el.clientWidth), `${width}px`).toBe(true);
+    expect(await page.locator('#setupFw').evaluate(el => {
+      const r = document.createRange(); r.selectNodeContents(el);
+      return r.getBoundingClientRect().right <= el.getBoundingClientRect().right + 1;
+    }), `${width}px`).toBe(true);
+  }
+
+  // The site panel head: the reload ends the first row, beside the name, and
+  // Site/HTML has the whole second row
+  async function siteHeadRows(page){
+    const [head, title, reload, seg] = await Promise.all(['.site-head', '.site-head h2', '.site-head #reload', '.site-head .view-seg'].map(s => box(page, s)));
+    expect(reload.y).toBeLessThan(title.y + title.height);
+    expect(reload.x).toBeGreaterThanOrEqual(title.x + title.width - 1);
+    expect(head.x + head.width - (reload.x + reload.width), 'the reload is not at the end of its row').toBeLessThan(12);
+    expect(seg.y).toBeGreaterThanOrEqual(reload.y + reload.height - 1);
+    expect(seg.width / head.width, 'Site/HTML does not fill its row').toBeGreaterThan(0.9);
+  }
+
+  // An E2E run, in one column, scrolls down to the site, so the run is seen;
+  // two columns already show it, and do not scroll
+  async function runScrolls(page, scrolls){
+    const { errors } = await openApp(page, { site: 'contact-form' });
+    expect(await page.evaluate(() => scrollY)).toBe(0);
+    await page.click('#run');
+    await expect(page.locator('#run .lbl')).toHaveText('Stop');
+    // The whole site on screen: the page ends with it, so it may sit lower than the top
+    const site = () => page.locator('.browser').evaluate(el => { const r = el.getBoundingClientRect(); return r.top >= 0 && r.bottom <= innerHeight + 1; });
+    if (scrolls){
+      await expect.poll(site).toBe(true);
+      expect(await page.evaluate(() => scrollY)).toBeGreaterThan(0);
+    }
+    await expect(page.locator('#run .lbl')).toHaveText('Run tests', { timeout: 60_000 });
+    if (!scrolls) expect(await page.evaluate(() => scrollY)).toBe(0);
+    const res = await readResults(page);
+    expect(res.state, describeFailures(res)).toBe('ok');
+    expect(errors).toEqual([]);
+  }
+
+  // Long lines stay whole on a phone: the code scrolls sideways, and the
+  // highlight and each line number stay beside their own line
+  async function longLines(page, ed, ta){
+    const m = await page.evaluate(([ed, ta]) => {
+      const root = document.querySelector(ed), t = document.querySelector(ta);
+      const hl = root.querySelector('.hl'), lines = [...hl.children], nums = [...root.querySelector('.gutter').children];
+      const lh = parseFloat(getComputedStyle(t).lineHeight);
+      t.scrollLeft = 40; t.dispatchEvent(new Event('scroll'));
+      return {
+        sideways: t.scrollWidth - t.clientWidth,
+        tall: lines.filter(l => l.offsetHeight > lh * 1.5).length,
+        off: lines.map((l, i) => Math.abs(l.offsetTop - lines[0].offsetTop - (nums[i].offsetTop - nums[0].offsetTop))).filter(d => d > 1).length,
+        scrolled: Math.abs(hl.scrollLeft - t.scrollLeft)
+      };
+    }, [ed, ta]);
+    expect(m.sideways).toBeGreaterThan(0);
+    expect(m.tall).toBe(0);
+    expect(m.off).toBe(0);
+    expect(m.scrolled).toBeLessThanOrEqual(1);
+  }
+
+  async function gutterFits(page, width){
+    const { line, gutter } = await page.evaluate(() => ({
+      line: parseFloat(getComputedStyle(document.getElementById('spec')).lineHeight),
+      gutter: document.querySelector('#gutter div').getBoundingClientRect().height
+    }));
+    expect(Math.abs(line - gutter), `gutter and code disagree at ${width}px`).toBeLessThan(0.5);
+  }
+
+  // Practice is last; a phone under 480px gives the Python tabs the row, and the fold the next
+  async function codeTabsRow(page, foldBeside){
+    const y = async sel => (await box(page, sel)).y;
+    const row = await y('.code-seg [data-codetab="results"]');
+    for (const t of ['console', 'coverage', 'mutation', 'smells', 'practice']){
+      const tab = page.locator(`.code-seg [data-codetab="${t}"]`);
+      await expect(tab).toBeVisible();
+      expect(Math.abs(await y(`.code-seg [data-codetab="${t}"]`) - row), `${t} is not on the first row`).toBeLessThan(5);
+      expect(await tab.evaluate(el => parseFloat(getComputedStyle(el).fontSize))).toBeGreaterThanOrEqual(12);
+    }
+    await expect(page.locator('.code-seg [data-codetab="create"]')).toBeHidden();
+    const [fold, tabs] = await Promise.all(['#foldCode', '.code-seg'].map(s => box(page, s)));
+    expect(Math.abs(fold.y + fold.height / 2 - (tabs.y + tabs.height / 2)) < 8, 'the fold\'s row').toBe(foldBeside);
+    for (const b of await page.locator('.code-seg button:visible').all())
+      expect(await b.evaluate(el => el.scrollWidth <= el.clientWidth), `${await b.textContent()} is cut short`).toBe(true);
+    expect(await sideways(page)).toBeLessThanOrEqual(1);
+  }
+
+  test('at 320px the switch, the language and the example keep their rows, and no head spills over', async ({ page }) => {
+    await page.setViewportSize({ width: 320, height: 844 });
+    await test.step('the switch has the row under the name', () => switchRows(page, 320));
+    await test.step('no panel head spills over', () => headsFit(page, 320));
   });
 
-  test('a tablet gives the Results tabs and the fold one row, and the summary the next', async ({ page }) => {
-    await page.setViewportSize({ width: 700, height: 900 });
+  test('at 360px a phone is one column, every part fits and is tappable, and nothing is left out by mistake', async ({ page }) => {
+    test.setTimeout(3 * CODE_LOAD);
+
+    await test.step('a phone leaves out Record, Export, Speed, Repeat and Create, and runs once at Normal speed', async () => {
+      await openApp(page);
+      await page.selectOption('#repeat', '5');
+      await page.selectOption('#speed', 'fast');
+      await page.click('.res-seg [data-resview="create"]');
+      await expect(page.locator('html')).toHaveAttribute('data-mode', 'create');
+      await page.setViewportSize({ width: 360, height: 740 });
+      for (const sel of ['#record', '#export', '#speed', '#repeat']) await expect(page.locator(sel)).toBeHidden();
+      await expect(page.locator('#run')).toBeVisible();
+      await expect(page.locator('#repeat')).toHaveValue('1');
+      await expect(page.locator('#speed')).toHaveValue('normal');
+      await expect(page.locator('html')).toHaveAttribute('data-mode', 'explore');
+      await expect(page.locator('.res-seg [data-resview="results"]')).toHaveAttribute('aria-pressed', 'true');
+      await expect(page.locator('.res-seg [data-resview="create"]')).toBeHidden();
+    });
+
+    await test.step('one column, no sideways scrolling, the site last', async () => {
+      await openApp(page);
+      expect(await sideways(page)).toBeLessThanOrEqual(1);
+      const [tests, results, site] = await Promise.all(['.tests-panel', '.results-panel', '.browser'].map(s => box(page, s)));
+      expect(results.y).toBeGreaterThan(tests.y);
+      expect(site.y).toBeGreaterThan(results.y);
+    });
+
+    await test.step('the app bar is rows: the name with GitHub and the menu, then the example', async () => {
+      const [brand, repo, menu, picker, bar] = await Promise.all(['.brand', '.repo-link', '#menuBtn', '.picker', '.appbar'].map(s => box(page, s)));
+      for (const [what, b] of [['the repository', repo], ['the menu', menu]])
+        expect(Math.abs(b.y - brand.y), `${what} is not on the brand's row`).toBeLessThan(20);
+      expect(picker.y, 'the example is not on its own row').toBeGreaterThan(brand.y + brand.height);
+      for (const [what, row] of [['the first row', [brand, menu]], ['the example', [picker, picker]]]){
+        expect(row[0].x, `${what} does not start at the edge`).toBeLessThan(bar.x + 14);
+        expect(row[1].x + row[1].width, `${what} does not reach the edge`).toBeGreaterThan(bar.x + bar.width - 14);
+      }
+    });
+
+    await test.step('the site panel head fills two rows', () => siteHeadRows(page));
+
+    await test.step('the code shows, and its gutter lines up with it', async () => {
+      await expect(page.locator('#editor')).toBeVisible();
+      await expect(page.locator('#foldSpec')).toHaveAttribute('aria-expanded', 'true');
+      await gutterFits(page, 360);
+    });
+
+    await test.step('every control is big enough to tap', () => tappable(page));
+
+    await test.step('the example list opens right below the picker, and stays on screen', async () => {
+      const [pop, picker] = await Promise.all(['#sitePop', '.appbar .picker'].map(s => box(page, s)));
+      expect(pop.y - (picker.y + picker.height), 'a gap between the picker and its list').toBeLessThanOrEqual(6);
+      expect(pop.y).toBeGreaterThanOrEqual(picker.y + picker.height - 1);
+      expect(Math.abs(pop.width - picker.width)).toBeLessThanOrEqual(1);
+      expect(pop.y + pop.height).toBeLessThanOrEqual(740 + 1);
+      await page.click('#tabs .tab[data-site="login"]');
+      await expect(page.locator('#siteName')).toHaveText('Login');
+    });
+
+    await test.step('the fold hides only the code: the tests are still there to run', async () => {
+      await page.click('#foldSpec');
+      await expect(page.locator('#editor')).toBeHidden();
+      await expect(page.locator('#run')).toBeEnabled();
+      await expect(page.locator('#results .test').first()).toBeVisible();
+    });
+
+    await test.step('long lines in the tests scroll sideways', async () => {
+      await openApp(page, { site: 'contact-form' });
+      await longLines(page, '.editor', '#spec');
+    });
+
+    await test.step('an E2E run scrolls to the site, and passes', () => runScrolls(page, true));
+
+    await test.step('a Python run leaves the page where it is: the tests stay under your thumb', async () => {
+      await openApp(page, { hash: '#python#pytest#water' });
+      expect(await page.evaluate(() => scrollY)).toBe(0);
+      await page.click('#codeRun');
+      await expect(page.locator('#codeRun .lbl')).toHaveText('Stop');
+      await expect(page.locator('#codeRun .lbl')).toHaveText('Run tests', { timeout: CODE_LOAD });
+      await page.waitForTimeout(300);
+      expect(await page.evaluate(() => scrollY)).toBe(0);
+    });
+
+    await test.step('the source keeps its Reset and fold beside its name, and the scores in a row below', async () => {
+      await page.click('.code-seg [data-codetab="coverage"]');
+      await expect(page.locator('#codeBranch')).toBeVisible({ timeout: CODE_LOAD });
+      const [name, head, flow] = await Promise.all(['.code-module-panel h2', '.code-module-panel .panel-head', '.code-flowseg [data-codeview="code"]'].map(s => box(page, s)));
+      for (const sel of ['#codeReset', '#foldSource']){
+        const b = await box(page, sel);
+        expect(Math.abs(b.y + b.height / 2 - (name.y + name.height / 2)), `${sel} left the name's row`).toBeLessThan(8);
+      }
+      for (const sel of ['#codeCov', '#codeBranch']){
+        const b = await box(page, sel);
+        expect(Math.abs(b.y - flow.y), `${sel} is not beside Code/Flow`).toBeLessThan(8);
+        expect(b.x + b.width).toBeLessThanOrEqual(head.x + head.width);
+      }
+      expect(await sideways(page)).toBeLessThanOrEqual(1);
+    });
+
+    await test.step('Python shows the source last, below the tests and their results', async () => {
+      const [tests, results, source] = await Promise.all(['.code-tests-panel', '.console-panel', '.code-module-panel'].map(s => box(page, s)));
+      expect(results.y).toBeGreaterThan(tests.y);
+      expect(source.y).toBeGreaterThan(results.y);
+    });
+
+    await test.step('Python shows every tab but Create on one row, the fold below', () => codeTabsRow(page, false));
+
+    await test.step('Python leaves out Repeat and the large tests', async () => {
+      await expect(page.locator('#codeRepeat')).toBeHidden();
+      await expect(page.locator('#codeTestsOpen')).toBeHidden();
+      await expect(page.locator('#codeRun')).toBeVisible();
+    });
+
+    await test.step('the source switch is a row of its own, the whole width, above the example', async () => {
+      const [seg, picker, bar] = await Promise.all(['#sourceSeg', '.picker', '.appbar'].map(s => box(page, s)));
+      await expect(page.locator('#sourceSeg button')).toHaveText(['Examples', 'New', 'Open…']);
+      expect(picker.y).toBeGreaterThan(seg.y + seg.height);
+      expect(seg.x).toBeLessThan(bar.x + 14);
+      expect(seg.x + seg.width).toBeGreaterThan(bar.x + bar.width - 14);
+      for (const b of await page.locator('#sourceSeg button').all())
+        expect((await b.boundingBox()).height).toBeGreaterThanOrEqual(34);
+    });
+
+    await test.step('the app bar keeps the repository named and its menu tappable', async () => {
+      for (const [sel, label] of [['.repo-link', /GitHub/], ['#menuBtn', 'Menu']]){
+        const el = page.locator(sel);
+        await expect(el).toBeVisible();
+        await expect(el).toHaveAccessibleName(label);
+        // The published page allows no remote images, so each mark is inline.
+        await expect(el.locator('svg')).toHaveCount(1);
+        expect((await el.boundingBox()).height, `${sel} is too small to tap`).toBeGreaterThanOrEqual(34);
+      }
+      // The menu is last, after the repository, and holds the theme, the link, Test LiveTest and Reset, in that order
+      const order = await page.$$eval('.appbar .repo-link, .appbar #menuBtn', els => els.map(e => e.id || e.className));
+      expect(order).toEqual(['repo-link', 'menuBtn']);
+      await page.click('#menuBtn');
+      await expect(page.getByRole('menu', { name: 'Menu' }).locator('[role^="menuitem"]')).toHaveText(['Dark theme', 'Copy link', 'Test LiveTest', 'Reset everything']);
+      for (const item of await page.locator('#appMenu [role^="menuitem"]').all())
+        expect((await item.boundingBox()).height).toBeGreaterThanOrEqual(34);
+      await page.keyboard.press('Escape');
+    });
+
+    await test.step('long lines in the Python tests scroll sideways', async () => {
+      await page.evaluate(() => window.livetest.code.select('backup'));
+      await expect(page.locator('#codeTestsFile')).toHaveText('test_backup.py');
+      await longLines(page, '#codeTestsEd', '#codeTestsEd textarea');
+    });
+
+    await test.step('a link into Create opens on Results', async () => {
+      await page.goto('/index.html#python-create#pytest#counter');
+      await expect(page.locator('html')).toHaveAttribute('data-mode', 'python');
+      await expect(page.locator('.code-seg [data-codetab="results"]')).toHaveAttribute('aria-pressed', 'true');
+      await expect(page.locator('.code-seg [data-codetab="create"]')).toBeHidden();
+    });
+
+    await test.step('the switch has the row under the name', () => switchRows(page, 360));
+    await test.step('no panel head spills over', () => headsFit(page, 360));
+  });
+
+  test('at 480px Python gives its tabs and the fold one row', async ({ page }) => {
+    await page.setViewportSize({ width: 480, height: 800 });
+    await openApp(page, { mode: 'python' });
+    await codeTabsRow(page, true);
+  });
+
+  test('at 768px a tablet is one column, its heads fit, and a run scrolls to the site', async ({ page }) => {
+    test.setTimeout(2 * CODE_LOAD);
+    await page.setViewportSize({ width: 768, height: 844 });
     await openApp(page);
-    await page.click('#run');
-    await expect(page.locator('#summary')).toHaveText(/passed/, { timeout: 20000 });
-    const box = sel => page.locator(sel).boundingBox();
-    const [head, seg, fold, said] = await Promise.all(['.results-panel .panel-head', '.res-seg', '#foldAll', '.results-panel .run-said'].map(box));
-    expect(Math.abs(fold.y + fold.height / 2 - (seg.y + seg.height / 2))).toBeLessThan(8);
-    expect(seg.width / head.width, 'the tabs do not fill their row').toBeGreaterThan(0.8);
-    expect(said.y).toBeGreaterThanOrEqual(seg.y + seg.height - 1);
-    expect(await page.locator('#summary').evaluate(e => e.scrollWidth <= e.clientWidth), 'the summary is cut short').toBe(true);
+    await test.step('the site panel head fills two rows', () => siteHeadRows(page));
+    await test.step('every control is big enough to tap', () => tappable(page));
+    await test.step('an E2E run scrolls to the site, and passes', () => runScrolls(page, true));
+    await test.step('the Results tabs and the fold share a row, and the summary has the next', async () => {
+      const [head, seg, fold, said] = await Promise.all(['.results-panel .panel-head', '.res-seg', '#foldAll', '.results-panel .run-said'].map(s => box(page, s)));
+      expect(Math.abs(fold.y + fold.height / 2 - (seg.y + seg.height / 2))).toBeLessThan(8);
+      expect(seg.width / head.width, 'the tabs do not fill their row').toBeGreaterThan(0.8);
+      expect(said.y).toBeGreaterThanOrEqual(seg.y + seg.height - 1);
+      expect(await page.locator('#summary').evaluate(e => e.scrollWidth <= e.clientWidth), 'the summary is cut short').toBe(true);
+    });
+    await test.step('the switch has the row under the name', () => switchRows(page, 768));
+    await test.step('no panel head spills over', () => headsFit(page, 768));
+  });
+
+  test('at 1440px the page fits the window, the code shows, and a run leaves the site where it is', async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await openApp(page);
+    await test.step('the page never scrolls: the panels scroll inside', async () => {
+      const overflow = await page.evaluate(() => ({
+        page: document.documentElement.scrollHeight - document.documentElement.clientHeight,
+        body: document.body.scrollHeight - document.body.clientHeight
+      }));
+      expect(overflow.page).toBeLessThanOrEqual(1);
+      expect(overflow.body).toBeLessThanOrEqual(1);
+      expect(['auto', 'scroll']).toContain(await page.evaluate(() => getComputedStyle(document.getElementById('results')).overflowY));
+    });
+    await test.step('the code shows, and its gutter lines up with it', async () => {
+      await expect(page.locator('#editor')).toBeVisible();
+      await gutterFits(page, 1440);
+    });
+    await test.step('an E2E run leaves the site where it is', () => runScrolls(page, false));
   });
 });
 

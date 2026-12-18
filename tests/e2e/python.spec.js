@@ -181,58 +181,6 @@ test.describe('Python mode', () => {
     await expect(page.locator('#codeRanking')).toBeVisible();
   });
 
-  test('a phone shows the source last, below the tests and their results', async ({ page }) => {
-    await page.setViewportSize({ width: 390, height: 844 });
-    await openApp(page);
-    await setMode(page, 'python');
-    const y = async sel => (await page.locator(sel).boundingBox()).y;
-    const [tests, results, source] = [await y('.code-tests-panel'), await y('.console-panel'), await y('.code-module-panel')];
-    expect(results).toBeGreaterThan(tests);
-    expect(source).toBeGreaterThan(results);
-  });
-
-  // Practice is last; a phone under 480px gives the tabs the row, and the fold the next
-  for (const [width, foldBeside] of [[480, true], [360, false]]) test(`a phone shows every tab but Create on one row, the fold ${foldBeside ? 'beside them' : 'below'}, at ${width}px`, async ({ page }) => {
-    await page.setViewportSize({ width, height: 800 });
-    await openApp(page);
-    await setMode(page, 'python');
-    const y = async sel => (await page.locator(sel).boundingBox()).y;
-    const row = await y('.code-seg [data-codetab="results"]');
-    for (const t of ['console', 'coverage', 'mutation', 'smells', 'practice']){
-      const tab = page.locator(`.code-seg [data-codetab="${t}"]`);
-      await expect(tab).toBeVisible();
-      expect(Math.abs(await y(`.code-seg [data-codetab="${t}"]`) - row), `${t} is not on the first row`).toBeLessThan(5);
-      expect(await tab.evaluate(el => parseFloat(getComputedStyle(el).fontSize))).toBeGreaterThanOrEqual(12);
-    }
-    await expect(page.locator('.code-seg [data-codetab="create"]')).toBeHidden();
-    const fold = await page.locator('#foldCode').boundingBox(), tabs = await page.locator('.code-seg').boundingBox();
-    expect(Math.abs(fold.y + fold.height / 2 - (tabs.y + tabs.height / 2)) < 8, 'the fold\'s row').toBe(foldBeside);
-    for (const b of await page.locator('.code-seg button:visible').all())
-      expect(await b.evaluate(el => el.scrollWidth <= el.clientWidth), `${await b.textContent()} is cut short`).toBe(true);
-    expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(1);
-  });
-
-  test('a phone keeps the source\'s Reset and fold beside its name, and the scores in a row below', async ({ page }) => {
-    test.setTimeout(3 * PYTHON);
-    await page.setViewportSize({ width: 360, height: 800 });
-    await openApp(page, { mode: 'python' });
-    await choose(page, 'Water');
-    await ready(page);
-    await page.click('.code-seg [data-codetab="coverage"]');
-    await expect(page.locator('#codeBranch')).toBeVisible({ timeout: PYTHON });
-    const box = sel => page.locator(sel).boundingBox();
-    const name = await box('.code-module-panel h2'), head = await box('.code-module-panel .panel-head');
-    for (const sel of ['#codeReset', '#foldSource'])
-      expect(Math.abs((await box(sel)).y + (await box(sel)).height / 2 - (name.y + name.height / 2)), `${sel} left the name's row`).toBeLessThan(8);
-    const flow = await box('.code-flowseg [data-codeview="code"]');
-    for (const sel of ['#codeCov', '#codeBranch']){
-      const b = await box(sel);
-      expect(Math.abs(b.y - flow.y), `${sel} is not beside Code/Flow`).toBeLessThan(8);
-      expect(b.x + b.width).toBeLessThanOrEqual(head.x + head.width);
-    }
-    expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(1);
-  });
-
   test('the tests, large, link the framework\'s names they use to a search in a new tab, and close by an icon', async ({ page }) => {
     await openApp(page);
     await setMode(page, 'python');

@@ -531,7 +531,7 @@ describe("Mine", () => {
     // A test that never ends is stopped, and the runner comes back
     await tests.fill('import { expect } from "chai";\n\ndescribe("Forever", () => {\n  it("loops", () => {\n    while (true) {}\n  });\n});\n');
     await page.click('#codeRun');
-    await page.waitForTimeout(500);
+    await expect(page.locator('#codeSummary')).toHaveText(/^Running 1 of 1/);
     await page.click('#codeRun');
     await expect(page.locator('#codeSummary')).toHaveText('Stopped. 0 of 1 test passed.');
     await tests.fill('import { expect } from "chai";\n\ndescribe("Quick", () => {\n  it("passes", () => {\n    expect(1).to.equal(1);\n  });\n});\n');

@@ -7,13 +7,10 @@ const PORT = Number(process.env.LIVETEST_PORT) || 4173;
 
 export default defineConfig({
   testDir: './tests/e2e',
-  // The app is client-side, so sites can be exercised in parallel. One worker
-  // per core rather than Playwright's default of half: a run is mostly the
-  // browser waiting on the app it is driving, and the hundred example sites
-  // halve in wall-clock for it. CI gets fewer, since a hosted runner has less
-  // to give and oversubscribing it only makes a run flaky.
+  // Two tests at a time. With more, every worker downloads Pyodide and the
+  // TypeScript compiler at once, and the slowest tests run out of time.
   fullyParallel: true,
-  workers: process.env.CI ? 2 : '100%',
+  workers: 2,
   forbidOnly: !!process.env.CI,
   retries: process.env.CI ? 1 : 0,
   reporter: process.env.CI ? [['github'], ['html', { open: 'never' }]] : [['list'], ['html', { open: 'never' }]],
