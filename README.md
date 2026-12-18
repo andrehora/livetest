@@ -1,3 +1,5 @@
+[![Unit tests](https://github.com/andrehora/livetest/actions/workflows/unit.yml/badge.svg)](https://github.com/andrehora/livetest/actions/workflows/unit.yml)
+
 # LiveTest
 
 https://andrehora.github.io/livetest/
