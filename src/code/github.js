@@ -40,10 +40,26 @@ async function get(url, repo, as = 'json', signal = null){
   return as === 'json' ? r.json() : r.text();
 }
 const encodePath = p => p.split('/').map(encodeURIComponent).join('/');
+// The owner's picture, small, as a data URL: the page shows inline images
+// only. None if it does not load; the repo opens without it
+async function avatarOf(info, signal){
+  const url = info.owner?.avatar_url;
+  if (typeof url !== 'string' || !url.startsWith('https://avatars.githubusercontent.com/')) return null;
+  try {
+    const r = await fetch(`${url}${url.includes('?') ? '&' : '?'}s=32`, { signal });
+    const blob = r.ok && await r.blob();
+    if (!blob || !blob.type.startsWith('image/') || blob.size > 20000) return null;
+    return await new Promise((resolve, reject) => {
+      const fr = new FileReader();
+      fr.onload = () => resolve(fr.result); fr.onerror = reject;
+      fr.readAsDataURL(blob);
+    });
+  } catch { return null; }
+}
 
 /* ---------- Kept for the session ---------- */
 export const GITHUB = 'live-test-runner:github';
-// { v, repos: [{ repo, branch, pairs: [{ lang, code, tests, framework }], total }], files: { "<repo>@<branch>:<path>": text } },
+// { v, repos: [{ repo, branch, avatar, pairs: [{ lang, code, tests, framework }], total }], files: { "<repo>@<branch>:<path>": text } },
 // `pairs` the ones that passed, and `files` theirs alone. What an older LiveTest kept (another `v`) is
 // left: its pairs were never run, so the repo is loaded and checked again.
 const V = 3;
@@ -204,6 +220,7 @@ async function fetchRepo(name, progress, signal){
 async function fetchChecked(name, progress, signal){
   const info = await get(API + name, name, 'json', signal);
   const repo = info.full_name, branch = info.default_branch;
+  const avatar = avatarOf(info, signal);
   const tree = await get(`${API}${repo}/git/trees/${encodeURIComponent(branch)}?recursive=1`, repo, 'json', signal);
   // GitHub lists only so many files: a repo cut short would miss pairs unsaid
   if (tree.truncated) throw new RepoError(`${repo} has too many files for GitHub to list. Try a smaller repo.`);
@@ -213,15 +230,17 @@ async function fetchChecked(name, progress, signal){
   const passed = await checkAll(repo, branch, pairs, (done, total) => progress?.(repo, done, total), signal);
   if (!passed.length) throw new RepoError(`Found ${pairs.length} ${pairs.length === 1 ? 'test file' : 'test files'} in ${repo}. None passed.`);
   // Each with its framework, so the setup chip knows it before its files are read again
-  const kept1 = { repo, branch, pairs: passed.map(x => ({ ...x.pair, framework: x.entry.github.framework })), total: pairs.length };
+  const kept1 = { repo, branch, avatar: await avatar, pairs: passed.map(x => ({ ...x.pair, framework: x.entry.github.framework })), total: pairs.length };
   kept.repos = [...kept.repos.filter(r => r.repo !== repo), kept1];
   for (const x of passed) x.entry.github.keepFiles();
   keep();
   return register(kept1, passed.map(x => x.entry));
 }
 // A repo's passing pairs as examples, each in the mode of its language
-function register({ repo, branch, pairs, total }, entries = pairs.map(pair => entryOf(repo, branch, pair, true))){
+function register({ repo, branch, avatar, pairs, total }, entries = pairs.map(pair => entryOf(repo, branch, pair, true))){
   const added = { python: [], javascript: [] };
+  const pic = typeof avatar === 'string' && avatar.startsWith('data:image/') ? avatar : null;
+  for (const e of entries) e.github.avatar = pic;
   pairs.forEach((pair, i) => added[MODE_OF[pair.lang]].push([githubId(repo, pair.tests), entries[i]]));
   for (const [m, list] of Object.entries(added)) if (list.length) addExamples(m, list);
   document.dispatchEvent(new CustomEvent('livetest:examples'));

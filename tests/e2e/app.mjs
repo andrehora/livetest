@@ -86,6 +86,13 @@ export async function openApp(page, { site, hash = '#e2e', mode, tab } = {}){
   return { errors };
 }
 
+// A code mode's picker folds its groups: open the one a row is in (picker.js)
+export async function unfold(row){
+  const group = row.locator('xpath=..');
+  if (await group.evaluate(g => g.classList.contains('folded'))) await group.locator('.pop-fold').click();
+  return row;
+}
+
 export async function selectSite(page, id){
   await page.evaluate(id => window.livetest.selectSite(id), id);
   await expect(page.locator(`#tabs .tab[data-site="${id}"]`)).toHaveAttribute('aria-pressed', 'true');

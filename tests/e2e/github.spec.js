@@ -17,15 +17,19 @@ const FILES = {
   'README.md': '# shop\n'
 };
 
+// The owner's picture: one pixel
+const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==', 'base64');
 // GitHub's API and raw files for REPO; any other repo is not there
 async function routeGithub(page, files = FILES){
   await page.route('https://api.github.com/**', route => {
     const url = new URL(route.request().url());
-    if (url.pathname === `/repos/${REPO}`) return route.fulfill({ json: { full_name: REPO, default_branch: 'main' } });
+    if (url.pathname === `/repos/${REPO}`)
+      return route.fulfill({ json: { full_name: REPO, default_branch: 'main', owner: { avatar_url: 'https://avatars.githubusercontent.com/u/1?v=4' } } });
     if (url.pathname === `/repos/${REPO}/git/trees/main`)
       return route.fulfill({ json: { tree: Object.keys(files).map(path => ({ path, type: 'blob' })), truncated: false } });
     return route.fulfill({ status: 404, json: { message: 'Not Found' } });
   });
+  await page.route('https://avatars.githubusercontent.com/**', route => route.fulfill({ body: PNG, contentType: 'image/png' }));
   await page.route('https://raw.githubusercontent.com/**', route => {
     const path = new URL(route.request().url()).pathname.replace(`/${REPO}/main/`, '');
     return files[path] != null ? route.fulfill({ body: files[path], contentType: 'text/plain' }) : route.fulfill({ status: 404, body: '' });
@@ -39,7 +43,12 @@ const openRepo = async (page, name) => {
   await page.press('#repoInput', 'Enter');
 };
 // Every pair is run as the repo loads, which waits for Python the first time
-const opened = (page, name) => expect(page.locator('#siteName')).toHaveText(name, { timeout: CODE_LOAD });
+// A pair shows its test file's name; its path is on hover
+const named = (el, path, opts) => Promise.all([
+  expect(el.locator('[aria-hidden="true"]')).toHaveText(path.split('/').pop(), opts),
+  expect(el).toHaveAttribute('title', path, opts),
+]);
+const opened = (page, path) => named(page.locator('#siteName'), path, { timeout: CODE_LOAD });
 test.describe.configure({ timeout: 2 * CODE_LOAD });
 
 test.describe('Open GitHub repo', () => {
@@ -61,6 +70,13 @@ test.describe('Open GitHub repo', () => {
     await expect(page.locator('#toast')).not.toHaveClass(/show/);
     await expect(page.locator('#toast .toast-close')).toHaveCount(0);
     await expect(page.locator('#codeCat')).toHaveText(REPO);
+    await expect(page.locator('#codeCat a')).toHaveAttribute('href', `https://github.com/${REPO}`);
+    // with the owner's picture, inline
+    await expect(page.locator('#codeCat a img')).toHaveAttribute('src', /^data:image\/png;base64,/);
+    // and in the picker, on the repo's group
+    await page.click('#siteBtn');
+    await expect(page.locator('.pop-cat', { hasText: REPO }).locator('img')).toHaveAttribute('src', /^data:image\/png;base64,/);
+    await page.keyboard.press('Escape');
     await expect(page.locator('#codeFile')).toHaveText('cart.py');
     await expect(page.locator('#codeFile a')).toHaveAttribute('href', `https://github.com/${REPO}/blob/main/src/shop/cart.py`);
     await expect(page.locator('#codeTestsFile')).toHaveText('test_cart.py');
@@ -68,26 +84,27 @@ test.describe('Open GitHub repo', () => {
     await expect(page.locator('#codeTestsEd textarea')).toHaveValue(/^from cart import total$/m);
     expect(new URL(page.url()).hash).toBe(`#python#pytest#github:${REPO}:tests/test_cart.py`);
 
-    // The picker's group is the repo, each pair its test file's path alone; the
-    // unpaired test file and the failing pair (test_tax.py) are left out
+    // The picker's group is the repo, each pair its test file's path alone, in
+    // every language; the unpaired test file and the failing pair (test_tax.py) are left out
     await page.click('#siteBtn');
     const group = page.locator('#tabs .pop-group').filter({ has: page.locator('.pop-cat', { hasText: REPO }) });
-    await expect(group.locator('.tab')).toHaveCount(1);
-    await expect(group.locator('.tab .tname')).toHaveText('tests/test_cart.py');
+    await expect(group.locator('.tab')).toHaveCount(2);
+    await named(group.locator('.tab .tname').first(), 'test/price.spec.js');
+    await named(group.locator('.tab .tname').last(), 'tests/test_cart.py');
     await expect(group.locator('.tab .tsub')).toHaveCount(0);
-    await expect(group.locator('.tab .tnum')).toHaveText('1');      // a repo's pairs count from 1
+    await expect(group.locator('.tab .tnum')).toHaveText(['1', '2']);      // a repo's pairs count from 1
     await page.keyboard.press('Escape');
 
     await codeReady(page, /^Python 3\.\d+\.\d+ · pytest/);
     expect(await codeRun(page)).toMatch(/^All 2 tests passed in [\d.]+s$/);
 
-    // The chip lists only the repo's languages and frameworks: its JS pair is
-    // Mocha's, the runner its test file is written for, and choosing it opens it
-    await page.click('#setupBtn');
-    await expect(page.locator('#setupList button')).toHaveCount(2);
-    await expect(page.locator('#setupList [data-lang="python"][data-fw="pytest"]')).toBeVisible();
-    await page.click('#setupList [data-lang="js"][data-fw="mocha"]');
+    // The chip is the pair's to set, so it is locked; choosing the JS pair in
+    // the picker opens it in JavaScript and Mocha, the runner its test file is written for
+    await expect(page.locator('#setupBtn')).toBeDisabled();
+    await page.click('#siteBtn');
+    await page.locator('#tabs .tab', { hasText: 'price.spec.js' }).click();
     await opened(page, 'test/price.spec.js');
+    await expect(page.locator('#setupBtn')).toBeDisabled();
     expect(await page.evaluate(() => window.livetest.modes.get())).toBe('javascript');
     await expect(page.locator('#setupBtn')).toHaveAttribute('data-fw', 'mocha');
     await expect(page.locator('#codeTestsEd textarea')).toHaveValue(/require\('\.\/price'\)/);
@@ -132,7 +149,8 @@ test.describe('Open GitHub repo', () => {
     await page.unroute('https://api.github.com/**');
     await page.route('https://api.github.com/**', route => {
       const url = new URL(route.request().url());
-      if (url.pathname === `/repos/${REPO}`) return route.fulfill({ json: { full_name: REPO, default_branch: 'main' } });
+      if (url.pathname === `/repos/${REPO}`)
+      return route.fulfill({ json: { full_name: REPO, default_branch: 'main', owner: { avatar_url: 'https://avatars.githubusercontent.com/u/1?v=4' } } });
       return route.fulfill({ json: { tree: [{ path: 'a.py', type: 'blob' }, { path: 'test_a.py', type: 'blob' }], truncated: true } });
     });
     await page.press('#repoInput', 'Enter');
@@ -158,7 +176,7 @@ test.describe('Open GitHub repo', () => {
     const asked = [];
     page.on('request', r => { if (/github(usercontent)?\.com/.test(r.url())) asked.push(r.url()); });
     await page.reload();
-    await expect(page.locator('#siteName')).toHaveText('tests/test_cart.py');
+    await opened(page, 'tests/test_cart.py');
     await expect(page.locator('#codeTestsEd textarea')).toHaveValue(/^from cart import total$/m);
     await page.click('#siteBtn');
     await expect(page.locator('#tabs .pop-cat', { hasText: REPO })).toBeVisible();
@@ -257,7 +275,7 @@ test.describe('Open GitHub repo', () => {
     await expect(page.locator('#repoHelpBtn')).toBeFocused();
   });
 
-  test('choosing the other framework goes to the pair\'s twin in it', async ({ page }) => {
+  test('choosing the pair\'s twin in the picker opens it in its framework', async ({ page }) => {
     await routeGithub(page, {
       'app/stack.py': 'class Stack:\n    pass\n',
       'app/pytest/test_stack.py': 'from stack import Stack\n\n\ndef test_new():\n    assert Stack()\n',
@@ -266,10 +284,9 @@ test.describe('Open GitHub repo', () => {
     await openApp(page, { mode: 'python' });
     await openRepo(page, REPO);
     await opened(page, 'app/pytest/test_stack.py');
-    await page.click('#setupBtn');
-    await expect(page.locator('#setupList [data-lang="python"][data-fw="unittest"]')).toBeEnabled();
-    await page.click('#setupList [data-lang="python"][data-fw="unittest"]');
-    await expect(page.locator('#siteName')).toHaveText('app/unittest/test_stack.py');
+    await expect(page.locator('#setupBtn')).toHaveAttribute('data-fw', 'pytest');
+    await page.click('#nextSite');
+    await opened(page, 'app/unittest/test_stack.py');
     await expect(page.locator('#setupBtn')).toHaveAttribute('data-fw', 'unittest');
     await expect(page.locator('#codeTestsEd textarea')).toHaveValue(/class StackTest/);
   });
@@ -332,10 +349,10 @@ test.describe('Open GitHub repo', () => {
     await opened(page, 'tests/test_cart.py');
     await expect(page.locator('#srcGithub')).toHaveAttribute('aria-pressed', 'true');
     await expect(page.locator('#srcExamples')).toHaveAttribute('aria-pressed', 'false');
-    // The picker lists the repo's pairs alone, and its arrows stay in them
+    // The picker lists the repo's pairs alone, in every language, and its arrows stay in them
     await page.click('#siteBtn');
-    await expect(page.locator('#siteCount')).toHaveText('1 of 1');
-    await expect(page.locator('#tabs .tab:visible')).toHaveCount(1);
+    await expect(page.locator('#siteCount')).toHaveText('1 of 2');
+    await expect(page.locator('#tabs .tab:visible')).toHaveCount(2);
     // with Open another repo, which asks for one and closes back onto it
     await page.click('#repoMore');
     await expect(page.locator('#sitePop')).toBeHidden();
@@ -344,7 +361,11 @@ test.describe('Open GitHub repo', () => {
     await expect(page.locator('#repoForm')).toBeHidden();
     await expect(page.locator('#siteBtn')).toBeFocused();
     await page.click('#nextSite');
-    await expect(page.locator('#siteName')).toHaveText('tests/test_cart.py');
+    await opened(page, 'test/price.spec.js');
+    expect(await page.evaluate(() => window.livetest.modes.get())).toBe('javascript');
+    await page.click('#nextSite');
+    await opened(page, 'tests/test_cart.py');
+    expect(await page.evaluate(() => window.livetest.modes.get())).toBe('python');
     // Examples goes back to the example last shown, and GitHub to the pair
     await page.click('#srcExamples');
     await expect(page.locator('#siteName')).toHaveText(example);
@@ -353,7 +374,7 @@ test.describe('Open GitHub repo', () => {
     await expect(page.locator('#tabs .pop-cat', { hasText: REPO })).toBeHidden();
     await page.keyboard.press('Escape');
     await page.click('#srcGithub');
-    await expect(page.locator('#siteName')).toHaveText('tests/test_cart.py');
+    await opened(page, 'tests/test_cart.py');
     await expect(page.locator('#repoForm')).toBeHidden();
   });
 
@@ -389,6 +410,34 @@ test.describe('Open GitHub repo', () => {
     await expect(page.locator('#toast')).toContainText(`Found 1 test file in ${REPO}. 1 passed.`);
     await expect(page.locator('#codeTestsEd textarea')).toHaveValue(/from '\.\/caesar'/);
     expect(await codeRun(page)).toMatch(/^All 2 tests passed in [\d.]+s$/);
+    expect(errors).toEqual([]);
+  });
+
+  test('the picker sorts a repo\'s pairs by name or by how many tests', async ({ page }) => {
+    await routeGithub(page, {
+      'abs.py': 'def absolute(n):\n    return -n if n < 0 else n\n',
+      'test_abs.py': 'from abs import absolute\n\n\ndef test_positive():\n    assert absolute(2) == 2\n',
+      'sign.py': 'def sign(n):\n    return (n > 0) - (n < 0)\n',
+      'test_sign.py': 'from sign import sign\n\n\ndef test_negative():\n    assert sign(-3) == -1\n\n\ndef test_zero():\n    assert sign(0) == 0\n'
+    });
+    const { errors } = await openApp(page, { mode: 'python' });
+    await openRepo(page, REPO);
+    await opened(page, 'test_abs.py');
+    await page.click('#siteBtn');
+    const sort = page.getByRole('group', { name: 'Sort by' });
+    const names = page.locator('#tabs .tab:not([hidden]) .tname');
+    await expect(sort.getByRole('button', { name: 'Name' })).toHaveAttribute('aria-pressed', 'true');
+    await expect(names).toHaveText(['test_abs.py', 'test_sign.py']);
+    await sort.getByRole('button', { name: 'Tests' }).click();
+    await expect(names).toHaveText(['test_sign.py', 'test_abs.py']);
+    await expect(page.locator('#siteCount')).toHaveText('2 of 2');
+    await sort.getByRole('button', { name: 'Name' }).click();
+    await expect(names).toHaveText(['test_abs.py', 'test_sign.py']);
+    // Examples have no sort
+    await page.keyboard.press('Escape');
+    await page.click('#srcExamples');
+    await page.click('#siteBtn');
+    await expect(sort).toBeHidden();
     expect(errors).toEqual([]);
   });
 });

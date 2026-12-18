@@ -35,7 +35,7 @@
     <div class="source code-panel">
       <div class="seg source-seg" id="sourceSeg" role="group" aria-label="Where the code comes from">
         <button id="srcExamples" type="button" aria-pressed="true" title="Examples that each teach one idea"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 5.5c2.5-1.3 6.5-1.3 10 1 3.5-2.3 7.5-2.3 10-1v13c-2.5-1.3-6.5-1.3-10 1-3.5-2.3-7.5-2.3-10-1z" /><path d="M12 6.5v13" /></svg><span class="lbl">Examples</span></button>
-        <button id="srcNew" type="button" aria-pressed="false" title="Blank code and tests"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M14 3H6.5A1.5 1.5 0 0 0 5 4.5v15A1.5 1.5 0 0 0 6.5 21h11a1.5 1.5 0 0 0 1.5-1.5V8z" /><path d="M14 3v5h5M12 11v6M9 14h6" /></svg><span class="lbl">New</span></button>
+        <button id="srcNew" type="button" aria-pressed="false" title="Your own code and tests"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M14 3H6.5A1.5 1.5 0 0 0 5 4.5v15A1.5 1.5 0 0 0 6.5 21h11a1.5 1.5 0 0 0 1.5-1.5V8z" /><path d="M14 3v5h5M12 11v6M9 14h6" /></svg><span class="lbl">New</span></button>
         <button id="srcGithub" type="button" aria-pressed="false"
           title="Open a GitHub repo's code and tests"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path
             d="M12 2a10 10 0 0 0-3.16 19.49c.5.09.68-.22.68-.48l-.01-1.7c-2.78.6-3.37-1.34-3.37-1.34-.45-1.16-1.11-1.47-1.11-1.47-.91-.62.07-.6.07-.6 1 .07 1.53 1.03 1.53 1.03.9 1.53 2.36 1.09 2.93.83.09-.65.35-1.09.63-1.34-2.22-.25-4.555-1.11-4.555-4.94 0-1.09.39-1.98 1.03-2.68-.1-.25-.45-1.27.1-2.65 0 0 .84-.27 2.75 1.02a9.5 9.5 0 0 1 5 0c1.91-1.29 2.75-1.02 2.75-1.02.55 1.38.2 2.4.1 2.65.64.7 1.03 1.59 1.03 2.68 0 3.84-2.34 4.69-4.57 4.93.36.31.68.92.68 1.85l-.01 2.75c0 .27.18.58.69.48A10 10 0 0 0 12 2z"
@@ -129,19 +129,47 @@
             <path d="M9 6l6 6-6 6" />
           </svg></button>
       </div>
+      <!-- New's Save, and a saved file's Delete (code/saved.js) -->
+      <button id="saveFile" type="button" class="save-btn code-panel" aria-haspopup="dialog" aria-controls="saveDlg" hidden
+        aria-label="Save" title="Save your code and tests"><svg class="i save-i" viewBox="0 0 24 24" aria-hidden="true"><path
+          d="M5 4h11l3 3v12a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1z" /><path d="M8 4v5h7V4M8 20v-6h8v6" /></svg><svg class="i del-i"
+          viewBox="0 0 24 24" aria-hidden="true" hidden><path d="M4 7h16M10 11v6M14 11v6M6 7l1 12a1 1 0 0 0 1 1h8a1 1 0 0 0 1-1l1-12M9 7V4h6v3" /></svg></button>
+      <dialog id="saveDlg" class="repo-dlg" aria-labelledby="saveHead" aria-describedby="saveText">
+        <form class="repo-form" id="saveForm" novalidate>
+          <div class="repo-head">
+            <label id="saveHead" class="save-head" for="saveInput">Save as</label>
+            <button id="saveClose" type="button" class="ghost icon-btn" aria-label="Close" title="Close (Esc)"><svg class="i"
+                viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" /></svg></button>
+          </div>
+          <p id="saveText" class="save-text"></p>
+          <input id="saveInput" type="text" placeholder="File name, for example bank account" autocomplete="off" spellcheck="false"
+            aria-describedby="saveError">
+          <p id="saveError" class="err" role="alert"></p>
+          <div class="repo-actions">
+            <button type="button" id="saveCancel" class="ghost small">Cancel</button>
+            <button type="submit" id="saveOk" class="primary small">Save</button>
+          </div>
+        </form>
+      </dialog>
       <div class="pop" id="sitePop" hidden>
         <div class="pop-head">
           <span class="site-count" id="siteCount"></span>
+          <!-- A repo's pairs, by test file name or by how many tests (picker.js) -->
+          <div class="seg sort-seg" id="repoSort" role="group" aria-label="Sort by" hidden>
+            <button type="button" data-sort="name" aria-pressed="true" title="By test file name"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 4v16M3 17l3 3 3-3M14 10l2.5-6 2.5 6M15 8h3M14 14h5l-5 6h5" /></svg>Name</button>
+            <button type="button" data-sort="tests" aria-pressed="false" title="Most tests first"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 4v16M3 17l3 3 3-3M12 5h9M12 10h7M12 15h5M12 20h3" /></svg>Tests</button>
+          </div>
           <button id="repoMore" type="button" class="ghost small repo-more" aria-haspopup="dialog"
             aria-controls="repoForm" hidden>Open another repo…</button>
+          <button id="newMore" type="button" class="ghost small repo-more" hidden>New file</button>
         </div>
         <div class="pop-list" id="tabs" role="group" aria-label="Example sites"></div>
       </div>
     </div>
     <span class="spacer"></span>
     <!-- How to write a test, for what is on screen: the YAML, or the unit framework (guide.js) -->
-    <button id="guideBtn" type="button" class="ghost icon-btn guide-btn" aria-haspopup="dialog" aria-label="Framework basics"
-      title="Framework basics"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 0 1 4.9.7c0 1.7-2.4 2.3-2.4 3.8M12 17h.01"/></svg></button>
+    <button id="guideBtn" type="button" class="ghost icon-btn guide-btn" aria-haspopup="dialog" aria-label="Testing framework basics"
+      title="Testing framework basics"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 0 1 4.9.7c0 1.7-2.4 2.3-2.4 3.8M12 17h.01"/></svg></button>
     <a class="repo-link" href="https://github.com/andrehora/livetest" target="_blank" rel="noopener" title="LiveTest on GitHub"
       aria-label="LiveTest on GitHub"><svg class="i" viewBox="0 0 24 24" aria-hidden="true">
         <path
@@ -268,7 +296,7 @@
           <div class="mut-head">
             <button type="button" class="small ghost help-toggle" data-smellview="all" aria-pressed="false" title="List smells in every example"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="6" height="6" rx="1"/><rect x="14" y="4" width="6" height="6" rx="1"/><rect x="4" y="14" width="6" height="6" rx="1"/><rect x="14" y="14" width="6" height="6" rx="1"/></svg>Measure all examples</button>
             <span id="smellScore" aria-live="polite"></span>
-            <button type="button" class="small ghost help-toggle mut-view" data-smellview="catalog" aria-pressed="false" title="What each smell means"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 0 1 4.9.7c0 1.7-2.4 2.3-2.4 3.8M12 17h.01"/></svg>See smells</button>
+            <button type="button" class="ghost icon-btn guide-btn mut-view" data-smellview="catalog" aria-haspopup="dialog" aria-label="See smells" title="What each smell means"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 0 1 4.9.7c0 1.7-2.4 2.3-2.4 3.8M12 17h.01"/></svg></button>
           </div>
           <div id="smells"></div>
         </div>
@@ -282,7 +310,7 @@
             </svg></button>
           <h2>Tests <span class="code-file" id="codeTestsFile"></span> <span id="codeCount" class="file-status" aria-live="polite"></span></h2>
           <div class="head-actions">
-            <!-- "+": Framework basics' ideas, a column a kind, each written where it belongs in the file (code/complete.js) -->
+            <!-- "+": Testing framework basics' ideas, a column a kind, each written where it belongs in the file (code/complete.js) -->
             <div class="app-menu panel-menu">
               <button id="codeAddBtn" type="button" class="ghost icon-btn" aria-haspopup="menu" aria-expanded="false"
                 aria-controls="codeAddMenu" aria-label="Add to the tests" title="Add to the tests"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg></button>
@@ -520,11 +548,18 @@
   <!-- How to write a test: each unit framework's basics, a framework or an idea a tab, or E2E's YAML, with links to the docs (guide.js) -->
   <dialog id="guide" class="guide-dlg" aria-labelledby="guideTitle">
     <div class="dlg-head">
-      <h2 id="guideTitle">Framework basics</h2><button id="guideClose" type="button" class="ghost icon-btn" aria-label="Close" title="Close"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" /></svg></button>
+      <h2 id="guideTitle">Testing framework basics</h2><button id="guideClose" type="button" class="ghost icon-btn" aria-label="Close" title="Close"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" /></svg></button>
     </div>
     <div class="dlg-tabs" id="guideTabs" role="tablist" aria-label="Framework"></div>
     <div class="dlg-tabs guide-ideas" id="guideIdeas" role="tablist" aria-label="Section"></div>
     <div id="guideBody" class="guide-body" role="tabpanel" tabindex="0"></div>
+  </dialog>
+  <!-- What a tab measures, from its ?: Coverage's lines and branches, Mutation's operators, Smells' smells (info.js) -->
+  <dialog id="info" class="guide-dlg" aria-labelledby="infoTitle">
+    <div class="dlg-head">
+      <h2 id="infoTitle"></h2><button id="infoClose" type="button" class="ghost icon-btn" aria-label="Close" title="Close"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" /></svg></button>
+    </div>
+    <div id="infoBody" class="guide-body" tabindex="0"></div>
   </dialog>
   <!-- How Open works, from its form's ? (code/github.js) -->
   <dialog id="repoHelp" class="guide-dlg" aria-labelledby="repoHelpTitle">

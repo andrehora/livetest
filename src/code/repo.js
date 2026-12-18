@@ -22,6 +22,12 @@ export const isGithubId = id => typeof id === 'string' && id.startsWith('github:
 // The repo a GitHub example's id names
 export const repoOfId = id => (isGithubId(id) ? id.slice(7, id.indexOf(':', 7)) : null);
 
+// A repo's mark, as markup: its owner's picture (a data URL, code/github.js),
+// else GitHub's
+const GITHUB_MARK = '<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" stroke="none" d="M12 2a10 10 0 0 0-3.16 19.49c.5.09.68-.22.68-.48l-.01-1.7c-2.78.6-3.37-1.34-3.37-1.34-.45-1.16-1.11-1.47-1.11-1.47-.91-.62.07-.6.07-.6 1 .07 1.53 1.03 1.53 1.03.9 1.53 2.36 1.09 2.93.83.09-.65.35-1.09.63-1.34-2.22-.25-4.555-1.11-4.555-4.94 0-1.09.39-1.98 1.03-2.68-.1-.25-.45-1.27.1-2.65 0 0 .84-.27 2.75 1.02a9.5 9.5 0 0 1 5 0c1.91-1.29 2.75-1.02 2.75-1.02.55 1.38.2 2.4.1 2.65.64.7 1.03 1.59 1.03 2.68 0 3.84-2.34 4.69-4.57 4.93.36.31.68.92.68 1.85l-.01 2.75c0 .27.18.58.69.48A10 10 0 0 0 12 2z"/></svg>';
+export const repoIcon = avatar => (typeof avatar === 'string' && /^data:image\/[\w.+-]+;base64,[\w+/=]+$/.test(avatar)
+  ? `<img class="repo-avatar" src="${avatar}" alt="">` : GITHUB_MARK);
+
 // Folders whose files are never a pair's: installed, built or bundled code
 const SKIP = /(^|\/)(node_modules|dist|build|vendor|site-packages|\.[^/]+)\//;
 const PY_TEST = /(?:^|\/)test_(\w+)\.py$/;
@@ -36,7 +42,7 @@ const shared = (a, b) => {
   return n;
 };
 
-// Every pair in a repo's paths, by test file path: { lang, code, tests }, lang
+// Every pair in a repo's paths, by test file name, then path: { lang, code, tests }, lang
 // 'python', 'js' or 'ts'. Of two code files with the name, the one nearer the
 // test file is the pair's.
 export function pairFiles(paths){
@@ -58,7 +64,8 @@ export function pairFiles(paths){
       .sort((a, b) => shared(b, tests) - shared(a, tests) || a.length - b.length || (a < b ? -1 : 1))[0];
     if (code) pairs.push({ lang, code, tests });
   }
-  return pairs.sort((a, b) => (a.tests < b.tests ? -1 : 1));
+  const order = (x, y) => (x < y ? -1 : x > y ? 1 : 0);
+  return pairs.sort((a, b) => order(base(a.tests), base(b.tests)) || order(a.tests, b.tests));
 }
 
 // The framework a test file is written for, by what it uses: a TestCase is

@@ -81,7 +81,7 @@ row(ideas, SECTIONS.map((_, i) => i), ideaId, (b, i) => { b.textContent = SECTIO
 // The unit modes' guide, on framework `fw`; or, outside them, the YAML's
 export function openGuide(fw = isCodeMode(mode) ? S()?.framework : null){
   const unit = isCodeMode(mode);
-  $id('guideTitle').textContent = unit ? 'Framework basics' : 'YAML test basics';
+  $id('guideTitle').textContent = unit ? 'Testing framework basics' : 'E2E testing basics';
   tabs.hidden = ideas.hidden = !unit;
   dlg.showModal();
   if (!unit){ show(renderGuide(YAML_GUIDE), null, 'YAML basics'); body.focus(); return; }
@@ -95,7 +95,7 @@ dlg.addEventListener('click', e => { if (e.target === dlg) dlg.close(); });
 const btn = $id('guideBtn');
 btn.addEventListener('click', () => openGuide());
 function name(){
-  const label = isCodeMode(mode) ? 'Framework basics' : 'YAML test basics';
+  const label = isCodeMode(mode) ? 'Testing framework basics' : 'E2E testing basics';
   btn.setAttribute('aria-label', label);
   btn.title = label;
 }

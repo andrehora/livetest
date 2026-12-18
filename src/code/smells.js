@@ -3,6 +3,7 @@ import { boot, selectExample } from './code.js';
 import { P, S, active, creating, exampleOf, idsInFramework, key, onWorker, shipped, testsEd, view } from './core.js';
 import { lineRow, listGroup, listNote, smellTable } from '../lists.js';
 import { plural } from '../util.js';
+import { openInfo } from '../info.js';
 
 /* ---------- Smells: what is wrong with the tests themselves ----------
    The site modes' four smells, found in the test file by the worker, and
@@ -12,13 +13,13 @@ import { plural } from '../util.js';
 
    As in the site modes' panel: this example by default, what the tests on
    screen smell of; **Measure all examples**, pressed, every smell with the examples that have it,
-   in the framework (and language) on screen. **See smells** lists only the
+   in the framework (and language) on screen. **See smells** opens a dialog of the
    smells looked for, each with its sentence. `all` is { key, found }: each
    example's report, read again each time the tab opens, and the example on
    screen followed as it is typed. Never stored. */
 export const smellsEl = $id('codeSmells'), smellsBtn = document.querySelector('.code-seg [data-codetab="smells"]');
 smellsEl.innerHTML = `<div class="mut-head"><button type="button" class="small ghost help-toggle" data-codesmells="all" aria-pressed="false" title="List smells in every example"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="6" height="6" rx="1"/><rect x="14" y="4" width="6" height="6" rx="1"/><rect x="4" y="14" width="6" height="6" rx="1"/><rect x="14" y="14" width="6" height="6" rx="1"/></svg>Measure all examples</button><span class="smell-score" aria-live="polite"></span>
-  <button type="button" class="small ghost help-toggle mut-view" data-codesmells="catalog" aria-pressed="false" title="What each smell means"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 0 1 4.9.7c0 1.7-2.4 2.3-2.4 3.8M12 17h.01"/></svg>See smells</button></div><div class="code-smells"></div>`;
+  <button type="button" class="ghost icon-btn guide-btn mut-view" data-codesmells="catalog" aria-haspopup="dialog" aria-label="See smells" title="What each smell means"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 0 1 4.9.7c0 1.7-2.4 2.3-2.4 3.8M12 17h.01"/></svg></button></div><div class="code-smells"></div>`;
 const smellScoreEl = smellsEl.querySelector('.smell-score'), smellList = smellsEl.querySelector('.code-smells');
 export let smells = null, smellsAsked = null, smellView = 'file', all = null;
 function setSmellView(v){
@@ -30,12 +31,7 @@ function setSmellView(v){
 const allBox = smellsEl.querySelector('[data-codesmells="all"]');
 allBox.addEventListener('click', () => setSmellView(smellView === 'all' ? 'file' : 'all'));
 const seeBox = smellsEl.querySelector('[data-codesmells="catalog"]');
-seeBox.addEventListener('click', () => {
-  const on = seeBox.getAttribute('aria-pressed') !== 'true';
-  seeBox.setAttribute('aria-pressed', String(on));
-  allBox.hidden = on;
-  renderSmells();
-});
+seeBox.addEventListener('click', () => openInfo('Test smells', smellTable(P().smells(S().framework))));
 // Another example, framework or language: read again
 export function resetSmells(){ smells = null; renderSmells(); listSmells(); }
 export function listSmells(){
@@ -93,8 +89,7 @@ export function renderSmells(){
   const top = smellsEl.scrollTop;
   smellList.innerHTML = '';
   smellScoreEl.textContent = ''; delete smellScoreEl.dataset.band;
-  if (seeBox.getAttribute('aria-pressed') === 'true') smellList.append(smellTable(P().smells(S().framework)));
-  else if (smellView === 'all') renderAllSmells(); else renderFileSmells();
+  if (smellView === 'all') renderAllSmells(); else renderFileSmells();
   smellsEl.scrollTop = top;
 }
 function renderFileSmells(){

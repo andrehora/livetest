@@ -1,7 +1,7 @@
 // End-to-end tests of the app itself: picker, editor, running, stopping,
 // step by step, time travel, the HTML view, recorder, export, reset, persistence, layout.
 import { test, expect } from '@playwright/test';
-import { describeFailures, openApp, runAll, selectSite, setMode, setSpeed, siteIds, siteName, fromMenu, chooseSetup } from './app.mjs';
+import { describeFailures, openApp, runAll, selectSite, setMode, setSpeed, siteIds, siteName, fromMenu, chooseSetup, unfold } from './app.mjs';
 
 const ids = await siteIds();
 // Home is whatever the manifest lists first, so reordering the examples cannot stale these tests.
@@ -91,11 +91,41 @@ test.describe('Site picker', () => {
     // One written for pytest alone, in unittest: its tests in pytest, where it opens
     await chooseSetup(page, { lang: 'python', fw: 'unittest' });
     await page.click('#siteBtn');
+    await unfold(page.locator('#tabs .tab[data-site="rich-align"]'));
     await expect(page.locator('#tabs .tab[data-site="rich-align"] .tcount')).toHaveText(/^\d+ tests?$/);
     await page.keyboard.press('Escape');
     await chooseSetup(page, { lang: 'js', fw: 'jasmine' });
     await page.click('#siteBtn');
     await expect(page.locator('#tabs .tab[data-site="counter"] .tcount')).toHaveText('5 tests');
+  });
+
+  test('a code mode folds its groups, all but the open example\'s, and each opens', async ({ page }) => {
+    const { errors } = await openApp(page, { mode: 'python' });
+    await page.click('#siteBtn');
+    const head = name => page.locator('#tabs .pop-fold', { hasText: name });
+    await expect(head('A first example')).toHaveAttribute('aria-expanded', 'true');
+    await expect(head('Basics')).toHaveAttribute('aria-expanded', 'false');
+    await expect(head('Basics').locator('.pop-n')).toHaveText(/^\d+$/);
+    const stack = page.locator('#tabs .tab[data-site="stack"]');
+    await expect(stack).toBeHidden();
+    // A head is a button: Enter opens its group
+    await head('Fixtures').focus();
+    await page.keyboard.press('Enter');
+    await expect(head('Fixtures')).toHaveAttribute('aria-expanded', 'true');
+    await expect(stack).toBeVisible();
+    await expect(stack.locator('.tcount')).toHaveText(/^\d+ tests?$/);
+    // Opened, it stays open; the open example's group can be folded too
+    await page.keyboard.press('Escape');
+    await page.click('#siteBtn');
+    await expect(stack).toBeVisible();
+    await head('A first example').click();
+    await expect(head('A first example')).toHaveAttribute('aria-expanded', 'false');
+    // The E2E sites are not folded
+    await page.keyboard.press('Escape');
+    await setMode(page, 'explore');
+    await page.click('#siteBtn');
+    await expect(page.locator('#tabs .pop-fold')).toHaveCount(0);
+    expect(errors).toEqual([]);
   });
 });
 
@@ -1402,9 +1432,9 @@ test('the app bar\'s ? shows how to write the YAML, with links to Playwright\'s 
   const { errors } = await openApp(page, { site: 'login' });
   // In the app bar, before GitHub, named for the guide it opens
   await expect(page.locator('.appbar #guideBtn + .repo-link')).toHaveCount(1);
-  await expect(page.locator('#guideBtn')).toHaveAccessibleName('YAML test basics');
+  await expect(page.locator('#guideBtn')).toHaveAccessibleName('E2E testing basics');
   await page.click('#guideBtn');
-  const dlg = page.getByRole('dialog', { name: 'YAML test basics' });
+  const dlg = page.getByRole('dialog', { name: 'E2E testing basics' });
   await expect(dlg).toBeVisible();
   await expect(dlg.getByRole('tablist')).toBeHidden();
   await expect(dlg.getByRole('heading', { name: 'Find an element' })).toBeVisible();
@@ -1415,8 +1445,8 @@ test('the app bar\'s ? shows how to write the YAML, with links to Playwright\'s 
   await expect(dlg).toBeHidden();
   // In the unit modes the same ? opens it on their frameworks
   await setMode(page, 'python');
-  await expect(page.locator('#guideBtn')).toHaveAccessibleName('Framework basics');
+  await expect(page.locator('#guideBtn')).toHaveAccessibleName('Testing framework basics');
   await page.click('#guideBtn');
-  await expect(page.getByRole('dialog', { name: 'Framework basics' }).getByRole('tab', { name: 'pytest' })).toHaveAttribute('aria-selected', 'true');
+  await expect(page.getByRole('dialog', { name: 'Testing framework basics' }).getByRole('tab', { name: 'pytest' })).toHaveAttribute('aria-selected', 'true');
   expect(errors).toEqual([]);
 });

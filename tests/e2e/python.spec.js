@@ -1,7 +1,7 @@
 // Python mode: unittest and pytest on Python modules, run in the browser by
 // Pyodide. These download Python from jsDelivr, so they need network access.
 import { test, expect } from '@playwright/test';
-import { CODE_LOAD as PYTHON, allPassed, codeReady, codeRun, mutatedCodeIds, openApp, realWorldCode, setMode, steadyCodeIds, fromMenu, chooseSetup } from './app.mjs';
+import { CODE_LOAD as PYTHON, allPassed, codeReady, codeRun, mutatedCodeIds, openApp, realWorldCode, setMode, steadyCodeIds, fromMenu, chooseSetup, unfold } from './app.mjs';
 
 // The Tests panel's "+" menu: Test, Equals, Before, Replace, …
 const add = async (page, name) => {
@@ -13,7 +13,7 @@ const overflow = page => page.evaluate(() => document.documentElement.scrollHeig
 const ready = page => codeReady(page, /^Python 3\.\d+\.\d+ · (unittest|pytest)/);
 const choose = async (page, name) => {
   await page.click('#siteBtn');
-  await page.locator('#tabs .tab').filter({ has: page.locator('.tname', { hasText: new RegExp(`^${name}$`) }) }).click();
+  await (await unfold(page.locator('#tabs .tab').filter({ has: page.locator('.tname', { hasText: new RegExp(`^${name}$`) }) }))).click();
   await expect(page.locator('#siteName')).toHaveText(name);
 };
 
@@ -69,12 +69,13 @@ test.describe('Python mode', () => {
     test.setTimeout(2 * PYTHON);
     const { errors } = await openApp(page, { mode: 'python' });
     const newBtn = page.locator('#srcNew'), code = page.locator('#codeEd textarea'), tests = page.locator('#codeTestsEd textarea');
-    // New is the switch's last, after Examples and Open
-    await expect(page.locator('#sourceSeg button')).toHaveText(['Examples', 'Open', 'New']);
+    // New is the switch's second, between Examples and Open
+    await expect(page.locator('#sourceSeg button')).toHaveText(['Examples', 'New', 'Open…']);
     await newBtn.click();
     await expect(newBtn).toHaveAttribute('aria-pressed', 'true');
     await expect(page.locator('#siteName')).toHaveText('New');
-    await expect(page.locator('#siteCount')).toHaveText('');
+    // It lists only the files saved from it: none yet
+    await expect(page.locator('#siteCount')).toHaveText('No saved files yet.');
     // New has no neighbours to step to
     await expect(page.locator('#nextSite')).toBeHidden();
     await expect(page.locator('#codeFile')).toHaveText('new.py');
@@ -554,14 +555,14 @@ test.describe('Python mode', () => {
     await expect(page.locator('#codeCov')).toBeHidden();
     await covShow.uncheck();
     await expect(page.locator('#codeEd .hl .l.cov-hit')).toHaveCount(0);
-    // Operators lists what a mutation can change, one per row with an example, and Mutations comes back
+    // See operators opens a dialog of what a mutation can change, one per row with an example
+    const info = page.getByRole('dialog', { name: 'Mutation operators' });
     await panel.locator('[data-mutview="operators"]').click();
-    await expect(panel.locator('[data-mutview="operators"]')).toHaveAttribute('aria-pressed', 'true');
-    await expect(panel.locator('.mut-run')).toBeHidden();
-    await expect(panel.locator('.mut-ops tbody tr')).toHaveCount(11);
-    await expect(panel.locator('.mut-ops tbody tr').first()).toHaveText('Relationalx < 10 → x <= 10');
-    await panel.locator('[data-mutview="operators"]').click();
-    await expect(panel.locator('[data-mutview="operators"]')).toHaveAttribute('aria-pressed', 'false');
+    await expect(info.locator('.mut-ops tbody tr')).toHaveCount(11);
+    await expect(info.locator('.mut-ops tbody tr').first()).toHaveText('Relationalx < 10 → x <= 10');
+    await page.keyboard.press('Escape');
+    await expect(info).toBeHidden();
+    await expect(panel.locator('[data-mutview="operators"]')).toBeFocused();
     await expect(group('escaped').locator('.mut-row')).toHaveCount(4);
     // No test withdraws successfully, so nothing could catch a change there
     await expect(group('unrun').locator('.mut-text')).toHaveText(['self.balance -= amount']);
@@ -704,13 +705,12 @@ test.describe('Python mode', () => {
     const tests = page.locator('#codeTestsEd textarea');
     expect(await tests.evaluate(t => t.value.slice(t.selectionStart, t.selectionEnd))).toBe('account = Account(100)');
 
-    // See smells lists only the smells, each with what it means
+    // See smells opens a dialog of only the smells, each with what it means
+    const smellInfo = page.getByRole('dialog', { name: 'Test smells' });
     await panel.locator('[data-codesmells="catalog"]').click();
-    await expect(panel.locator('[data-codesmells="catalog"]')).toHaveAttribute('aria-pressed', 'true');
-    await expect(panel.locator('.smell-cat tbody tr')).toHaveCount(4);
-    await expect(panel.locator('[data-codesmells="all"]')).toBeHidden();
-    await panel.locator('[data-codesmells="catalog"]').click();
-    await expect(panel.locator('[data-codesmells="catalog"]')).toHaveAttribute('aria-pressed', 'false');
+    await expect(smellInfo.locator('.smell-cat tbody tr')).toHaveCount(4);
+    await smellInfo.getByRole('button', { name: 'Close' }).click();
+    await expect(smellInfo).toBeHidden();
 
     // pytest has its own list
     await chooseSetup(page, { fw: 'pytest' });
@@ -735,6 +735,12 @@ test.describe('Python mode', () => {
     await expect(rows.locator('.rank-line')).toHaveText('counter.py');
     await expect(rows.locator('.rank-lines')).toHaveText('100%');
     await expect(panel.locator('.rank-missed .list-note')).toHaveText('Every line ran, and every branch went both ways.');
+    // See coverage opens a dialog that says what lines and branches mean
+    const info = page.getByRole('dialog', { name: 'Line and branch coverage' });
+    await panel.locator('[data-codecov="about"]').click();
+    await expect(info.getByRole('heading')).toHaveText(['Line and branch coverage', 'Line coverage', 'Branch coverage', '100% is not enough']);
+    await page.keyboard.press('Escape');
+    await expect(info).toBeHidden();
 
     // All examples runs every example as it is chosen
     await panel.locator('[data-codecov="all"]').click();
@@ -773,8 +779,9 @@ test.describe('Python mode', () => {
     await expect(panel.locator('.rank-score')).toHaveText(/^Measuring/);
     await expect(panel.locator('.rank-score')).toHaveText(/^\d+ of 86 files fully covered$/, { timeout: PYTHON });
     await expect(panel.locator('.list-note')).toHaveCount(0);
-    // The tab has no Run button: Measure all examples is what measures it
-    await expect(panel.locator('.mut-head > button')).toHaveCount(1);
+    // The tab has no Run button: Measure all examples is what measures it, beside the ?
+    await expect(panel.locator('.mut-head > button')).toHaveCount(2);
+    await expect(panel.locator('.mut-head > button').last()).toHaveAttribute('data-codecov', 'about');
     expect(errors).toEqual([]);
   });
 
@@ -1139,7 +1146,7 @@ class MyTest(unittest.TestCase):
   test('the ? opens the framework\'s basics on the one in use, with links to its docs', async ({ page }) => {
     const { errors } = await openApp(page, { hash: '#python#unittest#calculator' });
     await page.click('#guideBtn');
-    const dlg = page.getByRole('dialog', { name: 'Framework basics' });
+    const dlg = page.getByRole('dialog', { name: 'Testing framework basics' });
     await expect(dlg).toBeVisible();
     await expect(dlg.getByRole('tab', { name: 'unittest' })).toHaveAttribute('aria-selected', 'true');
     await expect(dlg.getByRole('tab', { name: 'unittest' })).toBeFocused();
@@ -1204,6 +1211,93 @@ class MyTest(unittest.TestCase):
     await page.keyboard.type('1');
     await add(page, 'Called with');
     await expect(tests).toHaveValue(/^from unittest\.mock import Mock\n[\s\S]*\n {4}monkeypatch\.setattr\(module, "name", value\)\n {4}mock = Mock\(return_value=1\)\n {4}mock\.assert_called_once_with\(args\)\n/);
+    expect(errors).toEqual([]);
+  });
+
+  test('New saved as a file is listed under New, keeps every edit, and is deleted, by Reset too', async ({ page }) => {
+    const { errors } = await openApp(page, { mode: 'python' });
+    const code = page.locator('#codeEd textarea'), tests = page.locator('#codeTestsEd textarea'), save = page.locator('#saveFile');
+    // Only New and its files have it
+    await expect(save).toBeHidden();
+    await page.click('#srcNew');
+    await expect(save).toHaveAccessibleName('Save');
+    await code.fill('def double(n):\n    return n * 2\n');
+    await tests.fill('from new import double\n\ndef test_doubles():\n    assert double(2) == 4\n');
+
+    // A name is asked for, and one already taken is refused
+    await save.click();
+    const dlg = page.locator('#saveDlg');
+    await expect(dlg).toBeVisible();
+    await expect(page.locator('#saveInput')).toBeFocused();
+    await page.click('#saveOk');
+    await expect(page.locator('#saveError')).toHaveText('Type a name for the file.');
+    await page.fill('#saveInput', 'Bank');
+    await page.keyboard.press('Enter');
+    await expect(dlg).toBeHidden();
+
+    // It shows, New still pressed, linked by its id, and New's picker lists it alone
+    await expect(page.locator('#siteName')).toHaveText('Bank');
+    await expect(page.locator('#srcNew')).toHaveAttribute('aria-pressed', 'true');
+    await expect(page.locator('#codeFile')).toHaveText('new.py');
+    await expect(code).toHaveValue(/def double/);
+    await expect(save).toHaveAccessibleName('Delete');
+    expect(new URL(page.url()).hash).toBe('#python#pytest#saved:bank');
+    await page.click('#siteBtn');
+    await expect(page.locator('#tabs .tab:not([hidden]) .tname')).toHaveText(['Bank']);
+    await expect(page.locator('#siteCount')).toHaveText('1 of 1');
+    await page.keyboard.press('Escape');
+    // New file, in New's list, starts another, blank; a name already used is refused
+    await page.click('#siteBtn');
+    await page.click('#newMore');
+    await expect(page.locator('#siteName')).toHaveText('New');
+    await expect(code).toHaveValue('');
+    await page.click('#saveFile');
+    await page.fill('#saveInput', 'bank');
+    await page.click('#saveOk');
+    await expect(page.locator('#saveError')).toHaveText('A file is already called bank. Choose another name.');
+    await page.fill('#saveInput', 'Wallet');
+    await page.click('#saveOk');
+    await expect(page.locator('#siteName')).toHaveText('Wallet');
+    await page.click('#siteBtn');
+    await expect(page.locator('#tabs .tab:not([hidden]) .tname')).toHaveText(['Bank', 'Wallet']);
+    await page.keyboard.press('Escape');
+    await page.click('#prevSite');
+    await expect(page.locator('#siteName')).toHaveText('Bank');
+    // New is a source, as Examples: pressed again it stays, and coming back opens the file last shown
+    await page.click('#srcNew');
+    await expect(page.locator('#siteName')).toHaveText('Bank');
+    await page.click('#srcExamples');
+    await expect(page.locator('#siteName')).toHaveText('Counter');
+    await page.click('#srcNew');
+    await expect(page.locator('#siteName')).toHaveText('Bank');
+
+    // Every edit is kept: a reload opens it as it was left, and it runs
+    await code.evaluate(t => { t.focus(); t.setSelectionRange(t.value.length, t.value.length); });
+    await page.keyboard.type('\nRATE = 2\n');
+    await expect.poll(() => page.evaluate(() => localStorage.getItem('live-test-runner:saved'))).toContain('RATE = 2');
+    await page.reload();
+    await expect(page.locator('#siteName')).toHaveText('Bank');
+    await expect(code).toHaveValue(/RATE = 2/);
+    await ready(page);
+    expect(allPassed(await codeRun(page))).toBe(1);
+    await expect(page.locator('#siteBtn')).toHaveAttribute('data-status', 'pass');
+
+    // Delete asks first, then it is gone, and the next one shows
+    await save.click();
+    await expect(page.locator('#saveHead')).toHaveText('Delete Bank?');
+    await expect(page.locator('#saveCancel')).toBeFocused();
+    await page.click('#saveOk');
+    await expect(page.locator('#siteName')).toHaveText('Wallet');
+    expect(await page.evaluate(() => window.livetest.saved.list().map(f => f.name))).toEqual(['Wallet']);
+    // Reset deletes every one, and is back where the page opens, with nothing stored
+    await fromMenu(page, '#reset');
+    await expect(page.locator('#siteName')).toHaveText('Counter');
+    expect(await page.evaluate(() => window.livetest.saved.list())).toEqual([]);
+    expect(await page.evaluate(() => localStorage.getItem('live-test-runner:saved'))).toBeNull();
+    await page.click('#srcNew');
+    await expect(page.locator('#siteName')).toHaveText('New');
+    await expect(code).toHaveValue('');
+    await expect(page.locator('#siteCount')).toHaveText('No saved files yet.');
     expect(errors).toEqual([]);
   });
 });

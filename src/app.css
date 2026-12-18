@@ -10,6 +10,7 @@
   --small-tap:38px; --small-font:14px; --small-pad:9px 12px; --small-r:9px;
   --ctl-font:16px; --ctl-pad:10px 12px;   /* 16px: anything smaller makes iOS zoom on focus */
   --icon-tap:42px; --chev:36px;
+  --dlg-lift:min(24vh,200px);   /* a dialog sits half this above centre, when it fits */
   --code-font:13.5px; --code-line:21px;   /* below 16px: main.js keeps iOS from zooming on focus */
   box-sizing:border-box; color-scheme:light;
   padding-top:env(safe-area-inset-top,0px); padding-bottom:env(safe-area-inset-bottom,0px);
@@ -96,6 +97,8 @@ svg.i{width:16px;height:16px;flex:none;stroke:currentColor;fill:none;stroke-widt
 .seg.source-seg button{min-height:calc(var(--tap) - 4px);gap:6px;padding:0 10px;font-size:var(--btn-font);font-weight:600;justify-content:center}
 .source-seg svg.i{width:16px;height:16px}
 /* Open another repo, at the picker list's head, after the count */
+.sort-seg button{display:inline-flex;align-items:center;gap:5px;font-size:var(--small-font)}
+.sort-seg svg.i{width:15px;height:15px}
 .pop-head .repo-more{margin-left:auto;min-height:var(--small-tap);padding:0 8px;font-size:var(--small-font)}
 .repo-label{display:none}
 .repo-link{display:inline-flex;align-items:center;justify-content:center;gap:7px;min-height:var(--tap);min-width:var(--tap);padding:0;border-radius:var(--btn-r);color:var(--muted);text-decoration:none;font-size:var(--btn-font);white-space:nowrap;-webkit-tap-highlight-color:transparent}
@@ -128,13 +131,14 @@ svg.i{width:16px;height:16px;flex:none;stroke:currentColor;fill:none;stroke-widt
 .repo-try-row > span:empty{display:none}
 .repo-try-list{display:flex;flex-wrap:nowrap;gap:6px;min-width:0}
 .repo-form .repo-try button.small{min-height:0;padding:3px 7px;border-radius:var(--small-r);font-size:12px}
-/* More: "Try" with Fewer beside it, then a card per language, its logo and
-   name above its repos, which wrap */
-.repo-try.all{grid-template-columns:1fr auto;align-items:center;gap:6px}
-.repo-try.all > .repo-try-row[data-lang]{grid-column:1 / -1}
-.repo-try.all > .repo-try-row:not([data-lang]){grid-row:1;grid-column:2}
+/* More: "Try" with Fewer across from it, then a line per language, its logo and
+   name in a column of their own, its repos beside them, which wrap */
+.repo-try.all{grid-template-columns:auto 1fr;align-items:center;gap:0 14px}
+.repo-try.all > .repo-try-head{padding-bottom:4px}
+.repo-try.all > .repo-try-row:not([data-lang]){grid-row:1;grid-column:2;justify-self:end;padding-bottom:4px}
+.repo-try.all > .repo-try-row[data-lang]{grid-column:1 / -1;display:grid;grid-template-columns:subgrid;align-items:start;padding:8px 0;border-top:1px solid var(--line)}
+.repo-try.all .repo-try-row[data-lang] > span{min-height:24px}
 .repo-try.all .repo-try-list{flex-wrap:wrap}
-.repo-try.all .repo-try-row[data-lang]{gap:6px;padding:8px 10px;border:1px solid var(--line);border-radius:var(--small-r);background:var(--panel-2)}
 .repo-try-row[data-lang] > span{display:inline-flex;align-items:center;gap:6px;font-weight:600;color:var(--ink)}
 .repo-try-row[data-lang] > span svg{width:16px;height:16px;flex:none;background:var(--logo-bg,transparent);border-radius:4px;padding:var(--logo-pad,0)}
 /* Until More, one line: "Try:", the language's first repo, then More */
@@ -146,6 +150,12 @@ svg.i{width:16px;height:16px;flex:none;stroke:currentColor;fill:none;stroke-widt
 .repo-form .err:empty{display:none}
 .repo-actions{display:flex;justify-content:flex-end;align-items:center;gap:8px}
 .repo-status{margin:0 auto 0 0;color:var(--muted);font-size:var(--small-font)}
+/* New's Save, a saved file's Delete, beside the picker; its dialog (code/saved.js) */
+.save-btn{flex:none;padding:0;width:var(--tap)}
+.save-btn svg.i{width:18px;height:18px}
+.save-head{margin:0 auto 0 0;font-size:var(--btn-font)}
+.save-text{margin:0;color:var(--muted);font-size:var(--small-font)}
+.save-text:empty{display:none}
 /* LiveTest testing itself: the copy in the frame cannot open itself again */
 [data-embedded] #selfTest{display:none}
 /* The theme's switch says it is on with a tick, not its colour alone */
@@ -457,8 +467,11 @@ button.smell-line:hover{background:color-mix(in srgb,var(--ink) 6%,transparent)}
 .head-sub{color:var(--muted);font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:22ch}
 /* The category, in its own accent, so the panel head says which kind of app this is */
 .cat-badge{display:inline-flex;align-items:center;gap:4px;font-size:11px;font-weight:600;line-height:1;padding:4px 7px;border-radius:999px;white-space:nowrap;color:color-mix(in srgb,var(--cat,var(--muted)) 62%,var(--ink));background:color-mix(in srgb,var(--cat,var(--muted)) 16%,transparent);border:1px solid color-mix(in srgb,var(--cat,var(--muted)) 38%,transparent)}
-.cat-badge svg.i{width:12px;height:12px}
+.cat-badge svg.i,.cat-badge .repo-avatar{width:12px;height:12px}
 .cat-badge:empty{display:none}
+.cat-badge a{display:inline-flex;align-items:center;gap:4px;color:inherit;text-decoration:none}
+.cat-badge .repo-avatar{border-radius:3px}
+.cat-badge a:hover{text-decoration:underline;text-underline-offset:2px}
 .site-head{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:10px 12px;border-bottom:1px solid var(--line)}
 .picker{position:relative;display:flex;align-items:center;gap:8px}
 /* One size whatever is chosen: a long name or goal is cut short instead */
@@ -471,10 +484,11 @@ button.smell-line:hover{background:color-mix(in srgb,var(--ink) 6%,transparent)}
 .step-btn:first-child{border-radius:var(--btn-r) 0 0 var(--btn-r)}
 .step-btn:last-child{border-radius:0 var(--btn-r) var(--btn-r) 0}
 .site-btn{flex:1 1 auto;border-radius:0;padding-inline:4px;font-weight:600;gap:8px;justify-content:flex-start;min-width:0;overflow:hidden;container:site/inline-size}
-.site-name{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+/* A line box tall enough for descenders, which overflow:hidden would cut */
+.site-name{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;line-height:1.3}
 .site-btn .caret{margin-left:auto;color:var(--muted)}
 /* What the example teaches; it gives way before the name when space is short */
-.site-goal{flex-shrink:100;font-weight:400;color:var(--muted);min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.site-goal{flex-shrink:100;font-weight:400;color:var(--muted);min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;line-height:1.3}
 .site-goal:empty{display:none}
 /* An example of the unit modes shows only what it teaches; its name is left
    for screen readers (as .sr-only), and shows only if there is no idea */
@@ -498,7 +512,16 @@ button.smell-line:hover{background:color-mix(in srgb,var(--ink) 6%,transparent)}
    it legible on the tint in both themes. */
 .pop-cat{font-size:11.5px;font-weight:600;color:color-mix(in srgb,var(--cat,var(--muted)) 62%,var(--ink));background:color-mix(in srgb,var(--cat,var(--muted)) 16%,transparent);border-radius:7px;padding:5px 8px;margin:10px 0 4px;display:flex;align-items:center;gap:7px}
 .pop-group:first-child .pop-cat{margin-top:4px}
-.pop-cat svg.i{width:14px;height:14px}
+.pop-cat svg.i,.pop-cat .repo-avatar{width:14px;height:14px}
+.pop-cat .repo-avatar{border-radius:3px}
+/* A code mode's group heads fold their group away (picker.js) */
+.pop-fold{width:100%;min-height:var(--small-tap);border:0;justify-content:flex-start;line-height:1.2}
+.pop-fold:hover{background:color-mix(in srgb,var(--cat,var(--muted)) 26%,transparent)}
+.pop-fold:focus-visible{outline-offset:-2px}
+.pop-fold .pop-n{margin-left:auto;font-weight:500;font-variant-numeric:tabular-nums}
+.pop-fold svg.pop-chev{flex:none;transform:rotate(90deg);transition:transform .15s}
+.pop-group.folded .pop-chev{transform:none}
+.pop-group.folded > .tab{display:none}
 .pop-list .tab{width:100%;justify-content:flex-start;gap:9px;border:0;border-radius:7px;padding:7px 8px;min-height:var(--tap);background:transparent;font-size:var(--btn-font)}
 .pop-list .tab:hover,.pop-list .tab:focus-visible{background:color-mix(in srgb,var(--ink) 6%,transparent);outline:none}
 /* The example showing is marked by its weight alone: with every category on a
@@ -703,7 +726,7 @@ th[aria-sort="ascending"] .rank-sort svg.i{transform:rotate(180deg)}
 .rank-table td:first-child{padding:0 6px;width:100%}
 /* The Mutation tab's operators: one per row, a line before and after it */
 .mut-view{margin-left:auto}
-/* See smells / See operators: a help button that stays pressed while the list shows */
+/* Measure all examples stays pressed while its list shows */
 .help-toggle{font-weight:600}
 .help-toggle[aria-pressed="true"]{background:color-mix(in srgb,var(--run) 16%,var(--panel));color:var(--ink);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--run) 60%,transparent)}
 .help-toggle[aria-pressed="true"]:hover:not(:disabled){background:color-mix(in srgb,var(--run) 22%,var(--panel))}
@@ -751,6 +774,9 @@ th[aria-sort="ascending"] .rank-sort svg.i{transform:rotate(180deg)}
 /* ---------- Dialog and toast ---------- */
 dialog{border:1px solid var(--line);border-radius:14px;padding:0;width:min(780px,calc(100vw - 32px));background:var(--panel);color:var(--ink);box-shadow:0 20px 60px rgba(0,0,0,.3)}
 dialog::backdrop{background:rgba(10,14,22,.5)}
+/* Lifted above centre when there is room; a tall one starts at the top, never above it.
+   Compare and Answer fill the screen and stay centred. */
+dialog:modal:not(.cmp-dlg){inset-block:0 var(--dlg-lift);margin-block:12px;align-self:safe center}
 .dlg-head{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:12px 16px;border-bottom:1px solid var(--line)}
 .dlg-head h2{font-size:15px;margin:0}
 #dlgNote:empty{display:none}
@@ -1117,7 +1143,7 @@ button.ghost.toast-close:hover:not(:disabled){background:color-mix(in srgb,var(-
   #cmpCompare{display:none}
   /* Its buttons fill their rows: the run beside its score, the guide below */
   .mut-head > button{flex:1 1 auto}
-  .mut-head .mut-view{margin-left:0}
+  .mut-head > .mut-view{flex:none;margin-left:auto}
   .appbar .picker{order:4;flex:1 1 100%;min-width:0;margin-left:0}
 
   /* Run tests (Stop while running) is the primary target, so it takes whatever

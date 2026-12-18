@@ -2,12 +2,13 @@ import { $id, KEY } from '../dom.js';
 import { installedName } from '../../examples/code.js';
 import { SOURCES } from '../../examples/sources.js';
 import { drawChip } from './setup.js';   // the setup chip's pop-up, where these switches live
+import { repoIcon } from './repo.js';
 import { syncUrl } from '../share.js';
 import { mode, setCodeExample } from '../state.js';
 import { setProgress, toast } from '../ui.js';
 import { escH, holdWidth, plural, runSummary } from '../util.js';
-import { CODE_MODES, LANGS, githubPairs, langOfPair, P, S, active, codeEd, creating, exampleOf, files, handlerOf, isExample, isCodeMode, isCodeCreate, job, key, label, codeModeOf, onWorker, progressEl,
-  request, rt, session, sessions, setActive, setCreating, setCurrentView, setJob, shipped, shows, testsEd, NEW, view, writtenFor } from './core.js';
+import { CODE_MODES, LANGS, P, S, active, codeEd, creating, exampleOf, files, handlerOf, isExample, isCodeMode, isCodeCreate, job, key, label, codeModeOf, onWorker, progressEl,
+  request, rt, session, sessions, setActive, setCreating, setCurrentView, setJob, shipped, shows, testsEd, NEW, isSaved, view, writtenFor } from './core.js';
 import { coverLesson, coverage, renderCoverage, setCoverage } from './coverage.js';
 import { createEl, endCheck, renderCreate, resetCreate } from './create.js';
 import { forgetSolved, lessonEl, renderLesson, resetLesson } from './practice.js';
@@ -431,13 +432,10 @@ function drawSwitches(){
   const p = P(), s = S();
   // The setup chip: each language and under it its frameworks, so one click
   // sets both. A lesson shows Python and pytest chosen, locked as the bar is
-  // until Practice lets go (modes.js)
+  // until Practice lets go, and a repo's pair its own (modes.js)
   const lesson = !!p.practice;
   const cur = lesson ? 'python' : LANGS.find(l => l.mode === active && (l.lang ?? null) === s.lang)?.id;
   const lang = LANGS.find(l => l.id === cur);
-  // A repo's pair lists only the languages and frameworks the repo has pairs in
-  const gh = !lesson && p.examples[exampleOf(active)]?.github;
-  const offered = gh && new Set(githubPairs().filter(x => x.gh.repo === gh.repo).map(x => `${langOfPair(x.gh).id}/${x.gh.framework}`));
   drawChip($id('setupPop').parentElement, {
     lang, fw: (lesson ? CODE_MODES.python.frameworks : p.frameworks).find(f => f.id === s.framework),
     pick: (l, f) => ({
@@ -445,15 +443,14 @@ function drawSwitches(){
       kept: f.id === session(l.mode).framework,
       off: lesson ? 'Lessons are in Python and pytest'
         : !writtenFor(exampleOf(active), f.id, l.mode) && `Not written for ${f.label}`,
-      hidden: !!offered && !offered.has(`${l.id}/${f.id}`),
     }),
   });
 }
 const fits = writtenFor;
 // A file's name on top of its panel, a link to its source when it has one
-function fileName(el, name, url){
-  if (!url) return el.replaceChildren(name);
-  const a = Object.assign(document.createElement('a'), { href: url, target: '_blank', rel: 'noopener', textContent: name, title: 'Open on GitHub' });
+function fileName(el, name, url, title = 'Open on GitHub'){
+  if (!url){ el.textContent = name; return; }
+  const a = Object.assign(document.createElement('a'), { href: url, target: '_blank', rel: 'noopener', textContent: name, title });
   el.replaceChildren(a);
 }
 // Put the example, in the framework and language chosen, into the editors.
@@ -468,6 +465,9 @@ function show(){
     if (gh.lang !== 'python' && s.lang !== gh.lang) return switchTo({ lang: gh.lang });
     if (s.framework !== gh.framework) return switchTo({ framework: gh.framework });
   }
+  // A file saved from New (code/saved.js) opens in the language it was saved in
+  const sv = P().examples[id]?.saved;
+  if (sv && sv.lang !== 'python' && s.lang !== sv.lang) return switchTo({ lang: sv.lang });
   if (!fits(id, s.framework)) return switchTo({ framework: P().frameworks.find(f => fits(id, f.id)).id });
   const chosen = { id, lang: s.lang, framework: s.framework, create: creating };
   s.want = chosen;
@@ -494,8 +494,10 @@ function show(){
     const from = P().examples[id]?.installed ? SOURCES[id] : gh && { code: [gh.url('code')], tests: [gh.url('tests')] };
     fileName($id('codeFile'), P().examples[id]?.installed ? installedName(P().examples[id].installed) : f.code, from?.code[0]);
     fileName($id('codeTestsFile'), f.tests, from?.tests[0]);
-    // the example's group, as a site's category is shown in the end-to-end modes
-    $id('codeCat').textContent = P().examples[id]?.group ?? '';
+    // the example's group, as a site's category is shown in the end-to-end modes;
+    // a GitHub pair's is its repo, a link to it
+    fileName($id('codeCat'), P().examples[id]?.group ?? '', gh && `https://github.com/${gh.repo}`, 'Open the repo on GitHub');
+    if (gh) $id('codeCat').firstChild.insertAdjacentHTML('afterbegin', repoIcon(gh.avatar));
     tests = []; collectError = null; folded.clear(); runIds = null; tally.clear();
     clearConsole(); readTests(); setCoverage(null);
     resetMutation();
@@ -527,7 +529,8 @@ function switchTo(change){
   stopCodeTests(); stash();
   const was = s[k];
   s[k] = v;
-  if (k === 'lang' ? intoLang(active, v) : intoFramework(active, was, v)) document.dispatchEvent(new CustomEvent('livetest:code-example'));
+  // A language changes what the picker lists (a GitHub pair's, a saved file's), so it is always told
+  if (k === 'lang' ? (intoLang(active, v), true) : intoFramework(active, was, v)) document.dispatchEvent(new CustomEvent('livetest:code-example'));
   syncUrl();                         // both are written in the link
   if (P().fresh){ s.versions = null; drop(); boot(); }
   else if (s.ready) setState(label());
@@ -535,10 +538,11 @@ function switchTo(change){
 }
 // A GitHub pair is in one language: choosing the other leaves it for its
 // twin in that language (app.test.js for app.test.ts), or the mode's first example.
-// Whether it left.
+// A saved file is too, and leaves for New. Whether it left.
 function intoLang(m, lang){
-  const id = exampleOf(m), gh = CODE_MODES[m].examples[id]?.github;
-  if (!gh || gh.lang === 'python' || gh.lang === lang) return false;
+  const id = exampleOf(m), ex = CODE_MODES[m].examples[id], own = ex?.github ?? ex?.saved;
+  if (!own || own.lang === 'python' || own.lang === lang) return false;
+  if (ex.saved){ setCodeExample(m, NEW); return true; }
   const twin = id.replace(/\.(js|ts)$/, `.${lang}`);
   setCodeExample(m, CODE_MODES[m].examples[twin] ? twin : CODE_MODES[m].ids[0]);
   return true;
@@ -589,8 +593,8 @@ export function enterCodeMode(mode){
   if (active){ stopCodeTests(); stash(); }
   // From the other language, the same example, as both modes have the same ones
   if (active && active !== m && isExample(m, exampleOf(active))) setCodeExample(m, exampleOf(active));
-  // Create writes tests to an example's names, and New has none
-  if (create && exampleOf(m) === NEW){
+  // Create writes tests to an example's names, and New has none, nor a file saved from it
+  if (create && (exampleOf(m) === NEW || isSaved(m, exampleOf(m)))){
     setCodeExample(m, CODE_MODES[m].ids[0]);
     document.dispatchEvent(new CustomEvent('livetest:code-example'));
   }

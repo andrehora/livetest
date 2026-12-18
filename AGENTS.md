@@ -103,10 +103,17 @@ steps:
 - Not from a frozen module (`posixpath`) or a stdlib package (`html`): the copy would never run, or would hide the package's other modules.
 
 **GitHub repo** (unit modes only; `code/github.js`, `code/repo.js`):
-- The bar's Open, with no repo open in the language, takes `owner/name`; the picker then lists the repo's pairs. Its pairs are `<app>.py` + `test_<app>.py`, and `<app>.js|ts` + `<app>.test|spec.js|ts`; an unpaired test file is skipped.
+- The bar's Open, with no repo open, takes `owner/name`; the picker then lists the pairs of every repo open, in every language. Choosing one switches to its language and framework; the setup chip is locked meanwhile. Its pairs are `<app>.py` + `test_<app>.py`, and `<app>.js|ts` + `<app>.test|spec.js|ts`; an unpaired test file is skipped.
 - Each pair is an example in a group named after the repo, shown as its test file's path, and linked as `#python#pytest#github:owner/repo:tests/test_app.py`.
 - The framework comes from the test file's contents, not its suffix. Its imports of the code are pointed at the flat file beside it.
+- The picker sorts a repo's pairs by Name (test file name, then path) or Tests (most first).
 - Kept for the tab's session only (`:github`), and not in All examples.
+
+**Saved file** (unit modes only; `code/saved.js`):
+- New's Save, beside the picker, names the code and tests on screen; they become a saved file, linked as `#python#pytest#saved:bank`.
+- New's picker lists only the saved files, in the language on screen. Its New file starts another, blank. New is a source, as Examples: it goes back to the file last shown there.
+- Kept in its language and framework, with New's file names. Every edit is stored as you type; Delete (its button) asks first.
+- Not in All examples, and not in Create.
 
 **Practice lesson:**
 - Same idea as its example, different code. Small: one idea, no nested functions, no comments in the code.
@@ -138,12 +145,13 @@ Some example tests are smelly on purpose, with no comment saying so (`smells.tes
 
 ## Storage
 
-- Keys: `live-test-runner` and `:create`, `:history`, `:status`, `:site-keys`, `:progress`, `:layout`, `:theme`; and `:github` in sessionStorage.
+- Keys: `live-test-runner` and `:create`, `:history`, `:status`, `:site-keys`, `:progress`, `:saved`, `:layout`, `:theme`; and `:github` in sessionStorage.
 - `:github` holds the GitHub repos opened this session and the files fetched (`code/github.js`), so a reload keeps them.
 - `:progress` holds only each code example's and lesson's last run, pass or fail (`code/progress.js`), never a score.
 - Always `try/catch`.
-- Never store the catalog, scores, mutation results, edited markup or code edits.
-- Reset clears all keys except layout, theme and mode.
+- `:saved` holds the files saved from New (`code/saved.js`), their code and tests.
+- Never store the catalog, scores, mutation results, edited markup or code edits, except a saved file's.
+- Reset clears all keys except layout, theme and mode: saved files too.
 
 ## Limits
 

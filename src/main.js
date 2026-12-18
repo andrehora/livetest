@@ -29,6 +29,7 @@ import './code/compare.js';    // the code modes' tests, large and side by side
 import './guide.js';           // how to write a test, from each Tests panel's ?
 import './menu.js';           // the app bar's menu: the theme, a link and Reset
 import { forgetRepos, restoreRepos } from './code/github.js';   // and the bar's GitHub
+import { deleteAllSaved, deleteSaved, restoreSaved, saveNew, savedFiles } from './code/saved.js';   // and New's Save
 import { setTheme, theme } from './theme.js';
 
 /* ---------- Wiring ---------- */
@@ -83,6 +84,7 @@ async function resetAll(){
   try { for (const k of [STORE, CREATE, SITE_KEYS, HIST, STATUS]) localStorage.removeItem(k); } catch {}
   clearProgress();                   // the guided path starts over
   forgetRepos();                     // and the GitHub repos kept for the session
+  deleteAllSaved();                  // and the files saved from New
   resetCodeModes();                  // and the code modes' files back as they ship
   specEl.value = mode === 'create' ? await createSkeleton(site) : await exampleTests(site);
   errorEl.textContent = ''; summaryEl.textContent = ''; summaryEl.className = ''; setProgress(null);
@@ -128,6 +130,8 @@ $id('resetSpec').addEventListener('click', async () => {
 // no hash the page opens home
 // The GitHub repos opened earlier in the session, before the link, which may name one of their pairs
 restoreRepos();
+// and the files saved from New, which it may name too
+restoreSaved();
 holdLink();                 // a repo's link stays as typed while it loads
 const linked = siteFromHash(), opening = linkedMode(), linkedCodeExample = codeExampleFromHash(), bootHash = location.hash;
 if (linked) setEditorSite(linked);
@@ -166,6 +170,7 @@ window.livetest = {
   html: { markup: () => htmlEdit.value, apply: applyHtml, edited: () => htmlDirty() },
   code: { select: selectExample, framework: setFramework, lang: setLang, state: codeState, run: runCodeTests },
   progress,
+  saved: { list: savedFiles, save: saveNew, remove: deleteSaved, removeAll: deleteAllSaved },
   query
 };
 // Booted: in a frame (a LiveTest site), the catalog reads the page from now

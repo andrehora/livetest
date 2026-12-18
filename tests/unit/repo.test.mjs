@@ -5,7 +5,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { load } from './env.mjs';
 
-const { detectFramework, githubId, isGithubId, pairFiles, parseRepo, repoOfId, rewriteImports } = await load('src/code/repo.js');
+const { detectFramework, githubId, isGithubId, pairFiles, parseRepo, repoIcon, repoOfId, rewriteImports } = await load('src/code/repo.js');
 const { githubFromHash } = await load('src/share.js');
 
 /* ---------- What is typed ---------- */
@@ -51,8 +51,8 @@ test('a Python test file pairs with its code by name', () => {
 
 test('a JS or TS test file pairs with its code, .test or .spec alike', () => {
   assert.deepEqual(pairFiles(['lib/cart.js', 'test/cart.test.js', 'src/math.ts', 'src/math.spec.ts']), [
-    { lang: 'ts', code: 'src/math.ts', tests: 'src/math.spec.ts' },
-    { lang: 'js', code: 'lib/cart.js', tests: 'test/cart.test.js' }
+    { lang: 'js', code: 'lib/cart.js', tests: 'test/cart.test.js' },
+    { lang: 'ts', code: 'src/math.ts', tests: 'src/math.spec.ts' }
   ]);
 });
 
@@ -74,9 +74,9 @@ test('installed, built and hidden folders are skipped', () => {
   assert.deepEqual(pairFiles(paths), []);
 });
 
-test('pairs come sorted by their test file', () => {
-  const tests = pairFiles(['b.py', 'a.py', 'tests/test_b.py', 'tests/test_a.py']).map(p => p.tests);
-  assert.deepEqual(tests, ['tests/test_a.py', 'tests/test_b.py']);
+test('pairs come sorted by their test file name, then path', () => {
+  const tests = pairFiles(['b.py', 'a.py', 'c.py', 'tests/test_b.py', 'tests/test_a.py', 'a/test_c.py', 'z/test_a.py']).map(p => p.tests);
+  assert.deepEqual(tests, ['tests/test_a.py', 'z/test_a.py', 'tests/test_b.py', 'a/test_c.py']);
 });
 
 /* ---------- The framework ---------- */
@@ -153,4 +153,13 @@ test('a link can name a GitHub repo alone, with or without a framework', () => {
   assert.deepEqual(githubFromHash('#python#github:TheAlgorithms/Python'), { repo: 'TheAlgorithms/Python', id: null });
   assert.deepEqual(githubFromHash('#typescript#jasmine#github:TheAlgorithms/TypeScript'), { repo: 'TheAlgorithms/TypeScript', id: null });
   assert.equal(githubFromHash('#e2e#github:TheAlgorithms/Python'), null);
+});
+
+/* ---------- Its mark ---------- */
+
+test("a repo's mark is its owner's picture, else GitHub's", () => {
+  const pic = 'data:image/png;base64,iVBORw0KGgo=';
+  assert.equal(repoIcon(pic), `<img class="repo-avatar" src="${pic}" alt="">`);
+  for (const none of [null, undefined, '', 'https://avatars.githubusercontent.com/u/1', 'data:image/png;base64,"><script>'])
+    assert.match(repoIcon(none), /^<svg class="i"/);
 });

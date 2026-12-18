@@ -5,6 +5,7 @@ import { coverage, coverageNote, showCode } from './coverage.js';
 import { lineRow, listGroup, listNote } from '../lists.js';
 import { setProgress } from '../ui.js';
 import { band } from '../util.js';
+import { openInfo } from '../info.js';
 
 /* ---------- Coverage: this example's, or every example's, ranked ----------
    This example by default, as in the Smells panel. It is the file on screen:
@@ -25,7 +26,8 @@ import { band } from '../util.js';
    branches } or lines null), whether every
    one was measured, and why not. Never stored. */
 export const rankEl = $id('codeRanking');
-rankEl.innerHTML = `<div class="mut-head"><button type="button" class="small ghost help-toggle" data-codecov="all" aria-pressed="false" title="Rank every example"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="6" height="6" rx="1"/><rect x="14" y="4" width="6" height="6" rx="1"/><rect x="4" y="14" width="6" height="6" rx="1"/><rect x="14" y="14" width="6" height="6" rx="1"/></svg>Measure all examples</button><span class="rank-score" aria-live="polite"></span></div>
+rankEl.innerHTML = `<div class="mut-head"><button type="button" class="small ghost help-toggle" data-codecov="all" aria-pressed="false" title="Rank every example"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="6" height="6" rx="1"/><rect x="14" y="4" width="6" height="6" rx="1"/><rect x="4" y="14" width="6" height="6" rx="1"/><rect x="14" y="14" width="6" height="6" rx="1"/></svg>Measure all examples</button><span class="rank-score" aria-live="polite"></span>
+  <button type="button" class="ghost icon-btn guide-btn mut-view" data-codecov="about" aria-haspopup="dialog" aria-label="See coverage" title="What coverage measures"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 0 1 4.9.7c0 1.7-2.4 2.3-2.4 3.8M12 17h.01"/></svg></button></div>
   <table class="rank-table" hidden><thead><tr><th scope="col">File</th><th scope="col" data-col="lines"></th><th scope="col" data-col="branches"></th></tr></thead><tbody></tbody></table><div class="rank-missed"></div>`;
 const scoreEl = rankEl.querySelector('.rank-score'), tableEl = rankEl.querySelector('.rank-table'), listEl = tableEl.tBodies[0];
 const missedEl = rankEl.querySelector('.rank-missed');
@@ -58,6 +60,25 @@ function setRankView(v){
   allBox.setAttribute('aria-pressed', String(rankView === 'all'));
   listRanking();
 }
+// See coverage: what the two scores mean, in a dialog
+const ABOUT = `<section class="guide-sec">
+<h3>Line coverage</h3>
+<p>The share of the code's lines that ran while the tests ran.</p>
+<p>A line that never ran was never checked: a bug in it goes unseen.</p>
+</section>
+<section class="guide-sec">
+<h3>Branch coverage</h3>
+<p>An <code>if</code> can be true or false. Branch coverage checks that the tests tried both.</p>
+</section>
+<section class="guide-sec">
+<h3>100% is not enough</h3>
+<p>Coverage says what ran, not what was checked. A test with no assertion still covers lines. Mutation shows whether your tests notice when the code changes.</p>
+</section>`;
+rankEl.querySelector('[data-codecov="about"]').addEventListener('click', () => {
+  const div = document.createElement('div');
+  div.innerHTML = ABOUT;
+  openInfo('Line and branch coverage', div);
+});
 const allBox = rankEl.querySelector('[data-codecov="all"]');
 allBox.addEventListener('click', () => setRankView(rankView === 'all' ? 'file' : 'all'));
 export let ranked = null;

@@ -20,7 +20,7 @@ steps:
 
 test: Opens the framework basics
 steps:
-  - click: { role: button, name: Framework basics }
+  - click: { role: button, name: Testing framework basics }
   - expectText: Write a test
   - click: { role: button, name: Close }
   - expectNoText: Write a test

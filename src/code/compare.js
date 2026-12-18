@@ -9,8 +9,9 @@ import { differs, termsIn, used } from './terms.js';
 import { CODE_MODES, LANGS, NEW, S, active, exampleOf, key, sessions, testsEd, writtenFor } from './core.js';
 
 // Whether a side `c` has tests for example `id` in framework `fw`. A GitHub
-// repo's pair (code/github.js) is one file, in its own mode and language.
-const ghOf = id => CODE_MODES[active]?.examples[id]?.github;
+// repo's pair (code/github.js) is one file, in its own mode and language, and
+// so is a file saved from New (code/saved.js).
+const ghOf = id => CODE_MODES[active]?.examples[id]?.github ?? CODE_MODES[active]?.examples[id]?.saved;
 const hasIn = (id, c, fw) => {
   if (id === NEW) return true;
   const gh = ghOf(id);

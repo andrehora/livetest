@@ -2,7 +2,7 @@
 // modules, run in the browser. The frameworks are the app's own (vendor/), but
 // the TypeScript compiler comes from cdnjs, so the TS tests need network access.
 import { test, expect } from '@playwright/test';
-import { CODE_LOAD as LOAD, allPassed, codeReady, codeRun as run, openApp, setMode, steadyCodeIds, chooseSetup } from './app.mjs';
+import { CODE_LOAD as LOAD, allPassed, codeReady, codeRun as run, openApp, setMode, steadyCodeIds, chooseSetup, unfold } from './app.mjs';
 
 // The Tests panel's "+" menu: Import, Test, Equals, Before, …
 const add = async (page, name) => {
@@ -98,7 +98,7 @@ test.describe('JS/TS mode', () => {
     await expect(dlg.locator('.picker #prevSite')).toBeVisible();
     await expect(dlg.locator('.picker #nextSite')).toBeVisible();
     await dlg.locator('#siteBtn').click();
-    await page.click('#tabs .tab[data-site="stack"]');
+    await (await unfold(page.locator('#tabs .tab[data-site="stack"]'))).click();
     await expect(mine.locator('.code-file')).toHaveText('test_stack.py');
     await expect(mine.locator('.cmp-code')).toContainText('@pytest.fixture');
     await expect(page.locator('#siteName')).toHaveText('Stack');
@@ -561,7 +561,7 @@ describe("Mine", () => {
   test('the ? opens Mocha\'s basics, Chai\'s checks among them', async ({ page }) => {
     const { errors } = await openApp(page, { hash: '#javascript#mocha#stack' });
     await page.click('#guideBtn');
-    const dlg = page.getByRole('dialog', { name: 'Framework basics' });
+    const dlg = page.getByRole('dialog', { name: 'Testing framework basics' });
     await expect(dlg.getByRole('tab', { name: 'Mocha' })).toHaveAttribute('aria-selected', 'true');
     await expect(dlg.getByRole('link', { name: 'Hooks' })).toHaveAttribute('href', 'https://mochajs.org/features/hooks/');
     await expect(dlg.getByRole('tabpanel')).toContainText('to.include');
@@ -626,6 +626,36 @@ describe("Mine", () => {
     await ready(page);
     await run(page);
     await expect(page.locator('#codeResults')).toContainText('handles 2');
+    expect(errors).toEqual([]);
+  });
+
+  test('a file saved from New in TypeScript is listed in TypeScript alone', async ({ page }) => {
+    const { errors } = await openApp(page, { mode: 'javascript' });
+    await chooseSetup(page, { lang: 'ts' });
+    await page.click('#srcNew');
+    await page.locator('#codeEd textarea').fill('export const twice = (n: number): number => n * 2;\n');
+    await page.click('#saveFile');
+    await page.fill('#saveInput', 'Twice');
+    await page.click('#saveOk');
+    await expect(page.locator('#siteName')).toHaveText('Twice');
+    await expect(page.locator('#codeFile')).toHaveText('new.ts');
+    expect(new URL(page.url()).hash).toBe('#typescript#jasmine#saved:twice');
+    // JavaScript leaves it for New, whose list has nothing in JavaScript
+    await chooseSetup(page, { lang: 'js' });
+    await expect(page.locator('#siteName')).toHaveText('New');
+    await expect(page.locator('#siteCount')).toHaveText('No saved files yet.');
+    // A name is taken only in its own language's list
+    await page.click('#saveFile');
+    await page.fill('#saveInput', 'Twice');
+    await page.click('#saveOk');
+    await expect(page.locator('#siteName')).toHaveText('Twice');
+    await expect(page.locator('#codeFile')).toHaveText('new.js');
+    expect(new URL(page.url()).hash).toBe('#javascript#jasmine#saved:twice-2');
+    await chooseSetup(page, { lang: 'ts' });
+    await page.click('#srcNew');
+    await page.click('#nextSite');
+    await expect(page.locator('#siteName')).toHaveText('Twice');
+    await expect(page.locator('#codeEd textarea')).toHaveValue(/twice/);
     expect(errors).toEqual([]);
   });
 });

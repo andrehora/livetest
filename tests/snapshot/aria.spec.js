@@ -196,8 +196,8 @@ test('unit mode offers language, framework and its extra tabs', async ({ page })
 test('framework basics offers each framework and each idea as a tab', async ({ page }) => {
   await openApp(page, { hash: '#python#pytest#calculator' });
   await page.click('#guideBtn');
-  await expect(page.getByRole('dialog', { name: 'Framework basics' })).toMatchAriaSnapshot(`
-    - heading "Framework basics" [level=2]
+  await expect(page.getByRole('dialog', { name: 'Testing framework basics' })).toMatchAriaSnapshot(`
+    - heading "Testing framework basics" [level=2]
     - button "Close"
     - tablist "Framework":
       - tab "pytest" [selected]
@@ -217,11 +217,11 @@ test('framework basics offers each framework and each idea as a tab', async ({ p
   `);
 });
 
-test('YAML test basics names each idea, with no tabs', async ({ page }) => {
+test('E2E testing basics names each idea, with no tabs', async ({ page }) => {
   await openApp(page, { site: 'login' });
   await page.click('#guideBtn');
-  await expect(page.getByRole('dialog', { name: 'YAML test basics' })).toMatchAriaSnapshot(`
-    - heading "YAML test basics" [level=2]
+  await expect(page.getByRole('dialog', { name: 'E2E testing basics' })).toMatchAriaSnapshot(`
+    - heading "E2E testing basics" [level=2]
     - button "Close"
     - heading "1. Write a test" [level=3]
     - heading "2. Find an element" [level=3]

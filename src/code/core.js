@@ -83,6 +83,8 @@ export const rt = (m = active) => { const r = CODE_MODES[m].runtime; return type
 export const NEW = 'new';
 // Practice has no New: its lessons are the point, and New leaves a lesson for Python
 export const isExample = (m, id) => !!CODE_MODES[m].examples[id] || (id === NEW && !CODE_MODES[m].practice);
+// A file saved from New (code/saved.js): listed under New, kept in storage
+export const isSaved = (m, id) => !!CODE_MODES[m]?.examples[id]?.saved;
 export const exampleOf = (m = mode) => codeExample[codeModeOf(m)] ?? CODE_MODES[codeModeOf(m)].ids[0];
 export const files = () => P().files(exampleOf(active), S().framework, S().lang);
 /* ---------- Tools: the optional parts of the panels ----------
@@ -108,8 +110,8 @@ export function shows(tool){
 // Whether example `id` of code mode `m` (the one on screen) has tests in framework `fw`; New is written in any
 export const writtenFor = (id, fw, m = active) => id === NEW || !CODE_MODES[m].examples[id]?.frameworks || CODE_MODES[m].examples[id].frameworks.includes(fw);
 // The examples of the mode on screen written for the framework chosen: what All examples reads
-// (a GitHub repo's pairs are not among them: they are no example's to compare)
-export const idsInFramework = () => P().ids.filter(id => !P().examples[id].github && writtenFor(id, S().framework));
+// (a GitHub repo's pairs and the files saved from New are not among them: they are no example's to compare)
+export const idsInFramework = () => P().ids.filter(id => !P().examples[id].github && !P().examples[id].saved && writtenFor(id, S().framework));
 // The framework an example opens in when nothing says otherwise: the first it is written for
 export const ownFramework = (m, id) => CODE_MODES[m].examples[id]?.github?.framework
   ?? CODE_MODES[m].frameworks.find(f => writtenFor(id, f.id, m)).id;
@@ -131,16 +133,19 @@ export const langOfPair = gh => LANGS.find(l => (l.lang ?? 'python') === gh.lang
 // Every pair of the repos opened, in both modes, in the order they were added: { m, id, gh }
 export const githubPairs = () => ['python', 'javascript'].flatMap(m => (CODE_MODES[m]?.ids ?? [])
   .filter(id => CODE_MODES[m].examples[id].github).map(id => ({ m, id, gh: CODE_MODES[m].examples[id].github })));
+// (a file saved from New too: it is in the language it was saved in)
 export const inLang = (m, id) => {
-  const gh = CODE_MODES[m]?.examples[id]?.github;
-  return !gh || gh.lang === 'python' || gh.lang === session(m).lang;
+  const ex = CODE_MODES[m]?.examples[id], own = ex?.github ?? ex?.saved;
+  return !own || own.lang === 'python' || own.lang === session(m).lang;
 };
 export function addExamples(m, entries){
   const p = CODE_MODES[m];
   if (!p.ownFiles){
     p.ownFiles = p.files;
     p.files = (id, ...rest) => {
-      const gh = p.examples[id]?.github;
+      const gh = p.examples[id]?.github, sv = p.examples[id]?.saved;
+      // A saved file keeps New's names, so the imports written in it still work
+      if (sv) return p.ownFiles(NEW, rest[0], sv.lang);
       return gh ? { code: base(gh.code), tests: base(gh.tests) } : p.ownFiles(id, ...rest);
     };
   }
@@ -149,6 +154,12 @@ export function addExamples(m, entries){
     p.examples[id] = entry;
     p.ids.push(id);
   }
+}
+export function removeExample(m, id){
+  const p = CODE_MODES[m];
+  delete p.examples[id];
+  const i = p.ids.indexOf(id);
+  if (i >= 0) p.ids.splice(i, 1);
 }
 
 /* ---------- What the runtime says, and what a job asks it ----------
@@ -238,8 +249,9 @@ export const key = ({ id, lang, framework, create }, which) => (which === 'code'
 // tests in the framework chosen, unless `fw` names another
 export async function shipped(id, which, fw = S().framework){
   if (id === NEW) return '';
-  const gh = P().examples[id]?.github;
+  const gh = P().examples[id]?.github, sv = P().examples[id]?.saved;
   if (gh) return gh.load(which === 'code' ? 'code' : 'tests');
+  if (sv) return sv.load(which === 'code' ? 'code' : 'tests');
   const s = S(), f = P().files(id, fw, s.lang);
   // A lesson whose answer is the code fixed ships it beside the code
   const fixed = which === 'answer' && P().examples[id]?.answer === 'code';

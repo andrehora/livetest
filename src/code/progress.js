@@ -7,7 +7,8 @@ import { mode } from '../state.js';
    met its goals (code/practice.js). Kept by id alone, no scores. The picker
    shows a green ✓ or a red ✕. Python and JS/TS have the same examples, so the
    mark is the example's, in either. Reset clears it. A GitHub repo's pair
-   (code/github.js) keeps its mark until a reload: it is never stored.       */
+   (code/github.js) keeps its mark until a reload: it is never stored. A file
+   saved from New (code/saved.js) keeps it as long as the file is kept.     */
 export const PROGRESS = 'live-test-runner:progress';
 const status = {};
 try {
@@ -21,9 +22,18 @@ export function setStatus(id, ok){
   const s = ok ? 'pass' : 'fail';
   if (status[id] === s) return;
   status[id] = s;
+  write();
+}
+const write = () => {
   const kept = Object.fromEntries(Object.entries(status).filter(([k]) => !k.startsWith('github:')));
   try { localStorage.setItem(PROGRESS, JSON.stringify({ status: kept })); } catch {}
   document.dispatchEvent(new CustomEvent('livetest:progress'));
+};
+// A file saved from New, deleted, takes its mark with it (code/saved.js)
+export function forgetStatus(id){
+  if (!(id in status)) return;
+  delete status[id];
+  write();
 }
 export function clearProgress(){
   for (const id of Object.keys(status)) delete status[id];

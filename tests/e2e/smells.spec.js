@@ -115,19 +115,17 @@ test.describe('Test smells', () => {
     expect(errors).toEqual([]);
   });
 
-  // See smells lists only the smells looked for, each with what it means
+  // See smells opens a dialog of only the smells looked for, each with what it means
   test('See smells lists every smell and what it means', async ({ page }) => {
     const { errors } = await openApp(page, { site: SITE, tab: 'smells' });
+    const info = page.getByRole('dialog', { name: 'Test smells' });
     await page.click('[data-smellview="catalog"]');
-    await expect(page.locator('[data-smellview="catalog"]')).toHaveAttribute('aria-pressed', 'true');
-    await expect(page.locator('#smells .smell-cat tbody tr')).toHaveCount(4);
-    await expect(page.locator('#smells .smell-cat tr[data-smell="unknown-test"] td').first()).toHaveText('Unknown Test');
-    await expect(page.locator('[data-smellview="all"]')).toBeHidden();
-    await expect(score(page)).toHaveText('');
-    await page.click('[data-smellview="catalog"]');
-    await expect(page.locator('[data-smellview="catalog"]')).toHaveAttribute('aria-pressed', 'false');
+    await expect(info.locator('.smell-cat tbody tr')).toHaveCount(4);
+    await expect(info.locator('.smell-cat tr[data-smell="unknown-test"] td').first()).toHaveText('Unknown Test');
+    await page.keyboard.press('Escape');
+    await expect(info).toBeHidden();
+    await expect(page.locator('[data-smellview="catalog"]')).toBeFocused();
     await expect(page.locator('#smells .list-note')).toHaveText('Nothing to report.');
-    await expect(page.locator('[data-smellview="all"]')).toBeVisible();
     expect(errors).toEqual([]);
   });
 

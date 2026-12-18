@@ -8,6 +8,7 @@ import { selectSite } from '../picker.js';
 import { testsFor } from './sites.js';
 import { editorSite } from '../state.js';
 import { plural } from '../util.js';
+import { openInfo } from '../info.js';
 
 /* ---------- Test smells: what is wrong with the tests themselves ----------
 
@@ -224,14 +225,8 @@ export function setSmellView(v){
   renderSmells();
 }
 allBox.addEventListener('click', () => setSmellView(view === 'all' ? 'file' : 'all'));
-// See smells: only the smells looked for, each with its sentence
-const seeBox = document.querySelector('[data-smellview="catalog"]');
-seeBox.addEventListener('click', () => {
-  const on = seeBox.getAttribute('aria-pressed') !== 'true';
-  seeBox.setAttribute('aria-pressed', String(on));
-  allBox.hidden = on;
-  renderSmells();
-});
+// See smells: a dialog of only the smells looked for, each with its sentence
+document.querySelector('[data-smellview="catalog"]').addEventListener('click', () => openInfo('Test smells', smellTable(SMELLS)));
 // The scan is what the All examples tab lists, and it finishes after the tab has
 // opened. It says so rather than being reached into from here.
 document.addEventListener('livetest:smelly', () => { if (view === 'all') renderSmells(); });
@@ -241,10 +236,7 @@ export function renderSmells(){
   rescanEditor(r);
   const top = smellsEl.scrollTop;
   smellsEl.innerHTML = '';
-  if (seeBox.getAttribute('aria-pressed') === 'true'){
-    smellPanel.dataset.band = ''; smellScore.textContent = '';
-    smellsEl.appendChild(smellTable(SMELLS));
-  } else if (view === 'all') renderAll(); else renderFile(r);
+  if (view === 'all') renderAll(); else renderFile(r);
   smellsEl.scrollTop = top;
 }
 

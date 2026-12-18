@@ -4,7 +4,7 @@ import { reclamp } from './layout.js';
 import { chooseFramework, chooseLang, enterCodeMode, leaveCodeMode, selectExample, setCodeView } from './code/code.js';
 import { LESSON_OF } from '../examples/practice.js';
 import { resultsTab, setResultsTab } from './html/results.js';
-import { CODE_MODES, LANGS, githubPairs, isCodeMode, isCodeCreate, isPractice, codeModeOf, exampleOf, langOfPair } from './code/core.js';
+import { CODE_MODES, LANGS, isCodeMode, isCodeCreate, isPractice, codeModeOf, exampleOf } from './code/core.js';
 import { syncUrl } from './share.js';
 import { mode, setAppMode, setCodeExample } from './state.js';
 
@@ -119,16 +119,21 @@ function syncPracticeTab(){
   practiceTab.title = lesson ? 'Practise this idea on new code' : 'No lesson for this example yet';
 }
 document.addEventListener('livetest:code-example', syncPracticeTab);
-// A lesson is Python and pytest: the language chip waits, as Open large does
-function syncPractice(){
-  const on = isPractice(mode);
-  for (const el of LESSON_LOCKS()) el.disabled = on;
+// A lesson is Python and pytest: the language chip waits, as Open large does.
+// A repo's pair is in its own language and framework: the chip waits too, and
+// the picker, which lists the pairs in every language, changes them (picker.js)
+function syncLocks(){
+  const on = isPractice(mode), m = codeModeOf(mode);
+  const pair = !on && !!m && !!CODE_MODES[m].examples[exampleOf(m)]?.github;
+  document.getElementById('setupBtn').disabled = on || pair;
+  document.getElementById('codeTestsOpen').disabled = on;
   const chip = document.querySelector('.appbar .code-switches');
-  if (on) chip.title = LEAVE; else chip.removeAttribute('title');
+  if (on || pair) chip.title = on ? LEAVE : PAIR; else chip.removeAttribute('title');
 }
 export const LEAVE = 'Lessons are in Python and pytest';
-const LESSON_LOCKS = () => ['setupBtn', 'codeTestsOpen'].map(id => document.getElementById(id));
-document.addEventListener('livetest:mode', () => { syncPractice(); syncPracticeTab(); });
+const PAIR = 'Set by the test file. Choose another in the picker';
+document.addEventListener('livetest:mode', () => { syncLocks(); syncPracticeTab(); });
+document.addEventListener('livetest:code-example', syncLocks);
 document.querySelectorAll('.area-seg [data-area]')
   .forEach(b => b.addEventListener('click', () => {
     const area = b.dataset.area;
@@ -143,18 +148,11 @@ function openPair(m, id){
   selectExample(id);
 }
 document.addEventListener('livetest:open-pair', e => openPair(e.detail.mode, e.detail.example));
-// A row of the setup chip's list: its language and framework at once. With a
-// repo's pair showing, the rows are the repo's: one opens its first pair there
+// A row of the setup chip's list: its language and framework at once
 document.getElementById('setupList').addEventListener('click', e => {
   const row = e.target.closest('[data-lang][data-fw]');
   const l = LANGS.find(x => x.id === row?.dataset.lang);
   if (!l) return;
-  const m = codeModeOf(mode), gh = m && !isPractice(mode) && CODE_MODES[m].examples[exampleOf(m)]?.github;
-  if (gh){
-    if (langOfPair(gh).id === l.id && gh.framework === row.dataset.fw) return;
-    const to = githubPairs().find(x => x.gh.repo === gh.repo && langOfPair(x.gh).id === l.id && x.gh.framework === row.dataset.fw);
-    if (to) return openPair(to.m, to.id);
-  }
   if (l.lang) chooseLang(l.mode, l.lang);
   chooseFramework(l.mode, row.dataset.fw);
   go(modeFor(l.mode, side));
