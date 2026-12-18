@@ -13,17 +13,15 @@ Buildless ES modules. Serve with `npm run serve` (http://localhost:4173).
 ```sh
 npm install && npx playwright install chromium   # once
 npm run test:unit                    # fast, jsdom
-npm run test:e2e                     # must be green (includes snapshots)
-npm run test:snapshot                # ARIA snapshots only
+npm run test:e2e                     # must be green
 npm run lint && npm run lint:css     # must be clean
 ```
 
 - Pure logic → `tests/unit/`. Needs a browser → `tests/e2e/`. Never both.
-- ARIA snapshots → `tests/snapshot/`: one region each, inline, only the children that matter, regex for times and counts.
-- UI change on purpose → `npm run test:snapshot:update`, then read the diff.
 - Unit: import with `await load(...)` (`tests/unit/env.mjs`). No layout; call `flushFrames()` for rAF.
 - Layout change → take a screenshot. The desktop page never scrolls.
 - New action, exporter rule, smell or example → add a test.
+- The API examples' services answer the e2e tests from `tests/e2e/apis.har` (`openApp`); a request not in it fails at once. New or changed API example → record again: `LIVETEST_RECORD_APIS=1 npx playwright test python.spec.js -g "mutations run on every example"`.
 
 ## Layout
 
@@ -34,7 +32,7 @@ src/code/       Unit modes; python/ and js/ hold each profile and worker
 examples/html/  One site per folder + examples.js manifest
 examples/python/, examples/javascript/, examples/code.js   Unit examples
 examples/practice/python/, examples/practice.js              Practice lessons
-tests/          unit/, e2e/, snapshot/, server.mjs
+tests/          unit/, e2e/, server.mjs
 vendor/         Libraries the app serves itself; written by update.mjs
 ```
 
@@ -113,7 +111,7 @@ steps:
 - New's Save, beside the picker, names the code and tests on screen; they become a saved file, linked as `#python#pytest#saved:bank`.
 - New's picker lists only the saved files, in the language on screen. Its New file starts another, blank. New is a source, as Examples: it goes back to the file last shown there.
 - Kept in its language and framework, with New's file names. Every edit is stored as you type; Delete (its button) asks first.
-- Share (top bar, beside Delete; on a GitHub pair too, with the pair's file names) copies a link with its name, code and tests, compressed (`#python#pytest#saved:bank#<data>`), built only on the click. Opening it saves the file there (same code and tests: the same file; a taken name: "Bank 2"), then shows the short link.
+- Export (top bar, beside Delete; on a GitHub pair too, with the pair's file names) copies a link with its name, code and tests, compressed (`#python#pytest#saved:bank#<data>`), built only on the click. Opening it saves the file there (same code and tests: the same file; a taken name: "Bank 2"), then shows the short link.
 - Not in All examples, and not in Create.
 
 **Practice lesson:**

@@ -1346,7 +1346,7 @@ class MyTest(unittest.TestCase):
     // The top bar's link, on a saved file only, builds it on the click; the address keeps the short one
     const share = page.locator('#shareFile');
     await expect(share).toBeVisible();
-    await expect(share).toHaveAccessibleName('Share');
+    await expect(share).toHaveAccessibleName('Export');
     await share.click();
     await expect(page.locator('#toast')).toHaveText('Link copied! Anyone who opens it gets this file.');
     const link = await page.evaluate(() => navigator.clipboard.readText());

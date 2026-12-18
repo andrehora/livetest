@@ -153,6 +153,7 @@ svg.i{width:16px;height:16px;flex:none;stroke:currentColor;fill:none;stroke-widt
 /* New's Save, a saved file's Delete, beside the picker; its dialog (code/saved.js) */
 .save-btn{flex:none;padding:0;width:var(--tap)}
 .save-btn svg.i{width:18px;height:18px}
+.share-btn{width:auto;gap:6px;padding:0 10px;font-size:var(--btn-font)}
 .save-head{margin:0 auto 0 0;font-size:var(--btn-font)}
 .save-text{margin:0;color:var(--muted);font-size:var(--small-font)}
 .save-text:empty{display:none}

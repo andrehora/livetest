@@ -67,7 +67,22 @@ export async function siteName(id){
 // Loads the app and starts collecting errors from the page that hosts it.
 // The iframe's own errors are collected by the app and surfaced as warnings.
 // Home is Python, so the sites are opened in Explore unless a test names a link.
+// The services the API examples call (todo-api, currency-api, product-editor)
+// answer from a recording, so no test waits on the network: a mutant's request
+// the recording lacks fails at once, as a service would refuse it, instead of
+// waiting out its timeout. LIVETEST_RECORD_APIS=1 records it again, from the
+// real services, as the tests ask.
+const APIS = /^https:\/\/(jsonplaceholder\.typicode\.com|dummyjson\.com|api\.frankfurter\.dev)\//;
+const recorded = new WeakSet();
+async function replayApis(context){
+  if (recorded.has(context)) return;
+  recorded.add(context);
+  await context.routeFromHAR(resolve(ROOT, 'tests/e2e/apis.har'), { url: APIS, notFound: 'abort',
+    update: !!process.env.LIVETEST_RECORD_APIS, updateMode: 'minimal', updateContent: 'embed' });
+}
+
 export async function openApp(page, { site, hash = '#e2e', mode, tab } = {}){
+  await replayApis(page.context());
   const errors = [];
   page.on('pageerror', e => errors.push(`pageerror: ${e.message}`));
   page.on('console', m => { if (m.type() === 'error') errors.push(`console.error: ${m.text()}`); });
