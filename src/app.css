@@ -95,7 +95,6 @@ svg.i{width:16px;height:16px;flex:none;stroke:currentColor;fill:none;stroke-widt
 .source-seg{flex:none}
 .seg.source-seg button{min-height:calc(var(--tap) - 4px);gap:6px;padding:0 10px;font-size:var(--btn-font);font-weight:600;justify-content:center}
 .source-seg svg.i{width:16px;height:16px}
-.source .repo-form{left:0;right:auto}
 /* Open another repo, at the picker list's head, after the count */
 .pop-head .repo-more{margin-left:auto;min-height:var(--small-tap);padding:0 8px;font-size:var(--small-font)}
 .repo-label{display:none}
@@ -114,11 +113,13 @@ svg.i{width:16px;height:16px;flex:none;stroke:currentColor;fill:none;stroke-widt
 .menu [role^="menuitem"] svg.i{width:17px;height:17px;color:var(--muted)}
 .menu-sep{height:1px;margin:4px 6px;background:var(--line)}
 /* A GitHub repo's name, typed into a form under the switch's GitHub */
-.repo-form{gap:8px;width:min(424px,calc(100vw - 24px));padding:var(--small-pad)}
+.repo-dlg{width:min(480px,calc(100vw - 32px))}
+.repo-form{display:grid;gap:8px;padding:var(--small-pad)}
 .repo-form label{font-weight:600}
 .repo-form input{font:inherit;font-size:var(--ctl-font);padding:var(--ctl-pad);min-height:var(--tap);border-radius:var(--small-r);border:1px solid var(--line);background:var(--panel);color:var(--ink)}
 .repo-form input[aria-invalid="true"]{border-color:var(--fail)}
-.repo-head{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.repo-head{display:flex;align-items:center;gap:4px}
+.repo-head label{margin-right:auto}
 .repo-head .icon-btn{min-height:var(--small-tap);width:var(--small-tap);padding:0}
 .repo-try{display:grid;gap:5px;margin-top:8px;color:var(--muted);font-size:var(--small-font)}
 /* Each language: its name, then its repos */

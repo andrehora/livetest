@@ -43,10 +43,10 @@ const encodePath = p => p.split('/').map(encodeURIComponent).join('/');
 
 /* ---------- Kept for the session ---------- */
 export const GITHUB = 'live-test-runner:github';
-// { v, repos: [{ repo, branch, pairs, total }], files: { "<repo>@<branch>:<path>": text } },
+// { v, repos: [{ repo, branch, pairs: [{ lang, code, tests, framework }], total }], files: { "<repo>@<branch>:<path>": text } },
 // `pairs` the ones that passed, and `files` theirs alone. What an older LiveTest kept (another `v`) is
 // left: its pairs were never run, so the repo is loaded and checked again.
-const V = 2;
+const V = 3;
 const fileKey = (repo, branch, path) => `${repo}@${branch}:${path}`;
 let kept = { v: V, repos: [], files: {} };
 try {
@@ -80,11 +80,9 @@ function entryOf(repo, branch, pair, passed = false, signal = null){
   const entry = { name: pair.tests, teaches: '', group: repo, flaky: false, frameworks: null, installed: null };
   entry.github = {
     repo, branch, ...pair,
-    framework: null,                 // known once the test file is read
-    opened: false,                   // opened once, in that framework (code.js show)
+    framework: pair.framework ?? null, // known once the test file is read
     url: which => `https://github.com/${repo}/blob/${encodePath(branch)}/${encodePath(pair[which])}`,
     load: async which => (which === 'tests' ? rewriteImports(await fetchFile('tests'), pair) : fetchFile('code')),
-    // Every framework can be chosen: choosing one goes to the pair's twin in it (code.js)
     detect: async () => {
       if (entry.github.framework) return;
       const fw = detectFramework(await fetchFile('tests'), pair.lang);
@@ -106,7 +104,7 @@ function entryOf(repo, branch, pair, passed = false, signal = null){
    too long is left out. */
 // A repo with more pairs than this is not checked: each pair is two files
 // fetched and a run, and more would take minutes
-export const MAX_PAIRS = 100;
+export const MAX_PAIRS = 500;
 // A pair whose tests run longer than this is left out: its worker is thrown away
 const TOO_LONG = { python: 30000, javascript: 10000 };
 function checker(m, fw, lang, signal){
@@ -214,7 +212,8 @@ async function fetchChecked(name, progress, signal){
   if (pairs.length > MAX_PAIRS) throw new RepoError(`${repo} has ${pairs.length} test files. LiveTest opens repos with up to ${MAX_PAIRS}. Try a smaller repo.`);
   const passed = await checkAll(repo, branch, pairs, (done, total) => progress?.(repo, done, total), signal);
   if (!passed.length) throw new RepoError(`Found ${pairs.length} ${pairs.length === 1 ? 'test file' : 'test files'} in ${repo}. None passed.`);
-  const kept1 = { repo, branch, pairs: passed.map(x => x.pair), total: pairs.length };
+  // Each with its framework, so the setup chip knows it before its files are read again
+  const kept1 = { repo, branch, pairs: passed.map(x => ({ ...x.pair, framework: x.entry.github.framework })), total: pairs.length };
   kept.repos = [...kept.repos.filter(r => r.repo !== repo), kept1];
   for (const x of passed) x.entry.github.keepFiles();
   keep();
@@ -279,12 +278,12 @@ const loadedNews = ({ repo, total, passed }) => {
 };
 const checking = (repo, done, total) => `Checking ${done} of ${total}…`;
 
-/* ---------- The form, under the bar's GitHub ----------
+/* ---------- The form, in a dialog over the page ----------
    The switch's Open opens it before a repo is open, the picker's Open
    another repo after (picker.js asks with livetest:ask-repo, and presses
    Open while it shows: livetest:repo-form); it closes back onto the
    switch's Open, or the picker that held Open another repo. */
-const form = $id('repoForm'), input = $id('repoInput');
+const dlg = $id('repoDlg'), form = $id('repoForm'), input = $id('repoInput');
 const errorEl = $id('repoError'), openBtn = $id('repoOpen'), help = $id('repoHelp'), statusEl = $id('repoStatus');
 const askers = [$id('srcGithub'), $id('repoMore')];
 let asker = askers[0];
@@ -294,7 +293,7 @@ const setError = text => {
 };
 function showForm(from){
   asker = from || askers[0];
-  form.hidden = false;
+  if (!dlg.open) dlg.showModal();
   showTry();
   document.dispatchEvent(new CustomEvent('livetest:repo-form', { detail: { open: true } }));
   setError('');
@@ -303,8 +302,8 @@ function showForm(from){
   input.select();
 }
 function hideForm(refocus){
-  if (form.hidden) return;
-  form.hidden = true;
+  if (!dlg.open) return;
+  dlg.close();
   document.dispatchEvent(new CustomEvent('livetest:repo-form', { detail: { open: false } }));
   if (refocus) asker.focus();
 }
@@ -325,15 +324,17 @@ const stopLoading = () => { busy?.abort(); };
 // Once stopped it is Open again before the click is done: the click must not submit
 openBtn.addEventListener('click', e => { if (busy){ e.preventDefault(); stopLoading(); } });
 document.addEventListener('livetest:ask-repo', ({ detail }) => showForm(detail?.from));
-$id('repoCancel').addEventListener('click', () => { stopLoading(); hideForm(true); });
+// Cancel, or the × at the top: a repo loading stops
+for (const b of ['repoCancel', 'repoClose']) $id(b).addEventListener('click', () => { stopLoading(); hideForm(true); });
 form.addEventListener('keydown', e => {
   if (e.key !== 'Escape') return;
   e.preventDefault(); e.stopPropagation();
   if (busy) stopLoading(); else hideForm(true);
 });
-document.addEventListener('pointerdown', e => {
-  if (!form.hidden && !form.contains(e.target) && !askers.some(b => b.contains(e.target)) && !help.contains(e.target)) hideForm(false);
-});
+// The browser's own Esc, should the form not have had it
+dlg.addEventListener('cancel', e => { e.preventDefault(); if (busy) stopLoading(); else hideForm(true); });
+// A click on the backdrop closes it; a repo loading goes on, and says when it is in
+dlg.addEventListener('click', e => { if (e.target === dlg) hideForm(false); });
 // The form's ?: how pairs are found and run, in a dialog over it
 $id('repoHelpBtn').addEventListener('click', () => help.showModal());
 $id('repoHelpClose').addEventListener('click', () => help.close());
@@ -382,7 +383,7 @@ form.addEventListener('submit', async e => {
   } catch (err) {
     statusEl.textContent = err instanceof Stopped ? 'Stopped. Press Open to start again.' : '';
     if (!(err instanceof Stopped)) setError(err instanceof RepoError ? err.message : 'The repo did not open. Try again.');
-    if (!form.hidden) input.focus();
+    if (dlg.open) input.focus();
   } finally { setBusy(null); }
 });
 // Only the unit modes have pairs to show

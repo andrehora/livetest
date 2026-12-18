@@ -129,7 +129,7 @@ Some example tests are smelly on purpose, with no comment saying so (`smells.tes
 - Accessible: focus rings, labels, ARIA states, keyboard, reduced motion.
 - No `scrollIntoView` in the iframe; use `scrollWithinFrame`.
 - Hash: sites are mode then site (`#e2e#login`, the first site left out). Unit is every part: language (the profile's `link`) and side, framework, example (`#python#pytest#stack`, `#typescript-create#mocha#stack`, `#python-practice#pytest#username`). Home is `/`, Python.
-- The bar, in Unit: Examples | Open | New (where the code comes from), the language and framework, then the example picker.
+- The bar, in Unit: Examples | New | Open… (where the code comes from), the language and framework, then the example picker.
 - Create, Mutation and Smells are Results tabs; Create is a mode. Practice is the last tab, and opens the example's lesson.
 - No Stop button: Run tests becomes Stop; Esc stops.
 - The picker shows each example's last whole run, green ✓ or red ✕, as for sites; a lesson passes when its goals are met.

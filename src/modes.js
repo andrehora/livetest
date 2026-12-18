@@ -4,7 +4,7 @@ import { reclamp } from './layout.js';
 import { chooseFramework, chooseLang, enterCodeMode, leaveCodeMode, selectExample, setCodeView } from './code/code.js';
 import { LESSON_OF } from '../examples/practice.js';
 import { resultsTab, setResultsTab } from './html/results.js';
-import { CODE_MODES, LANGS, isCodeMode, isCodeCreate, isPractice, codeModeOf, exampleOf } from './code/core.js';
+import { CODE_MODES, LANGS, githubPairs, isCodeMode, isCodeCreate, isPractice, codeModeOf, exampleOf, langOfPair } from './code/core.js';
 import { syncUrl } from './share.js';
 import { mode, setAppMode, setCodeExample } from './state.js';
 
@@ -38,8 +38,8 @@ import { mode, setAppMode, setCodeExample } from './state.js';
 
    **Practice**, "python-practice", is a Python example's lesson: its idea on
    new code, whose tests you finish. The Results panel's last tab, Practice,
-   opens it from its example; the bar's switch leaves it (Examples, Open… or
-   New, picker.js). The picker lists the lessons meanwhile, and the language
+   opens it from its example; the bar's switch leaves it (Examples, New or
+   Open…, picker.js). The picker lists the lessons meanwhile, and the language
    chip stays on Python and pytest. It is a code mode with a profile of its own
    (code/python/practice.js), and no Create; its Goal tab grades it
    (code/practice.js).                                                      */
@@ -135,11 +135,26 @@ document.querySelectorAll('.area-seg [data-area]')
     if (area === barOf(areaOf(mode))) return;
     go(modeFor(area === 'code' ? lastCode : 'html', side));
   }));
-// A row of the setup chip's list: its language and framework at once
+// A repo's pair, in whichever code mode it is: its language and framework
+// follow it (code.js show). Open… and the setup chip go to one (picker.js)
+// Entering the mode brings the example on screen along, so the pair is chosen after
+function openPair(m, id){
+  go(modeFor(m, side));
+  selectExample(id);
+}
+document.addEventListener('livetest:open-pair', e => openPair(e.detail.mode, e.detail.example));
+// A row of the setup chip's list: its language and framework at once. With a
+// repo's pair showing, the rows are the repo's: one opens its first pair there
 document.getElementById('setupList').addEventListener('click', e => {
   const row = e.target.closest('[data-lang][data-fw]');
   const l = LANGS.find(x => x.id === row?.dataset.lang);
   if (!l) return;
+  const m = codeModeOf(mode), gh = m && !isPractice(mode) && CODE_MODES[m].examples[exampleOf(m)]?.github;
+  if (gh){
+    if (langOfPair(gh).id === l.id && gh.framework === row.dataset.fw) return;
+    const to = githubPairs().find(x => x.gh.repo === gh.repo && langOfPair(x.gh).id === l.id && x.gh.framework === row.dataset.fw);
+    if (to) return openPair(to.m, to.id);
+  }
   if (l.lang) chooseLang(l.mode, l.lang);
   chooseFramework(l.mode, row.dataset.fw);
   go(modeFor(l.mode, side));

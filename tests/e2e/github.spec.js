@@ -81,12 +81,14 @@ test.describe('Open GitHub repo', () => {
     await codeReady(page, /^Python 3\.\d+\.\d+ · pytest/);
     expect(await codeRun(page)).toMatch(/^All 2 tests passed in [\d.]+s$/);
 
-    // JS/TS has the repo's JS pair, in the runner its test file is written for:
-    // GitHub goes to it, the repo already open
-    await setMode(page, 'javascript');
-    await page.click('#srcGithub');
+    // The chip lists only the repo's languages and frameworks: its JS pair is
+    // Mocha's, the runner its test file is written for, and choosing it opens it
+    await page.click('#setupBtn');
+    await expect(page.locator('#setupList button')).toHaveCount(2);
+    await expect(page.locator('#setupList [data-lang="python"][data-fw="pytest"]')).toBeVisible();
+    await page.click('#setupList [data-lang="js"][data-fw="mocha"]');
     await opened(page, 'test/price.spec.js');
-    await expect(page.locator('#repoForm')).toBeHidden();
+    expect(await page.evaluate(() => window.livetest.modes.get())).toBe('javascript');
     await expect(page.locator('#setupBtn')).toHaveAttribute('data-fw', 'mocha');
     await expect(page.locator('#codeTestsEd textarea')).toHaveValue(/require\('\.\/price'\)/);
     expect(errors).toEqual([]);
@@ -117,14 +119,14 @@ test.describe('Open GitHub repo', () => {
     await expect(page.locator('#tabs .pop-cat', { hasText: REPO })).toHaveCount(0);
   });
 
-  test('a repo with over 100 pairs, or too many files to list, is not checked', async ({ page }) => {
-    const many = Object.fromEntries(Array.from({ length: 101 }, (_, i) => [[`m${i}.py`, ''], [`test_m${i}.py`, '']]).flat());
+  test('a repo with over 500 pairs, or too many files to list, is not checked', async ({ page }) => {
+    const many = Object.fromEntries(Array.from({ length: 501 }, (_, i) => [[`m${i}.py`, ''], [`test_m${i}.py`, '']]).flat());
     await routeGithub(page, many);
     const fetched = [];
     page.on('request', r => { if (r.url().startsWith('https://raw.githubusercontent.com/')) fetched.push(r.url()); });
     await openApp(page, { mode: 'python' });
     await openRepo(page, REPO);
-    await expect(page.locator('#repoError')).toHaveText(`${REPO} has 101 test files. LiveTest opens repos with up to 100. Try a smaller repo.`);
+    await expect(page.locator('#repoError')).toHaveText(`${REPO} has 501 test files. LiveTest opens repos with up to 500. Try a smaller repo.`);
     await expect(page.locator('#repoOpen')).toHaveText('Open');
     // GitHub cut the list short
     await page.unroute('https://api.github.com/**');
@@ -353,6 +355,27 @@ test.describe('Open GitHub repo', () => {
     await page.click('#srcGithub');
     await expect(page.locator('#siteName')).toHaveText('tests/test_cart.py');
     await expect(page.locator('#repoForm')).toBeHidden();
+  });
+
+  test('Open… in a language with no repo open goes to one open in the other', async ({ page }) => {
+    await routeGithub(page, { 'src/shop/cart.py': FILES['src/shop/cart.py'], 'tests/test_cart.py': FILES['tests/test_cart.py'] });
+    await openApp(page, { mode: 'python' });
+    await openRepo(page, REPO);
+    await opened(page, 'tests/test_cart.py');
+    await page.click('#srcExamples');
+    await setMode(page, 'javascript');
+    await page.click('#srcGithub');
+    await opened(page, 'tests/test_cart.py');
+    expect(await page.evaluate(() => window.livetest.modes.get())).toBe('python');
+    await expect(page.locator('#repoForm')).toBeHidden();
+    // From New as well
+    await page.click('#srcExamples');
+    await setMode(page, 'javascript');
+    await page.click('#srcNew');
+    await expect(page.locator('#siteName')).toHaveText('New');
+    await page.click('#srcGithub');
+    await opened(page, 'tests/test_cart.py');
+    expect(await page.evaluate(() => window.livetest.modes.get())).toBe('python');
   });
 
   test('a JavaScript pair written as ES modules runs, with import and export', async ({ page }) => {

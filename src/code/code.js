@@ -6,7 +6,7 @@ import { syncUrl } from '../share.js';
 import { mode, setCodeExample } from '../state.js';
 import { setProgress, toast } from '../ui.js';
 import { escH, holdWidth, plural, runSummary } from '../util.js';
-import { CODE_MODES, LANGS, P, S, active, codeEd, creating, exampleOf, files, handlerOf, isExample, isCodeMode, isCodeCreate, job, key, label, codeModeOf, onWorker, progressEl,
+import { CODE_MODES, LANGS, githubPairs, langOfPair, P, S, active, codeEd, creating, exampleOf, files, handlerOf, isExample, isCodeMode, isCodeCreate, job, key, label, codeModeOf, onWorker, progressEl,
   request, rt, session, sessions, setActive, setCreating, setCurrentView, setJob, shipped, shows, testsEd, NEW, view, writtenFor } from './core.js';
 import { coverLesson, coverage, renderCoverage, setCoverage } from './coverage.js';
 import { createEl, endCheck, renderCreate, resetCreate } from './create.js';
@@ -435,6 +435,9 @@ function drawSwitches(){
   const lesson = !!p.practice;
   const cur = lesson ? 'python' : LANGS.find(l => l.mode === active && (l.lang ?? null) === s.lang)?.id;
   const lang = LANGS.find(l => l.id === cur);
+  // A repo's pair lists only the languages and frameworks the repo has pairs in
+  const gh = !lesson && p.examples[exampleOf(active)]?.github;
+  const offered = gh && new Set(githubPairs().filter(x => x.gh.repo === gh.repo).map(x => `${langOfPair(x.gh).id}/${x.gh.framework}`));
   drawChip($id('setupPop').parentElement, {
     lang, fw: (lesson ? CODE_MODES.python.frameworks : p.frameworks).find(f => f.id === s.framework),
     pick: (l, f) => ({
@@ -442,6 +445,7 @@ function drawSwitches(){
       kept: f.id === session(l.mode).framework,
       off: lesson ? 'Lessons are in Python and pytest'
         : !writtenFor(exampleOf(active), f.id, l.mode) && `Not written for ${f.label}`,
+      hidden: !!offered && !offered.has(`${l.id}/${f.id}`),
     }),
   });
 }
@@ -458,11 +462,11 @@ function show(){
   const m = active, id = exampleOf(m), s = S(), gh = P().examples[id]?.github;
   if (gh){
     // A GitHub repo's pair (code/github.js) opens in its own language, and
-    // the first time in the framework its test file is written for
+    // in the framework its test file is written for
     if (!gh.framework) return gh.detect().then(() => active === m && exampleOf(m) === id && show(),
       () => toast('The example did not load. Check your connection, then choose it again.'));
     if (gh.lang !== 'python' && s.lang !== gh.lang) return switchTo({ lang: gh.lang });
-    if (!gh.opened){ gh.opened = true; if (s.framework !== gh.framework) return switchTo({ framework: gh.framework }); }
+    if (s.framework !== gh.framework) return switchTo({ framework: gh.framework });
   }
   if (!fits(id, s.framework)) return switchTo({ framework: P().frameworks.find(f => fits(id, f.id)).id });
   const chosen = { id, lang: s.lang, framework: s.framework, create: creating };

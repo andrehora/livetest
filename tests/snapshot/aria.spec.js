@@ -237,8 +237,8 @@ test('the switch says where the code comes from', async ({ page }) => {
   await expect(page.locator('#sourceSeg')).toMatchAriaSnapshot(`
     - group "Where the code comes from":
       - button "Examples" [pressed]
-      - button "Open"
       - button "New"
+      - button "Open…"
   `);
 });
 
@@ -248,6 +248,7 @@ test('Open… asks for owner/name in a form', async ({ page }) => {
   await expect(page.getByRole('dialog', { name: 'Open tests from GitHub' })).toMatchAriaSnapshot(`
     - text: Open tests from GitHub
     - button "How it works"
+    - button "Close"
     - textbox "Open tests from GitHub"
     - group "Try":
       - group "Python":

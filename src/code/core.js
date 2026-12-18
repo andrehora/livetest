@@ -126,6 +126,11 @@ export const shownFramework = (m, id) => (writtenFor(id, session(m).framework, m
 const base = path => path.slice(path.lastIndexOf('/') + 1);
 // Whether example `id` of code mode `m` is in the language it is in now: a
 // GitHub pair of JS/TS is JavaScript or TypeScript, so the picker lists it in one
+// A GitHub pair's language, as the setup chip lists it: Python, JavaScript or TypeScript
+export const langOfPair = gh => LANGS.find(l => (l.lang ?? 'python') === gh.lang);
+// Every pair of the repos opened, in both modes, in the order they were added: { m, id, gh }
+export const githubPairs = () => ['python', 'javascript'].flatMap(m => (CODE_MODES[m]?.ids ?? [])
+  .filter(id => CODE_MODES[m].examples[id].github).map(id => ({ m, id, gh: CODE_MODES[m].examples[id].github })));
 export const inLang = (m, id) => {
   const gh = CODE_MODES[m]?.examples[id]?.github;
   return !gh || gh.lang === 'python' || gh.lang === session(m).lang;

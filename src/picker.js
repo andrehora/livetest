@@ -4,7 +4,7 @@ import { $id, errorEl, resultsEl, specEl, tabsEl } from './dom.js';
 import { createSkeleton } from './html/create.js';
 import { catIconSvg } from './html/icons.js';
 import { selectExample } from './code/code.js';
-import { CODE_MODES, NEW, exampleOf, codeModeOf, inLang, isCodeCreate, isPractice, session, shipped, shownFramework } from './code/core.js';
+import { CODE_MODES, NEW, exampleOf, codeModeOf, githubPairs, inLang, isCodeCreate, isPractice, session, shipped, shownFramework } from './code/core.js';
 import { statusOf } from './code/progress.js';
 import { preview } from './html/run.js';
 import { syncUrl } from './share.js';
@@ -41,8 +41,8 @@ const pick = id => selectExample(id);
 const NEW_EXAMPLE = { name: 'New', teaches: 'Your own code and tests' };
 
 /* ---------- Where the code comes from ----------
-   Unit mode's three ways in, the switch before the picker: Examples, Open (a
-   GitHub repo) and New. Which is pressed is read off what is showing, never
+   Unit mode's three ways in, the switch before the picker: Examples, New and
+   Open (a GitHub repo). Which is pressed is read off what is showing, never
    kept: New is New, a GitHub repo's pair is Open, anything else Examples (a
    lesson too, opened from the Results panel's Practice: modes.js). Open is
    pressed while its form is open as well. The picker, its count and its
@@ -89,7 +89,8 @@ srcBtns.new.addEventListener('click', () => {
   closePicker();
   if (isPractice(mode)) leave(NEW); else pick(NEW);
 });
-// Open, before a repo is open in this language, asks for one (code/github.js).
+// Open, before a repo is open in this language, goes to one open in the other
+// (the last shown, else the first); before any, it asks for one (code/github.js).
 // A lesson is left first, for Python: a repo opens in the mode on screen.
 const askRepo = from => document.dispatchEvent(new CustomEvent('livetest:ask-repo', { detail: { from } }));
 srcBtns.github.addEventListener('click', () => {
@@ -97,8 +98,10 @@ srcBtns.github.addEventListener('click', () => {
   closePicker();
   const lesson = isPractice(mode), id = backTo('github', lesson ? 'python' : listMode());
   if (lesson) leave(id || PRACTICE[exampleOf(mode)].from);
-  if (!id) askRepo(srcBtns.github);
-  else if (!lesson) pick(id);
+  if (id){ if (!lesson) pick(id); return; }
+  const all = !lesson && githubPairs(), other = all && (all.find(x => lastShown[x.m]?.github === x.id) || all[0]);
+  if (other) document.dispatchEvent(new CustomEvent('livetest:open-pair', { detail: { mode: other.m, example: other.id } }));
+  else askRepo(srcBtns.github);
 });
 repoMore.addEventListener('click', () => { closePicker(); askRepo(siteBtn); });
 function renderExampleTabs(){

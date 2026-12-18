@@ -69,7 +69,8 @@ document.addEventListener('pointerdown', e => {
 
 /* What a chip shows. pick(l, f) says of each language l and framework f
    whether it is the one in force (pressed), the language's own (kept), and
-   why it cannot be chosen (off: the title, or nothing when it can). */
+   why it cannot be chosen (off: the title, or nothing when it can), or that
+   it is not listed at all (hidden: a language with none listed goes too). */
 export function drawChip(wrap, { lang, fw, pick }){
   const list = wrap.querySelector('.setup-list'), btn = wrap.querySelector('.setup-btn'), base = list.id || wrap.id;
   list.replaceChildren();
@@ -81,7 +82,8 @@ export function drawChip(wrap, { lang, fw, pick }){
     head.append(l.label);
     group.append(head);
     for (const f of CODE_MODES[l.mode].frameworks){
-      const { pressed, kept, off } = pick(l, f);
+      const { pressed, kept, off, hidden } = pick(l, f);
+      if (hidden) continue;
       const b = document.createElement('button');
       b.type = 'button'; b.dataset.lang = l.id; b.dataset.fw = f.id;
       b.setAttribute('aria-pressed', String(!!pressed));
@@ -93,7 +95,7 @@ export function drawChip(wrap, { lang, fw, pick }){
       b.prepend(f.label);
       group.append(b);
     }
-    list.append(group);
+    if (group.querySelector('button')) list.append(group);
   }
   // The chip shows the language by its logo and the framework by name; its
   // name and tooltip say both: "Python · pytest"
