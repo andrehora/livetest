@@ -1058,7 +1058,7 @@ test.describe('Layout and theming', () => {
     await openApp(page, { mode: 'python' });
     const box = async sel => page.locator(sel).boundingBox();
     const [seg, picker, bar] = await Promise.all(['#sourceSeg', '.picker', '.appbar'].map(box));
-    await expect(page.locator('#sourceSeg button')).toHaveText(['Examples', 'Open', 'New']);
+    await expect(page.locator('#sourceSeg button')).toHaveText(['Examples', 'New', 'Open…']);
     expect(picker.y).toBeGreaterThan(seg.y + seg.height);
     expect(seg.x).toBeLessThan(bar.x + 14);
     expect(seg.x + seg.width).toBeGreaterThan(bar.x + bar.width - 14);
@@ -1212,7 +1212,7 @@ test.describe('Panel heads on small screens', () => {
     await page.setViewportSize({ width, height: 844 });
     for (const mode of ['html', 'python']){
       await openApp(page, mode === 'html' ? {} : { mode });
-      const tabs = mode === 'html' ? '.res-seg button:visible' : '.code-seg button:visible';
+      const tabs = mode === 'html' ? '.res-seg button:visible:not([disabled])' : '.code-seg button:visible:not([disabled])';
       for (const tab of await page.locator(tabs).all()){
         await tab.click();
         const spill = await page.$$eval('.appbar, .panel-head, .site-head, .mut-head', heads => heads
@@ -1422,7 +1422,7 @@ test('a desktop\'s bar keeps everything on screen, the switch and the language b
     expect(seg.x + seg.width, `${width}px`).toBeLessThanOrEqual(chip.x);
     expect(chip.x + chip.width, `${width}px`).toBeLessThanOrEqual(picker.x);
     expect(picker.y > brand.y + brand.height, `${width}px`).toBe(rows === 2);
-    await expect(page.locator('#sourceSeg button')).toHaveText(['Examples', 'Open', 'New']);
+    await expect(page.locator('#sourceSeg button')).toHaveText(['Examples', 'New', 'Open…']);
     expect((await box('#srcGithub .lbl')).width, `the switch's words at ${width}px`).toBeGreaterThan(30);
     expect(await page.evaluate(() => document.documentElement.scrollHeight <= innerHeight), `scrolls at ${width}px`).toBe(true);
   }

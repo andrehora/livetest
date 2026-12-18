@@ -1378,6 +1378,17 @@ class MyTest(unittest.TestCase):
     await expect.poll(hash).toBe('#python#pytest#saved:bank');
     expect(await names()).toEqual(['Bank']);
 
+    // One too big to share copies nothing, and says how to fix it
+    await page.evaluate(() => navigator.clipboard.writeText('before'));
+    await code.evaluate(t => {
+      let seed = 1;
+      t.value = Array.from({ length: 12000 }, () => String.fromCharCode(33 + ((seed = (seed * 1103515245 + 12345) % 2147483648) >> 16) % 94)).join('');
+      t.dispatchEvent(new Event('input', { bubbles: true }));
+    });
+    await page.click('#shareFile');
+    await expect(page.locator('#toast')).toHaveText('This file is too big to share. Make its code and tests shorter, then try again.');
+    expect(await page.evaluate(() => navigator.clipboard.readText())).toBe('before');
+
     // A broken one says so, and opens home
     await page.evaluate(() => { location.hash = '#python#pytest#saved:bank#broken'; });
     await expect(page.locator('#toast')).toHaveText('This link’s file couldn’t be opened. Ask for a new link.');

@@ -407,7 +407,7 @@ def test_suggests_the_next_free_username():
     await btn.click();
     const row = page.locator('.ex-tab[data-site="calculator"]');
     await expect(row).toHaveAttribute('data-status', 'pass');
-    await expect(row).toHaveAccessibleName('Naming tests passed Calculator');
+    await expect(row).toHaveAccessibleName(/^Naming tests passed Calculator \d+ tests$/);
     await expect(page.locator('.ex-tab[data-site="counter"]')).not.toHaveAttribute('data-status');
     await page.keyboard.press('Escape');
     await page.goto('/index.html#python-practice#pytest#username');

@@ -98,7 +98,10 @@ export const savedFiles = () => files.map(({ id, name, m, lang, framework }) => 
    the link's last part: "#python#pytest#saved:bank#<data>". Whoever opens it
    gets the file saved in their browser too (share.js). */
 
-// The most a shared file may hold once unpacked, and its link before
+// The most a link's part may be, so the link survives being pasted anywhere
+// (chat, email): about 40,000 characters of code and tests, as code packs 4–5
+// times. And the most it may unpack to, so a crafted one cannot fill memory.
+export const MAX_LINK = 8_000;
 const LIMIT = 200_000;
 const b64url = bytes => {
   let s = '';
@@ -115,7 +118,7 @@ export async function packFile({ name, code, tests, fileNames }){
 // A link's part read back: { name, code, tests }, or null when it is broken or too big
 export async function unpackFile(data){
   try {
-    if (typeof data !== 'string' || !/^[\w-]+$/.test(data) || data.length > LIMIT) return null;
+    if (typeof data !== 'string' || !/^[\w-]+$/.test(data) || data.length > MAX_LINK) return null;
     const reader = new Blob([unb64url(data)]).stream().pipeThrough(new DecompressionStream('deflate-raw')).getReader();
     const chunks = [];
     let size = 0;

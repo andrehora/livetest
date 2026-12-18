@@ -50,6 +50,7 @@ test: Picks an example from the list
 steps:
   - click: { role: button, name: First tests }
   - expectText: A first example
+  - click: { text: Basics }
   - click: { text: Naming tests }
   - expectText: calculator.py
 

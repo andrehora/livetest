@@ -4,7 +4,7 @@ import { MODES, setMode } from './modes.js';
 import { selectSite } from './picker.js';
 import { chooseFramework, chooseLang, selectExample } from './code/code.js';
 import { CODE_MODES, S, codeEd, exampleOf, codeModeOf, isCodeCreate, isExample, isPractice, ownFramework, session, shownFramework, testsEd, writtenFor } from './code/core.js';
-import { MAX_NAME, importShared, packFile, savedFile, slugOf, unpackFile } from './code/saved.js';
+import { MAX_LINK, MAX_NAME, importShared, packFile, savedFile, slugOf, unpackFile } from './code/saved.js';
 import { editorSite, mode, recording, running } from './state.js';
 import { toast } from './ui.js';
 
@@ -176,8 +176,13 @@ const sharedLink = (id, m) => {
     fileNames: { code: base(gh.code), tests: base(gh.tests) } });
   if (!f) return null;
   const short = shareUrl(id, m, f.id ?? slugOf(f.name), session(area).framework);
-  return packFile(f).then(data => `${short}#${data}`, () => shareUrl(id, m));
+  return packFile(f).then(data => {
+    if (data.length > MAX_LINK) throw new Error(TOO_BIG);
+    return `${short}#${data}`;
+  }, () => { throw new Error(NOT_MADE); });
 };
+const TOO_BIG = 'This file is too big to share. Make its code and tests shorter, then try again.';
+const NOT_MADE = 'The link was not made. Try again.';
 // A link still being built is handed to the clipboard as a promise, so the
 // copy is still the click's when the link is ready
 async function writeLink(link){
@@ -206,9 +211,14 @@ export async function copyLink(id = editorSite, m = mode){
 export async function copySharedLink(id = editorSite, m = mode){
   const link = sharedLink(id, m);
   if (!link) return null;
-  const url = await writeLink(link);
-  toast('Link copied! Anyone who opens it gets this file.');
-  return url;
+  try {
+    const url = await writeLink(link);
+    toast('Link copied! Anyone who opens it gets this file.');
+    return url;
+  } catch (e) {
+    toast(e.message === TOO_BIG ? TOO_BIG : NOT_MADE);
+    return null;
+  }
 }
 $id('share').addEventListener('click', () => copyLink(editorSite));
 $id('shareFile').addEventListener('click', () => copySharedLink(editorSite));

@@ -8,7 +8,7 @@ import { env, load } from './env.mjs';
 // A broken stored value, before the module reads it
 await env();
 localStorage.setItem('live-test-runner:saved', 'not json');
-const { MAX_NAME, checkName, importShared, packFile, parseKept, savedFiles, slugOf, unpackFile } = await load('src/code/saved.js');
+const { MAX_LINK, MAX_NAME, checkName, importShared, packFile, parseKept, savedFiles, slugOf, unpackFile } = await load('src/code/saved.js');
 
 test('a broken stored value reads as no files', () => {
   assert.deepEqual(savedFiles(), []);
@@ -56,6 +56,12 @@ test('a broken, cut or too big link reads as nothing', async () => {
   assert.equal(await unpackFile('AAAA'), null);
   assert.equal(await unpackFile(data.slice(0, data.length >> 1)), null);
   assert.equal(await unpackFile(await packFile({ name: 'Big', code: 'x'.repeat(300_000), tests: '' })), null);
+  // A link over the cap is refused whatever it holds
+  let seed = 1;
+  const random = Array.from({ length: 12000 }, () => String.fromCharCode(33 + ((seed = (seed * 1103515245 + 12345) % 2147483648) >> 16) % 94)).join('');
+  const long = await packFile({ name: 'Long', code: random, tests: '' });
+  assert.ok(long.length > MAX_LINK);
+  assert.equal(await unpackFile(long), null);
   assert.equal(await unpackFile(await packFile({ name: ' ', code: '', tests: '' })), null);
   assert.equal(await unpackFile(null), null);
 });
