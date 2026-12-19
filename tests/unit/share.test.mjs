@@ -146,3 +146,9 @@ test('a saved file\'s link may carry its code and tests as a last part', () => {
     '#python-practice#pytest#saved:bank#abc', '#e2e#saved:bank#abc', '#python#pytest#saved:bank#abc#more', ''])
     assert.equal(sharedFromHash(hash), null, hash);
 });
+
+test('a link whose later hashes were written "%23" on the way reads the same', () => {
+  assert.deepEqual(sharedFromHash('#python%23pytest%23saved:bank%23eJxLz'), sharedFromHash('#python#pytest#saved:bank#eJxLz'));
+  assert.equal(codeExampleFromHash('#python%23pytest%23stack'), 'stack');
+  assert.equal(siteFromHash(`#e2e%23${OTHER}`), OTHER);
+});

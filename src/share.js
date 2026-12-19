@@ -35,8 +35,10 @@ import { toast } from './ui.js';
    is the same, with the pair's file names, so it opens as a saved file.  */
 
 // The parts of the fragment, in the order they are written. A fragment is
-// everything after the first "#", so the second one is just a separator.
-const parts = (hash = location.hash) => hash.replace(/^#\/?/, '').split('#')
+// everything after the first "#", so the second one is just a separator. Apps
+// that pass a link on (chat, notes, phones' link finders) often write the later
+// ones as "%23", so that is one too.
+const parts = (hash = location.hash) => hash.replace(/^#\/?/, '').split(/#|%23/i)
   .map(p => { try { return decodeURIComponent(p.trim()); } catch { return p.trim(); } })
   .filter(Boolean);
 
