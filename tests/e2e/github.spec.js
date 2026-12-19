@@ -266,7 +266,7 @@ test.describe('Open GitHub repo', () => {
     await openApp(page, { mode: 'python' });
     await page.click('#srcGithub');
     await page.click('#repoHelpBtn');
-    const help = page.getByRole('dialog', { name: 'Open a GitHub repo' });
+    const help = page.getByRole('dialog', { name: 'Open a GitHub repository' });
     await expect(help).toBeVisible();
     await expect(help).toContainText('test_app.py');
     await page.keyboard.press('Escape');

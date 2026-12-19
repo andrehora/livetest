@@ -117,6 +117,8 @@ svg.i{width:16px;height:16px;flex:none;stroke:currentColor;fill:none;stroke-widt
 .menu-sep{height:1px;margin:4px 6px;background:var(--line)}
 /* A GitHub repo's name, typed into a form under the switch's GitHub */
 .repo-dlg{width:min(480px,calc(100vw - 32px))}
+/* Room for each language's repos on one line, while More shows them */
+.repo-dlg:has(.repo-try.all){width:min(720px,calc(100vw - 32px))}
 .repo-form{display:grid;gap:8px;padding:var(--small-pad)}
 .repo-form label{font-weight:600}
 .repo-form input{font:inherit;font-size:var(--ctl-font);padding:var(--ctl-pad);min-height:var(--tap);border-radius:var(--small-r);border:1px solid var(--line);background:var(--panel);color:var(--ink)}
@@ -131,14 +133,13 @@ svg.i{width:16px;height:16px;flex:none;stroke:currentColor;fill:none;stroke-widt
 .repo-try-row > span:empty{display:none}
 .repo-try-list{display:flex;flex-wrap:nowrap;gap:6px;min-width:0}
 .repo-form .repo-try button.small{min-height:0;padding:3px 7px;border-radius:var(--small-r);font-size:12px}
-/* More: "Try" with Fewer across from it, then a line per language, its logo and
-   name in a column of their own, its repos beside them, which wrap */
-.repo-try.all{grid-template-columns:auto 1fr;align-items:center;gap:0 14px}
-.repo-try.all > .repo-try-head{padding-bottom:4px}
-.repo-try.all > .repo-try-row:not([data-lang]){grid-row:1;grid-column:2;justify-self:end;padding-bottom:4px}
-.repo-try.all > .repo-try-row[data-lang]{grid-column:1 / -1;display:grid;grid-template-columns:subgrid;align-items:start;padding:8px 0;border-top:1px solid var(--line)}
-.repo-try.all .repo-try-row[data-lang] > span{min-height:24px}
-.repo-try.all .repo-try-list{flex-wrap:wrap}
+/* More: "Try", then one line per language, its name in a column of its own and
+   its repos beside it, cut short to fit (the full name in the tooltip); Fewer below */
+.repo-try.all{grid-template-columns:auto minmax(0,1fr);align-items:center;gap:6px 12px}
+.repo-try.all > .repo-try-head{grid-column:1 / -1}
+.repo-try.all > .repo-try-row[data-lang]{grid-column:1 / -1;display:grid;grid-template-columns:subgrid;align-items:center}
+.repo-try.all > .repo-try-row:not([data-lang]){grid-column:2}
+.repo-try.all .repo-try-list button{display:block;flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis}
 .repo-try-row[data-lang] > span{display:inline-flex;align-items:center;gap:6px;font-weight:600;color:var(--ink)}
 .repo-try-row[data-lang] > span svg{width:16px;height:16px;flex:none;background:var(--logo-bg,transparent);border-radius:4px;padding:var(--logo-pad,0)}
 /* Until More, one line: "Try:", the language's first repo, then More */
@@ -1114,6 +1115,9 @@ button.ghost.toast-close:hover:not(:disabled){background:color-mix(in srgb,var(-
   .repo-form .repo-try-list{gap:4px}
   .repo-try-row > span{font-size:11px}
   .repo-form .repo-try button.small{padding:2px 5px;font-size:11px}
+  .repo-try.all{grid-template-columns:minmax(0,1fr)}
+  .repo-try.all > .repo-try-row:not([data-lang]){grid-column:1}
+  .repo-try.all .repo-try-list{flex-wrap:wrap}
   /* Code a little smaller, so more of each line fits before it scrolls sideways */
   :root{--code-font:12px; --code-line:18px}
   /* No room for the group beside the code's name: the picker shows it */

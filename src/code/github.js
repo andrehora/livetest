@@ -371,6 +371,8 @@ const more = $id('repoTryMore');
 // Each language's name with its logo before it, Python's gradients renamed as the guide's are
 const LOGO_OF = { python: LOGOS.python.replaceAll('python-original-', 'repo-try-python-'), js: LOGOS.javascript, ts: LOGOS.typescript };
 form.querySelectorAll('.repo-try-row[data-lang] > span').forEach(s => s.insertAdjacentHTML('afterbegin', LOGO_OF[s.parentElement.dataset.lang]));
+// A name cut short to fit shows whole in its tooltip
+form.querySelectorAll('.repo-try-list [data-repo]').forEach(b => { b.title ||= b.dataset.repo; });
 function showTry(){
   const all = more.getAttribute('aria-expanded') === 'true';
   const m = codeModeOf(mode), lang = m === 'python' ? 'python' : m && session(m).lang;
