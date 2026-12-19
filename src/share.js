@@ -204,11 +204,6 @@ async function writeLink(link){
   }
   return url;
 }
-export async function copyLink(id = editorSite, m = mode){
-  const url = await writeLink(shareUrl(id, m));
-  toast('Link copied!');
-  return url;
-}
 // The top bar's Share, on a saved file or a GitHub pair: a link that carries its code and tests
 export async function copySharedLink(id = editorSite, m = mode){
   const link = sharedLink(id, m);
@@ -222,7 +217,6 @@ export async function copySharedLink(id = editorSite, m = mode){
     return null;
   }
 }
-$id('share').addEventListener('click', () => copyLink(editorSite));
 $id('shareFile').addEventListener('click', () => copySharedLink(editorSite));
 // Someone pasting a link into the bar, or going back, changes the mode and the
 // example too. The mode goes first: it decides which file the example's editor

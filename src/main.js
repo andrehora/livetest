@@ -18,7 +18,7 @@ import { found as smellFound, scanSites, report as smellReport, setSmellView, sm
 import { startRecording, stopRecording } from './html/recorder.js';
 import { expandedTests, resultsTab, setResultsTab } from './html/results.js';
 import { nextResolve, preview, releaseNext, run, runsDone, syncUI } from './html/run.js';
-import { applyFramework, applyLang, copyLink, codeExampleFromHash, holdLink, linkedMode, modeFromHash, openLinkedRepo, openShared, shareUrl, siteFromHash, syncUrl } from './share.js';
+import { applyFramework, applyLang, codeExampleFromHash, holdLink, linkedMode, modeFromHash, openLinkedRepo, openShared, shareUrl, siteFromHash, syncUrl } from './share.js';
 import { CREATE, SITE_KEYS, STORE, createTests, exampleTests, loadApp, persist, savedTests, siteKeys, testsFor } from './html/sites.js';
 import { clearBugHtml, clearEditedHtml, editorSite, mode, previewTimer, recording, running, setEditorSite, setCodeExample, setPreviewTimer, setStopRequested } from './state.js';
 import { STATUS, paintTabs, setProgress, siteStatus, toast } from './ui.js';
@@ -167,7 +167,7 @@ window.livetest = {
     view: setSmellView, viewing: smellView, found: id => smellFound.get(id) || []
   },
   create: { report: createReport, skeleton: createSkeleton, titles: titlesOf },
-  share: { copy: copyLink, url: shareUrl, linked: siteFromHash, linkedMode: modeFromHash },
+  share: { url: shareUrl, linked: siteFromHash, linkedMode: modeFromHash },
   complete: { suggest, context, showing: completion, close: closeCompletion },
   html: { markup: () => htmlEdit.value, apply: applyHtml, edited: () => htmlDirty() },
   code: { select: selectExample, framework: setFramework, lang: setLang, state: codeState, run: runCodeTests },

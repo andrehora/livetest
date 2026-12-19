@@ -232,7 +232,7 @@ export const CODE_LOAD = 120_000;
 // Until the runtime says it is ready: a label such as "Python 3.14.2"
 export const codeReady = (page, label, timeout = CODE_LOAD) => expect(page.locator('#codeState')).toHaveText(label, { timeout });
 // Run the tests on screen, and what the summary says when they are done
-// The app bar's menu holds the theme, Copy link and Reset: open it, then choose one
+// The app bar's menu holds the theme, Test LiveTest and Reset: open it, then choose one
 export async function fromMenu(page, item){
   await page.click('#menuBtn');
   await page.click(item);

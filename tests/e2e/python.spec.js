@@ -1272,9 +1272,6 @@ class MyTest(unittest.TestCase):
     const link = await page.evaluate(() => navigator.clipboard.readText());
     expect(link).toMatch(/\/#python#pytest#saved:bank#[\w-]+$/);
     expect(hash()).toBe('#python#pytest#saved:bank');
-    // The menu's Copy link stays the page's short link
-    await fromMenu(page, '#share');
-    await expect.poll(() => page.evaluate(() => navigator.clipboard.readText())).toBe(page.url());
     await page.click('#srcNew');
     await page.click('#siteBtn');
     await page.click('#newMore');

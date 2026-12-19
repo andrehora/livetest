@@ -214,18 +214,12 @@ test.describe('Shareable links', () => {
     expect(await page.evaluate(() => window.__pushed)).toEqual([]);
   });
 
-  test('editing the hash switches the example, and Share copies the link', async ({ page, context }) => {
-    await context.grantPermissions(['clipboard-read', 'clipboard-write']);
+  test('editing the hash switches the example', async ({ page }) => {
     await openApp(page);
     await page.evaluate(() => { location.hash = '#e2e#coupon-code'; });
     await expect(page.locator('#siteName')).toHaveText('Coupon code');
     await expect(page.locator('#spec')).not.toHaveValue('');
-
-    await fromMenu(page, '#share');
-    await expect(page.locator('#toast')).toHaveText('Link copied!');
-    const copied = await page.evaluate(() => navigator.clipboard.readText());
-    expect(copied).toBe(page.url());
-    expect(copied.endsWith('/#e2e#coupon-code')).toBe(true);
+    expect(page.url().endsWith('/#e2e#coupon-code')).toBe(true);
   });
 });
 
@@ -1176,7 +1170,7 @@ test.describe('Layout by width', () => {
       const order = await page.$$eval('.appbar .repo-link, .appbar #menuBtn', els => els.map(e => e.id || e.className));
       expect(order).toEqual(['repo-link', 'menuBtn']);
       await page.click('#menuBtn');
-      await expect(page.getByRole('menu', { name: 'Menu' }).locator('[role^="menuitem"]')).toHaveText(['Dark theme', 'Copy link', 'Test LiveTest', 'Reset everything']);
+      await expect(page.getByRole('menu', { name: 'Menu' }).locator('[role^="menuitem"]')).toHaveText(['Dark theme', 'Test LiveTest', 'Reset everything']);
       for (const item of await page.locator('#appMenu [role^="menuitem"]').all())
         expect((await item.boundingBox()).height).toBeGreaterThanOrEqual(34);
       await page.keyboard.press('Escape');
@@ -1318,10 +1312,10 @@ test('the app bar menu opens and moves by keyboard, and Escape closes it back on
   await page.keyboard.press('ArrowDown');
   await expect(menu).toBeVisible();
   await expect(btn).toHaveAttribute('aria-expanded', 'true');
-  // The theme first, then the link
+  // The theme first, then Test LiveTest
   await expect(page.locator('#theme')).toBeFocused();
   await page.keyboard.press('ArrowDown');
-  await expect(page.locator('#share')).toBeFocused();
+  await expect(page.locator('#selfTest')).toBeFocused();
   await page.keyboard.press('End');
   await expect(page.locator('#reset')).toBeFocused();
   await page.keyboard.press('ArrowDown');
