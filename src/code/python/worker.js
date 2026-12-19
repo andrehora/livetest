@@ -218,7 +218,7 @@ class Reporter:
             tell('result', id=report.nodeid, outcome=outcome, ms=round(report.duration * 1000), **info)
 
 def run_pytest(target):
-    args = [target, '-v', '--color=no', '--capture=sys', '-p', 'no:cacheprovider']
+    args = [target, '-v', '-rP', '--color=no', '--capture=sys', '-p', 'no:cacheprovider']
     return int(pytest.main(args, plugins=[Reporter()]))
 
 # ---------- unittest: a result class reports each test ----------

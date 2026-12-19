@@ -70,6 +70,7 @@ const GROUPS = [
       ["language", "Teardown"],
       ["dictionary", "Setup once"],
       ["photos", "Teardown once"],
+      ["lamp", "All setups"],
     ]
   },
   {
