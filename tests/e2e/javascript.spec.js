@@ -144,7 +144,7 @@ test.describe('JS/TS mode', () => {
     expect(await overflow(page)).toBeLessThanOrEqual(0);
 
     await expect(page.locator('#siteName')).toHaveText('Counter');
-    await expect(page.locator('#siteCount')).toHaveText('1 of 73');
+    await expect(page.locator('#siteCount')).toHaveText('1 of 74');
     await expect(page.locator('#codeTitle')).toHaveText('JS source');
     await expect(page.locator('#codeFile')).toHaveText('counter.js');
     await expect(page.locator('#codeTestsFile')).toHaveText('counter.spec.js');
@@ -320,14 +320,14 @@ test.describe('JS/TS mode', () => {
     const panel = page.locator('#codeRanking'), score = panel.locator('.rank-score');
     await page.click('.code-seg [data-codetab="coverage"]');
     await panel.locator('[data-codecov="all"]').click();
-    await expect(score).toHaveText(/^\d+ of 73 files fully covered$/, { timeout: 2 * LOAD });
-    await expect(panel.locator('.rank-row')).toHaveCount(73);
+    await expect(score).toHaveText(/^\d+ of 74 files fully covered$/, { timeout: 2 * LOAD });
+    await expect(panel.locator('.rank-row')).toHaveCount(74);
     const pcts = (await panel.locator('.rank-lines').allTextContents()).map(parseFloat);
     expect(pcts).toEqual([...pcts].sort((a, b) => b - a));
     await expect(panel.locator('.rank-row', { hasText: 'water.js' }).locator('.rank-lines')).not.toHaveText('100%');
     // Another language forgets the ranking, and is measured on its own files
     await chooseSetup(page, { lang: 'ts' });
-    await expect(score).toHaveText(/^\d+ of 73 files fully covered$/, { timeout: 2 * LOAD });
+    await expect(score).toHaveText(/^\d+ of 74 files fully covered$/, { timeout: 2 * LOAD });
     await expect(panel.locator('.rank-line').first()).toHaveText(/\.ts$/);
     expect(errors).toEqual([]);
   });
@@ -368,7 +368,7 @@ test.describe('JS/TS mode', () => {
     await page.evaluate(() => { window.livetest.code.framework('mocha'); window.livetest.code.lang('ts'); });
     await expect(page.locator('#codeTestsFile')).toHaveText('bank-account.test.ts');
     await panel.locator('[data-codesmells="all"]').click();
-    await expect(score).toHaveText('7 of 73 examples have one');
+    await expect(score).toHaveText('7 of 74 examples have one');
     await expect(group('duplication-of-setup').locator('.smell-what')).toContainText(['Cart', 'Bank account']);
     await expect(panel.locator('.smell-group')).toHaveCount(4);
     expect(errors).toEqual([]);
