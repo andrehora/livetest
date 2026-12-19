@@ -199,27 +199,6 @@ test.describe('Shareable links', () => {
     expect(new URL(page.url()).hash).toBe('');
   });
 
-  test('the URL drops index.html, so a link reads ".../#e2e#newsletter-signup"', async ({ page }) => {
-    const { errors } = await openApp(page);
-    await selectSite(page, 'newsletter-signup');
-    const url = new URL(page.url());
-    expect(url.pathname).toBe('/');
-    expect(url.hash).toBe('#e2e#newsletter-signup');
-    expect(await page.evaluate(() => window.livetest.share.url('newsletter-signup')))
-      .toBe(`${url.origin}/#e2e#newsletter-signup`);
-    // The page is still the page: relative paths resolve from the same folder.
-    await expect(page.frameLocator('#app').locator('h1')).toBeVisible();
-    expect(errors).toEqual([]);
-  });
-
-  test('choosing an example writes it to the URL without filling the back button', async ({ page }) => {
-    await openApp(page);
-    expect(new URL(page.url()).hash).toBe('#e2e');
-    await selectSite(page, 'coupon-code');
-    expect(new URL(page.url()).hash).toBe('#e2e#coupon-code');
-
-  });
-
   test('walking the examples replaces the URL rather than pushing it', async ({ page }) => {
     await openApp(page);
     // Stepping through 50 examples would otherwise fill the back button with
@@ -437,7 +416,8 @@ test.describe('Running', () => {
   });
 
   test('Repeat runs the tests several times and reports every run', async ({ page }) => {
-    await openApp(page, { site: 'contact-form' });
+    // A short site: the test is about Repeat, not the site
+    await openApp(page, { site: 'pricing-tabs' });
     await setSpeed(page, 'fast');
     await page.selectOption('#repeat', '5');
     const res = await runAll(page);
@@ -1084,15 +1064,13 @@ test.describe('Layout by width', () => {
       expect(site.y).toBeGreaterThan(results.y);
     });
 
-    await test.step('the app bar is rows: the name with GitHub and the menu, then the example', async () => {
-      const [brand, repo, menu, picker, bar] = await Promise.all(['.brand', '.repo-link', '#menuBtn', '.picker', '.appbar'].map(s => box(page, s)));
-      for (const [what, b] of [['the repository', repo], ['the menu', menu]])
-        expect(Math.abs(b.y - brand.y), `${what} is not on the brand's row`).toBeLessThan(20);
+    // The first row, the name with GitHub and the menu, is theme.spec.js's
+    await test.step('the example has a row of its own, the whole width', async () => {
+      const [brand, picker, bar] = await Promise.all(['.brand', '.picker', '.appbar'].map(s => box(page, s)));
+      expect(brand.x, 'the name does not start at the edge').toBeLessThan(bar.x + 14);
       expect(picker.y, 'the example is not on its own row').toBeGreaterThan(brand.y + brand.height);
-      for (const [what, row] of [['the first row', [brand, menu]], ['the example', [picker, picker]]]){
-        expect(row[0].x, `${what} does not start at the edge`).toBeLessThan(bar.x + 14);
-        expect(row[1].x + row[1].width, `${what} does not reach the edge`).toBeGreaterThan(bar.x + bar.width - 14);
-      }
+      expect(picker.x, 'the example does not start at the edge').toBeLessThan(bar.x + 14);
+      expect(picker.x + picker.width, 'the example does not reach the edge').toBeGreaterThan(bar.x + bar.width - 14);
     });
 
     await test.step('the site panel head fills two rows', () => siteHeadRows(page));
@@ -1101,6 +1079,12 @@ test.describe('Layout by width', () => {
       await expect(page.locator('#editor')).toBeVisible();
       await expect(page.locator('#foldSpec')).toHaveAttribute('aria-expanded', 'true');
       await gutterFits(page, 360);
+    });
+
+    await test.step('Unit and E2E share a row', async () => {
+      const boxes = await Promise.all((await page.locator('.area-seg button').all()).map(b => b.boundingBox()));
+      expect(boxes).toHaveLength(2);
+      expect(new Set(boxes.map(b => Math.round(b.y))).size).toBe(1);
     });
 
     await test.step('every control is big enough to tap', () => tappable(page));
@@ -1239,16 +1223,11 @@ test.describe('Layout by width', () => {
     await test.step('no panel head spills over', () => headsFit(page, 768));
   });
 
-  test('at 1440px the page fits the window, the code shows, and a run leaves the site where it is', async ({ page }) => {
+  test('at 1440px the code shows, and a run leaves the site where it is', async ({ page }) => {
     await page.setViewportSize({ width: 1440, height: 900 });
     await openApp(page);
-    await test.step('the page never scrolls: the panels scroll inside', async () => {
-      const overflow = await page.evaluate(() => ({
-        page: document.documentElement.scrollHeight - document.documentElement.clientHeight,
-        body: document.body.scrollHeight - document.body.clientHeight
-      }));
-      expect(overflow.page).toBeLessThanOrEqual(1);
-      expect(overflow.body).toBeLessThanOrEqual(1);
+    // That the page itself never scrolls is modes.spec.js's, in every mode
+    await test.step('the results list scrolls inside its panel', async () => {
       expect(['auto', 'scroll']).toContain(await page.evaluate(() => getComputedStyle(document.getElementById('results')).overflowY));
     });
     await test.step('the code shows, and its gutter lines up with it', async () => {

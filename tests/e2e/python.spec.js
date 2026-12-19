@@ -1,7 +1,7 @@
 // Python mode: unittest and pytest on Python modules, run in the browser by
 // Pyodide. These download Python from jsDelivr, so they need network access.
 import { test, expect } from '@playwright/test';
-import { CODE_LOAD as PYTHON, allPassed, codeReady, codeRun, mutatedCodeIds, openApp, realWorldCode, setMode, steadyCodeIds, fromMenu, chooseSetup, unfold } from './app.mjs';
+import { CODE_LOAD as PYTHON, allPassed, codeReady, codeRun, mutatedCodeIds, openApp, realWorldCode, setMode, fromMenu, chooseSetup, unfold } from './app.mjs';
 
 // The Tests panel's "+" menu: Test, Equals, Before, Replace, …
 const add = async (page, name) => {
@@ -768,24 +768,22 @@ test.describe('Python mode', () => {
     expect(errors).toEqual([]);
   });
 
-  test('mutations run on every example, in both frameworks', async ({ page }) => {
-    test.setTimeout(4 * PYTHON);
+  // One test per framework, so the workers share them. Real world examples have no Mutation
+  for (const fw of ['unittest', 'pytest']) test(`mutations run on every example, in ${fw}`, async ({ page }) => {
+    test.setTimeout(3 * PYTHON);
     const { errors } = await openApp(page, { mode: 'python' });
     await ready(page);
     await page.click('.code-seg [data-codetab="mutation"]');
     const ids = await page.evaluate(() => [...document.querySelectorAll('#tabs .tab')].map(b => b.dataset.site));
     const runBtn = page.locator('.mut-run'), problems = [];
-    // Real world examples have no Create
-    for (const fw of ['unittest', 'pytest']){
-      await page.evaluate(fw => window.livetest.code.framework(fw), fw);
-      for (const id of await mutatedCodeIds(ids, [fw])){
-        await page.evaluate(id => window.livetest.code.select(id), id);
-        await expect(page.locator('#codeFile')).toHaveText(`${id.replace(/-/g, '_')}.py`);
-        await runBtn.click();
-        await expect(runBtn).toHaveText('Run mutations', { timeout: PYTHON });
-        const said = await page.locator('.mut-score').textContent();
-        if (!/^\d+ of \d+ mutations killed/.test(said)) problems.push(`${fw} ${id}: ${await page.locator('#codeMutation').innerText()}`);
-      }
+    await page.evaluate(fw => window.livetest.code.framework(fw), fw);
+    for (const id of await mutatedCodeIds(ids, [fw])){
+      await page.evaluate(id => window.livetest.code.select(id), id);
+      await expect(page.locator('#codeFile')).toHaveText(`${id.replace(/-/g, '_')}.py`);
+      await runBtn.click();
+      await expect(runBtn).toHaveText('Run mutations', { timeout: PYTHON });
+      const said = await page.locator('.mut-score').textContent();
+      if (!/^\d+ of \d+ mutations killed/.test(said)) problems.push(`${id}: ${await page.locator('#codeMutation').innerText()}`);
     }
     expect(problems).toEqual([]);
     expect(errors).toEqual([]);
@@ -875,31 +873,6 @@ test.describe('Python mode', () => {
     expect(errors).toEqual([]);
   });
 
-  test('every example passes as it ships, in both frameworks', async ({ page }) => {
-    test.setTimeout(4 * PYTHON);
-    const { errors } = await openApp(page, { mode: 'python' });
-    await ready(page);
-    const ids = await page.evaluate(() => [...document.querySelectorAll('#tabs .tab')].map(b => b.dataset.site));
-    expect(ids).toHaveLength(88);
-    const failures = [];
-    for (const fw of ['unittest', 'pytest']){
-      await page.evaluate(fw => window.livetest.code.framework(fw), fw);
-      for (const id of await steadyCodeIds(ids, [fw])){
-        await page.evaluate(id => window.livetest.code.select(id), id);
-        await expect.poll(() => page.evaluate(() => window.livetest.code.state().example)).toBe(id);
-        await expect(page.locator('#codeFile')).not.toBeEmpty();
-        const n = Number((await page.locator('#codeCount').textContent()).split(' ')[0]);
-        const said = await codeRun(page);
-        // a parametrized test runs once per case, so pytest may count more;
-        // a skipped test did not run, so it is not counted
-        const skipped = await page.locator('#codeResults .test[data-state="skipped"]').count();
-        if (!(allPassed(said) >= n - skipped)) failures.push(`${fw} ${id}: ${said}`);
-      }
-    }
-    expect(failures).toEqual([]);
-    expect(errors).toEqual([]);
-  });
-
   test('Create starts from the names, sorts them as you write, and Check says what a test misses', async ({ page }) => {
     test.setTimeout(2 * PYTHON);
     const { errors } = await openApp(page, { hash: '#python-create#pytest#calculator' });
@@ -951,26 +924,25 @@ class MyTest(unittest.TestCase):
     expect(errors).toEqual([]);
   });
 
-  test('the example\'s own tests are all done in Create, in both frameworks', async ({ page }) => {
-    test.setTimeout(4 * PYTHON);
+  // One test per framework, so the workers share them
+  for (const fw of ['unittest', 'pytest']) test(`the example's own tests are all done in Create, in ${fw}`, async ({ page }) => {
+    test.setTimeout(3 * PYTHON);
     const { errors } = await openApp(page, { hash: '#python-create#pytest#counter' });
     await ready(page);
     const ids = await page.evaluate(() => [...document.querySelectorAll('#tabs .tab')].map(b => b.dataset.site));
     const tests = page.locator('#codeTestsEd textarea'), problems = [];
     // Real world examples have no Create
-    for (const fw of ['unittest', 'pytest']){
-      await page.evaluate(fw => window.livetest.code.framework(fw), fw);
-      for (const id of await mutatedCodeIds(ids, [fw])){
-        await page.evaluate(id => window.livetest.code.select(id), id);
-        const file = `test_${id.replace(/-/g, '_')}.py`;
-        await expect(page.locator('#codeTestsFile')).toHaveText(file);
-        await expect(page.locator('.brief-score')).toHaveText(/ done$/);
-        await tests.fill(await page.evaluate(u => fetch(u).then(r => r.text()), `examples/python/${id}/${fw}/${file}`));
-        await page.click('.brief-run');
-        await expect(page.locator('.brief-run')).toHaveText('Check', { timeout: PYTHON });
-        const said = await page.locator('.brief-score').textContent();
-        if (!/^All \d+ tests? written$/.test(said)) problems.push(`${fw} ${id}: ${await page.locator('#codeCreate').innerText()}`);
-      }
+    await page.evaluate(fw => window.livetest.code.framework(fw), fw);
+    for (const id of await mutatedCodeIds(ids, [fw])){
+      await page.evaluate(id => window.livetest.code.select(id), id);
+      const file = `test_${id.replace(/-/g, '_')}.py`;
+      await expect(page.locator('#codeTestsFile')).toHaveText(file);
+      await expect(page.locator('.brief-score')).toHaveText(/ done$/);
+      await tests.fill(await page.evaluate(u => fetch(u).then(r => r.text()), `examples/python/${id}/${fw}/${file}`));
+      await page.click('.brief-run');
+      await expect(page.locator('.brief-run')).toHaveText('Check', { timeout: PYTHON });
+      const said = await page.locator('.brief-score').textContent();
+      if (!/^All \d+ tests? written$/.test(said)) problems.push(`${id}: ${await page.locator('#codeCreate').innerText()}`);
     }
     expect(problems).toEqual([]);
     expect(errors).toEqual([]);

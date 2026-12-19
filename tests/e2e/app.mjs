@@ -1,5 +1,7 @@
 // Shared helpers: reading the example list out of index.html, booting the app,
 // and driving a run the way a person would.
+import { createHash } from 'node:crypto';
+import { mkdir, readFile, rename, writeFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { expect } from '@playwright/test';
@@ -73,16 +75,46 @@ export async function siteName(id){
 // waiting out its timeout. LIVETEST_RECORD_APIS=1 records it again, from the
 // real services, as the tests ask.
 const APIS = /^https:\/\/(jsonplaceholder\.typicode\.com|dummyjson\.com|api\.frankfurter\.dev)\//;
-const recorded = new WeakSet();
-async function replayApis(context){
-  if (recorded.has(context)) return;
-  recorded.add(context);
+// Pyodide and the TypeScript compiler come from CDNs, and every test starts
+// with an empty browser cache, so each would download them again. The tests
+// keep one copy on disk instead, fetched the first time a file is asked for;
+// delete node_modules/.cache/livetest-cdn to fetch them again.
+const CDN = /^https:\/\/(cdn\.jsdelivr\.net\/pyodide|cdnjs\.cloudflare\.com\/ajax\/libs\/typescript)\//;
+const CDN_CACHE = resolve(ROOT, 'node_modules/.cache/livetest-cdn');
+// What a worker needs to load the file: its type, and leave to read it from another origin
+const KEEP = ['content-type', 'access-control-allow-origin', 'cross-origin-resource-policy'];
+async function fromCache(route){
+  const file = resolve(CDN_CACHE, createHash('sha256').update(route.request().url()).digest('hex'));
+  try {
+    // The headers are written first and the body last, so a body on disk is a whole file
+    const body = await readFile(file);
+    return await route.fulfill({ ...JSON.parse(await readFile(`${file}.json`, 'utf8')), body });
+  } catch { /* not cached yet */ }
+  const res = await route.fetch();
+  const body = await res.body();
+  if (res.ok()){
+    const headers = Object.fromEntries(Object.entries(res.headers()).filter(([k]) => KEEP.includes(k)));
+    const tmp = `${file}.${process.pid}.${Date.now()}`;
+    await mkdir(CDN_CACHE, { recursive: true });
+    await writeFile(`${tmp}.json`, JSON.stringify({ status: res.status(), headers }));
+    await writeFile(tmp, body);
+    await rename(`${tmp}.json`, `${file}.json`);
+    await rename(tmp, file);
+  }
+  return route.fulfill({ response: res, body });
+}
+
+const routed = new WeakSet();
+async function routeContext(context){
+  if (routed.has(context)) return;
+  routed.add(context);
+  await context.route(CDN, fromCache);
   await context.routeFromHAR(resolve(ROOT, 'tests/e2e/apis.har'), { url: APIS, notFound: 'abort',
     update: !!process.env.LIVETEST_RECORD_APIS, updateMode: 'minimal', updateContent: 'embed' });
 }
 
 export async function openApp(page, { site, hash = '#e2e', mode, tab } = {}){
-  await replayApis(page.context());
+  await routeContext(page.context());
   const errors = [];
   page.on('pageerror', e => errors.push(`pageerror: ${e.message}`));
   page.on('console', m => { if (m.type() === 'error') errors.push(`console.error: ${m.text()}`); });
@@ -162,7 +194,8 @@ export async function setTab(page, value){
 export async function runAll(page, { timeout = RUN_TIMEOUT, click = '#run' } = {}){
   const before = await page.evaluate(() => window.livetest.runs());
   await page.click(click);
-  await expect.poll(() => page.evaluate(() => window.livetest.runs()), { timeout }).toBeGreaterThan(before);
+  // Every 100ms: expect.poll otherwise backs off to once a second, and each run waits out the rest of it
+  await expect.poll(() => page.evaluate(() => window.livetest.runs()), { timeout, intervals: [100] }).toBeGreaterThan(before);
   await expect(page.locator('#run .lbl')).toHaveText('Run tests');
   return readResults(page);
 }

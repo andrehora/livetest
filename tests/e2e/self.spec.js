@@ -38,6 +38,7 @@ test.describe('LiveTest testing itself', () => {
     const before = await stored();
     const res = await runAll(page, { timeout: 3 * CODE_LOAD });
     expect(res.tests.every(t => t.state === 'passed'), describeFailures(res)).toBe(true);
+    expect(res.tests.flatMap(t => t.warnings), 'page errors in the copy').toEqual([]);
     // The run's own history and status are the outer copy's to keep; nothing else
     // changed, though the copy ran its tests and failed them once.
     const after = await stored();

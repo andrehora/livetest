@@ -22,6 +22,7 @@ npm run lint && npm run lint:css     # must be clean
 - Layout change → take a screenshot. The desktop page never scrolls.
 - New action, exporter rule, smell or example → add a test.
 - The API examples' services answer the e2e tests from `tests/e2e/apis.har` (`openApp`); a request not in it fails at once. New or changed API example → record again: `LIVETEST_RECORD_APIS=1 npx playwright test python.spec.js -g "mutations run on every example"`.
+- The e2e tests download Pyodide and TypeScript once, then serve them from `node_modules/.cache/livetest-cdn` (`openApp`). New version in `src/code/` → fetched on the next run; delete the folder to fetch again.
 
 ## Layout
 

@@ -234,27 +234,6 @@ test.describe('Modes', () => {
     expect(await now()).toBe('create');
     expect(errors).toEqual([]);
   });
-
-  test('the mode is reachable and tappable on a phone', async ({ page }) => {
-    await page.setViewportSize({ width: 360, height: 740 });
-    await openApp(page, { site: SITE });
-    await expect(page.locator('.area-seg')).toBeVisible();
-    // A row of their own, the two names sharing it, each worth tapping, without
-    // pushing the bar sideways — which the sideways check below is what guards.
-    const buttons = await page.locator('.area-seg button').all();
-    const boxes = await Promise.all(buttons.map(b => b.boundingBox()));
-    expect(boxes).toHaveLength(2);
-    expect(new Set(boxes.map(b => Math.round(b.y))).size).toBe(1);
-    for (const b of boxes) expect(b.height).toBeGreaterThanOrEqual(28);
-    expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(1);
-
-    // Stacked, the panels keep their order, and the tabs are worth tapping too.
-    await setTab(page, 'mutation');
-    await expect(page.locator('#bugs .bug-row').first()).toBeVisible();
-    for (const b of await page.locator('.res-seg button:visible').all()) expect((await b.boundingBox()).height).toBeGreaterThanOrEqual(28);
-    // A phone has no Create
-    await expect(page.locator('.res-seg [data-resview="create"]')).toBeHidden();
-  });
 });
 
 test.describe('Links', () => {

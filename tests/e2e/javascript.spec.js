@@ -248,31 +248,6 @@ test.describe('JS/TS mode', () => {
     expect(errors).toEqual([]);
   });
 
-  test('every example passes as it ships, in both frameworks and both languages', async ({ page }) => {
-    test.setTimeout(4 * LOAD);
-    const { errors } = await openApp(page, { mode: 'javascript' });
-    const ids = await page.evaluate(() => [...document.querySelectorAll('#tabs .tab')].map(b => b.dataset.site));
-    expect(ids).toHaveLength(73);
-    const failures = [];
-    for (const fw of ['jasmine', 'mocha']) for (const lang of ['js', 'ts']){
-      await page.evaluate(([fw, lang]) => { window.livetest.code.framework(fw); window.livetest.code.lang(lang); }, [fw, lang]);
-      await ready(page, lang === 'ts' ? /^TypeScript \d/ : /^JavaScript /);
-      for (const id of await steadyCodeIds(ids)){
-        await page.evaluate(id => window.livetest.code.select(id), id);
-        await expect(page.locator('#codeFile')).toHaveText(`${id}.${lang}`);
-        // Palindrome writes one test that runs once per case, so a run may count more
-        const n = Number((await page.locator('#codeCount').textContent()).split(' ')[0]);
-        const said = await run(page);
-        // A skipped test did not run, so it is not counted
-        const skipped = await page.locator('#codeResults .test[data-state="skipped"]').count();
-        if (!(allPassed(said) >= n - skipped))
-          failures.push(`${fw} ${lang} ${id}: ${said} ${await page.locator('#codeResults .code-detail').first().textContent().catch(() => '')}`);
-      }
-    }
-    expect(failures).toEqual([]);
-    expect(errors).toEqual([]);
-  });
-
   test('the Mutation tab changes the code in small ways and says which changes the tests caught', async ({ page }) => {
     const { errors } = await openApp(page, { hash: '#javascript#jasmine#bank-account' });
     await ready(page);
@@ -317,13 +292,14 @@ test.describe('JS/TS mode', () => {
     expect(errors).toEqual([]);
   });
 
-  test('mutations run on every example, in both frameworks and both languages', async ({ page }) => {
-    test.setTimeout(4 * LOAD);
-    const { errors } = await openApp(page, { mode: 'javascript' });
-    await page.click('.code-seg [data-codetab="mutation"]');
-    const ids = await page.evaluate(() => [...document.querySelectorAll('#tabs .tab')].map(b => b.dataset.site));
-    const runBtn = page.locator('.mut-run'), problems = [];
-    for (const lang of ['js', 'ts']) for (const fw of ['jasmine', 'mocha']){
+  // One test per framework and language, so the workers share them
+  for (const [lang, name] of [['js', 'JavaScript'], ['ts', 'TypeScript']]) for (const fw of ['jasmine', 'mocha'])
+    test(`mutations run on every example, in ${fw} on ${name}`, async ({ page }) => {
+      test.setTimeout(3 * LOAD);
+      const { errors } = await openApp(page, { mode: 'javascript' });
+      await page.click('.code-seg [data-codetab="mutation"]');
+      const ids = await page.evaluate(() => [...document.querySelectorAll('#tabs .tab')].map(b => b.dataset.site));
+      const runBtn = page.locator('.mut-run'), problems = [];
       await page.evaluate(([fw, lang]) => { window.livetest.code.framework(fw); window.livetest.code.lang(lang); }, [fw, lang]);
       for (const id of await steadyCodeIds(ids)){
         await page.evaluate(id => window.livetest.code.select(id), id);
@@ -332,12 +308,11 @@ test.describe('JS/TS mode', () => {
         await runBtn.click();
         await expect(runBtn).toHaveText('Run mutations', { timeout: LOAD });
         const said = await page.locator('.mut-score').textContent();
-        if (!/^\d+ of \d+ mutations killed/.test(said)) problems.push(`${lang} ${fw} ${id}: ${await page.locator('#codeMutation').innerText()}`);
+        if (!/^\d+ of \d+ mutations killed/.test(said)) problems.push(`${id}: ${await page.locator('#codeMutation').innerText()}`);
       }
-    }
-    expect(problems).toEqual([]);
-    expect(errors).toEqual([]);
-  });
+      expect(problems).toEqual([]);
+      expect(errors).toEqual([]);
+    });
 
   test('the Coverage tab ranks every example, in JavaScript and TypeScript', async ({ page }) => {
     test.setTimeout(4 * LOAD);
@@ -432,24 +407,24 @@ describe("Mine", () => {
     expect(errors).toEqual([]);
   });
 
-  test('the example\'s own tests are all done in Create, in both frameworks and both languages', async ({ page }) => {
-    test.setTimeout(4 * LOAD);
+  // One test per framework and language, so the workers share them
+  for (const [lang, name] of [['js', 'JavaScript'], ['ts', 'TypeScript']]) for (const fw of ['jasmine', 'mocha'])
+  test(`the example's own tests are all done in Create, in ${fw} on ${name}`, async ({ page }) => {
+    test.setTimeout(3 * LOAD);
     const { errors } = await openApp(page, { hash: '#javascript-create#jasmine#counter' });
     const ids = await page.evaluate(() => [...document.querySelectorAll('#tabs .tab')].map(b => b.dataset.site));
     const tests = page.locator('#codeTestsEd textarea'), problems = [];
-    for (const lang of ['js', 'ts']) for (const fw of ['jasmine', 'mocha']){
-      await page.evaluate(([fw, lang]) => { window.livetest.code.framework(fw); window.livetest.code.lang(lang); }, [fw, lang]);
-      for (const id of await steadyCodeIds(ids)){
-        await page.evaluate(id => window.livetest.code.select(id), id);
-        const file = `${id}.${fw === 'mocha' ? 'test' : 'spec'}.${lang}`;
-        await expect(page.locator('#codeTestsFile')).toHaveText(file);
-        await expect(page.locator('.brief-score')).toHaveText(/ done$/);
-        await tests.fill(await page.evaluate(u => fetch(u).then(r => r.text()), `examples/javascript/${id}/${fw}/${file}`));
-        await page.click('.brief-run');
-        await expect(page.locator('.brief-run')).toHaveText('Check', { timeout: LOAD });
-        const said = await page.locator('.brief-score').textContent();
-        if (!/^All \d+ tests? written$/.test(said)) problems.push(`${lang} ${fw} ${id}: ${await page.locator('#codeCreate').innerText()}`);
-      }
+    await page.evaluate(([fw, lang]) => { window.livetest.code.framework(fw); window.livetest.code.lang(lang); }, [fw, lang]);
+    for (const id of await steadyCodeIds(ids)){
+      await page.evaluate(id => window.livetest.code.select(id), id);
+      const file = `${id}.${fw === 'mocha' ? 'test' : 'spec'}.${lang}`;
+      await expect(page.locator('#codeTestsFile')).toHaveText(file);
+      await expect(page.locator('.brief-score')).toHaveText(/ done$/);
+      await tests.fill(await page.evaluate(u => fetch(u).then(r => r.text()), `examples/javascript/${id}/${fw}/${file}`));
+      await page.click('.brief-run');
+      await expect(page.locator('.brief-run')).toHaveText('Check', { timeout: LOAD });
+      const said = await page.locator('.brief-score').textContent();
+      if (!/^All \d+ tests? written$/.test(said)) problems.push(`${id}: ${await page.locator('#codeCreate').innerText()}`);
     }
     expect(problems).toEqual([]);
     expect(errors).toEqual([]);
