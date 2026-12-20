@@ -187,3 +187,95 @@ test('the link drops index.html from a subfolder too, and keeps the folder', () 
 test('a unit link with no example given names the one on screen', () => {
   assert.equal(new URL(shareUrl(OTHER, 'python')).hash, `#python#pytest#${PY_IDS[0]}`);
 });
+
+/* ---------- Opening a link, and the address following the screen ---------- */
+
+const { copySharedLink, holdLink, openLinkedRepo, openShared, syncUrl } = await load('src/share.js');
+const { packFile, savedFile } = await load('src/code/saved.js');
+const { setAppMode, setCodeExample } = await load('src/state.js');
+const told = () => document.getElementById('toast').firstChild?.textContent ?? '';
+const go = hash => history.replaceState(null, '', `/${hash}`);
+
+test('a GitHub link asks for its repo and pair; any other link asks for nothing', async () => {
+  const asked = [];
+  const ask = e => asked.push(e.detail);
+  document.addEventListener('livetest:open-repo', ask);
+  try {
+    assert.equal(openLinkedRepo('#python#pytest#stack'), false);
+    const hash = '#python#pytest#github:ana/shop:tests/test_cart.py';
+    assert.equal(openLinkedRepo(hash), true);
+    assert.deepEqual(asked, [{ repo: 'ana/shop', id: 'github:ana/shop:tests/test_cart.py', hash }]);
+    // Until the repo opens, the address keeps the link as typed
+    go(hash);
+    holdLink(hash);
+    syncUrl(HOME, 'explore');
+    assert.equal(location.hash, hash);
+  } finally { document.removeEventListener('livetest:open-repo', ask); }
+  // Opened, it says what is on screen
+  await new Promise(r => setTimeout(r, 0));
+  syncUrl(HOME, 'explore');
+  assert.equal(location.hash, '#e2e');
+});
+
+test('the address follows the screen, and is left as typed when it already says it', () => {
+  go('');
+  syncUrl(OTHER, 'explore');
+  assert.equal(location.hash, `#e2e#${OTHER}`);
+  syncUrl(HOME, 'create');
+  assert.equal(location.hash, '#e2e-create');
+  // The first site, named or not, is the same place: what was typed stays
+  go(`#e2e#${HOME}`);
+  syncUrl(HOME, 'explore');
+  assert.equal(location.hash, `#e2e#${HOME}`);
+  // index.html is still dropped
+  history.replaceState(null, '', `/index.html#e2e#${OTHER}`);
+  syncUrl(OTHER, 'explore');
+  assert.equal(location.pathname, '/');
+  assert.equal(location.hash, `#e2e#${OTHER}`);
+});
+
+test('a link carrying a file saves it, then becomes its short link', async () => {
+  const data = await packFile({ name: 'Bank', code: 'x = 1\n', tests: 'def test_x():\n    pass\n' });
+  assert.equal(await openShared(`#python#pytest#saved:bank#${data}`), true);
+  assert.equal(location.hash, '#python#pytest#saved:bank');
+  assert.equal(told(), 'Saved as Bank');
+  assert.equal(savedFile('python', 'saved:bank').code, 'x = 1\n');
+  // Opened again, it is the same file, saved once, with nothing to say
+  document.getElementById('toast').textContent = '';
+  assert.equal(await openShared(`#python#pytest#saved:bank#${data}`), true);
+  assert.equal(told(), '');
+});
+
+test('a link whose file cannot be read opens home, and says to ask for a new one', async () => {
+  assert.equal(await openShared('#python#pytest#saved:bank#notdata'), false);
+  assert.equal(location.hash, '');
+  assert.equal(told(), 'This link’s file couldn’t be opened. Ask for a new link.');
+  assert.equal(await openShared('#python#pytest#stack'), false, 'no file in it');
+});
+
+test('Share on a saved file copies a link that carries it, and reads back the same', async () => {
+  setAppMode('python');
+  setCodeExample('python', 'saved:bank');
+  const url = await copySharedLink(HOME, 'python');
+  assert.equal(told(), 'Link copied! Anyone who opens it gets this file.');
+  const hash = url.slice(url.indexOf('#'));
+  assert.match(hash, /^#python#pytest#saved:bank#[\w-]+$/);
+  assert.deepEqual(sharedFromHash(hash), { m: 'python', lang: null, framework: 'pytest', data: hash.split('#')[4], link: 'python' });
+  // Neither a saved file nor a pair: no link
+  setCodeExample('python', 'stack');
+  assert.equal(await copySharedLink(HOME, 'python'), null);
+  setCodeExample('python', 'saved:bank');
+  assert.equal(await copySharedLink(HOME, 'python-create'), null);
+  assert.equal(await copySharedLink(HOME, 'explore'), null);
+});
+
+test('a file too big for a link says to make it shorter', async () => {
+  let seed = 7;
+  const random = Array.from({ length: 12000 }, () => String.fromCharCode(33 + ((seed = (seed * 1103515245 + 12345) % 2147483648) >> 16) % 94)).join('');
+  const { importShared } = await load('src/code/saved.js');
+  const { id } = importShared({ m: 'python', lang: null, framework: 'pytest', name: 'Long', code: random, tests: '' });
+  setCodeExample('python', id);
+  assert.equal(await copySharedLink(HOME, 'python'), null);
+  assert.equal(told(), 'This file is too big to share. Make its code and tests shorter, then try again.');
+  setAppMode('explore');
+});

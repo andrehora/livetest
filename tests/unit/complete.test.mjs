@@ -5,7 +5,7 @@
 // and that every one of the hundred real pages offers only steps that resolve.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { load, site } from './env.mjs';
+import { load, site, spec } from './env.mjs';
 
 const { context, suggest } = await load('src/html/complete.js');
 const { harvest, clearCatalog } = await load('src/html/catalog.js');
@@ -213,4 +213,99 @@ test('a suggestion knows the span it replaces', () => {
   const r = suggest(t, t.length, cat);
   assert.equal(r.word, 'cl');
   assert.equal(t.slice(r.from, r.to), 'cl');
+});
+
+/* ---------- Column 0, and the argument of a range check ---------- */
+
+test('above the first test a word at column 0 is a setting or a test; below it only a test', () => {
+  assert.deepEqual(inserts(''), ['beforeEach: ', 'failOnPageErrors: ', 'test: ']);
+  const after = `${head}  - click: Log in\n\n`;
+  assert.deepEqual(inserts(after + 't'), ['test: ']);
+  assert.deepEqual(labels('fail'), ['failOnPageErrors']);
+});
+
+test('the line after a test\'s title is offered its steps first', () => {
+  assert.deepEqual(inserts('test: t\n'), ['steps: ', 'test: ']);
+});
+
+test('an action with nothing after it lands with its colon; one with a dash to come gets the dash too', () => {
+  assert.equal(inserts(`${head}  - expectNu`)[0], 'expectNumber: ');
+  assert.equal(inserts(`${head}  expectNu`)[0], '- expectNumber: ');
+  // Something already after the caret: the word alone is replaced
+  const t = `${head}  - expectNu: x`;
+  assert.equal(suggest(t, t.length - ': x'.length, cat).items[0].insert, 'expectNumber');
+});
+
+test('expectNumber offers the page\'s text with a range around it, and it parses', () => {
+  const yaml = `${head}  - expectNumber: `;
+  const items = at(yaml).items;
+  assert.ok(items.length > 0);
+  for (const it of items){
+    assert.match(it.insert, /^\{ text: .+, min: 0, max: 10 \}$/);
+    assert.equal(validate(yaml + it.insert + '\n').error, undefined, it.insert);
+  }
+});
+
+/* ---------- The list under the caret ---------- */
+
+const { completion, accept, closeCompletion } = await load('src/html/complete.js');
+const { setRunning } = await load('src/state.js');
+const ed = await spec('');
+const pop = document.getElementById('acPop');
+// Typing: the text, the caret at its end, and the input event the editor fires
+const type = text => {
+  ed.value = text;
+  ed.setSelectionRange(text.length, text.length);
+  ed.dispatchEvent(new Event('input', { bubbles: true }));
+};
+const key = (k, mods = {}) => ed.dispatchEvent(new KeyboardEvent('keydown', { key: k, bubbles: true, cancelable: true, ...mods }));
+
+test('typing a word opens the list, and Escape closes it', () => {
+  ed.focus();
+  type(`${head}  - cl`);
+  assert.equal(pop.hidden, false);
+  assert.equal(completion().items[0].label, 'click');
+  assert.equal(ed.getAttribute('aria-expanded'), 'true');
+  key('Escape');
+  assert.equal(completion(), null);
+  assert.equal(pop.hidden, true);
+});
+
+test('accepting an action writes it, and leads straight on to its target', () => {
+  type(`${head}  - cl`);
+  key('Enter');
+  assert.equal(ed.value, `${head}  - click: `);
+  assert.equal(ed.selectionStart, ed.value.length);
+  // ": " starts something new, so the list opens again on the argument
+  assert.equal(completion().what, 'arg');
+  // A finished value is finished: the list stays closed
+  const i = completion().items.findIndex(it => it.insert === '{ role: button, name: Log in }');
+  assert.ok(i >= 0);
+  accept(i);
+  assert.equal(ed.value, `${head}  - click: { role: button, name: Log in }`);
+  assert.equal(completion(), null);
+});
+
+test('an empty line at column 0 opens nothing by itself; Ctrl+Space opens it anyway', () => {
+  type(`${head}  - click: Log in\n`);
+  assert.equal(completion(), null);
+  key(' ', { ctrlKey: true });
+  assert.deepEqual(completion().items.map(i => i.insert), ['test: ']);
+  closeCompletion();
+});
+
+test('a word already whole is not offered back; nothing opens during a run or with a selection', () => {
+  type(`${head}  - click: { role: butto`);
+  assert.deepEqual(completion().items.map(i => i.insert), ['button']);
+  type(`${head}  - click: { role: button`);
+  assert.equal(completion(), null);
+  setRunning(true);
+  type(`${head}  - cl`);
+  assert.equal(completion(), null);
+  setRunning(false);
+  ed.value = `${head}  - cl`;
+  ed.setSelectionRange(ed.value.length - 2, ed.value.length);
+  ed.dispatchEvent(new Event('input', { bubbles: true }));
+  assert.equal(completion(), null);
+  ed.value = '';
 });

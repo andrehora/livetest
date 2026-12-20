@@ -95,8 +95,9 @@ export async function hunt(){
   const list = await bugsFor(site);
   if (!list.length){ toast('This example has no mutations to try yet'); return; }
   const v = validate(specEl.value);
+  // A file with no tests is an error to validate, but it has nothing to fix: it needs a test
+  if (v.empty){ toast('Write a test first: a mutation needs a test to catch it'); return; }
   if (v.error){ toast('Fix the problems in the file first'); return; }
-  if (!v.spec || !v.spec.tests.length){ toast('Write a test first: a mutation needs a test to catch it'); return; }
 
   // The tests have to pass against the page as it ships. A suite that is
   // already red would call every bug caught, which would be a lie.

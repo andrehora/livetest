@@ -47,3 +47,38 @@ test('a run is remembered, and only the last twenty', () => {
   assert.equal(runHistory[key].length, 20);
   assert.deepEqual(runHistory[key].slice(-2), [0, 1], 'the newest runs are the ones kept');
 });
+
+/* ---------- The badge ---------- */
+
+const { paintHistory } = await load('src/html/history.js');
+// A test's section, as the Results panel draws it, with a history of its own
+const section = (runs, state = 'passed') => {
+  const key = `fixture:${Math.random()}`;
+  for (const ok of runs) recordHistory(key, ok);
+  const sec = document.createElement('section');
+  sec.dataset.key = key; sec.dataset.state = state;
+  sec.innerHTML = '<span class="flaky" hidden>flaky</span><span class="hist"></span>';
+  paintHistory(sec);
+  return sec;
+};
+const dots = sec => [...sec.querySelectorAll('.hist i')].map(i => i.className);
+
+test('the history shows the last ten runs, a dot each, and says how many passed', () => {
+  const sec = section([0, 0, 1, 1, 1, 1, 1, 1, 1, 1, 1, 0].map(Boolean));
+  assert.deepEqual(dots(sec), [...Array(9).fill('h-pass'), 'h-fail']);
+  assert.equal(sec.querySelector('.hist').title, 'Passed 9 of the last 10 runs');
+});
+
+test('a test that passed and failed unchanged is flaky; always one way, or once, is not', () => {
+  assert.equal(section([true, false, true]).querySelector('.flaky').hidden, false);
+  assert.equal(section([true, true]).querySelector('.flaky').hidden, true);
+  assert.equal(section([false, false]).querySelector('.flaky').hidden, true);
+  assert.equal(section([true]).querySelector('.flaky').hidden, true);
+  const none = section([]);
+  assert.equal(none.querySelector('.hist').title, '');
+  assert.deepEqual(dots(none), []);
+});
+
+test('a test failing now is failing, not flaky', () => {
+  assert.equal(section([true, false], 'failed').querySelector('.flaky').hidden, true);
+});

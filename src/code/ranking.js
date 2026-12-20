@@ -123,7 +123,8 @@ export async function listRanking(){
     else if (ranked) ranked.stale = ranked.sig !== sigOf(src);
   }
   renderRanking();
-  if (rankView !== 'all' || (ranked && !ranked.stale)) return;
+  // A ranking stopped or failed part way is measured again, unless it is still going
+  if (rankView !== 'all' || (ranked && !ranked.stale && (ranked.done || job === 'cover'))) return;
   if (job){ waiting = true; renderRanking(); }
   else runRanking();
 }

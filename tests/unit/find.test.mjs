@@ -303,3 +303,44 @@ test('"did you mean" never offers a heading or an element with no role', async (
   await site('<h2>Log in</h2><div>Log in</div>');
   assert.equal(hintFor({ role: 'button', name: 'Login' }), '');
 });
+
+/* ---------- Waiting for the page ---------- */
+
+const { waitFor, find } = await load('src/html/find.js');
+const { TIMEOUT, setStepTimeout, setStopRequested } = await load('src/state.js');
+
+test('waitFor gives back what the check found as soon as it finds it', async () => {
+  let tries = 0;
+  assert.equal(await waitFor(() => ++tries === 3 && 'found', 'it'), 'found');
+  assert.equal(tries, 3);
+});
+
+test('waitFor gives up after the step\'s timeout, naming what it looked for', async () => {
+  setStepTimeout(120);
+  try {
+    await assert.rejects(waitFor(() => null, 'the Save button'), { message: 'Couldn’t find the Save button within 0.12s' });
+  } finally { setStepTimeout(TIMEOUT); }
+});
+
+test('a stop ends the wait at once, in its own words', async () => {
+  setStopRequested(true);
+  try {
+    await assert.rejects(waitFor(() => null, 'it'), { message: 'Stopped by user' });
+    // find passes a stop on as it is, with no hint added
+    await site('<button>Log in</button>');
+    await assert.rejects(find({ role: 'button', name: 'Login' }), { message: 'Stopped by user' });
+  } finally { setStopRequested(false); }
+});
+
+test('a target not found says what it looked for, the closest match, and keeps why', async () => {
+  await site('<button>Log in</button>');
+  // jsdom has no layout, so nothing is ever visible: the hint says so
+  setStepTimeout(60);
+  try {
+    await assert.rejects(find({ role: 'button', name: 'Login' }), e => {
+      assert.equal(e.message, 'Couldn’t find button “Login” within 0.06s. Did you mean { role: button, name: Log in }? It isn’t visible yet, so an earlier step may be missing.');
+      assert.equal(e.cause.message, 'Couldn’t find button “Login” within 0.06s');
+      return true;
+    });
+  } finally { setStepTimeout(TIMEOUT); }
+});

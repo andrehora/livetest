@@ -278,3 +278,86 @@ test('a fixture field is the same field whatever order its target\'s keys are wr
   ].join('\n');
   assert.equal(of(text, 'general-fixture').length, 1);
 });
+
+/* ---------- The tab ---------- */
+
+const { renderSmells, setSmellView, smellView, found } = await load('src/html/smells.js');
+const { SITE_IDS } = await load('examples/html/examples.js');
+const { editorSite } = await load('src/state.js');
+const smellsEl = document.getElementById('smells'), score = document.getElementById('smellScore');
+const panel = document.getElementById('smellTab');
+const tabGroups = () => [...smellsEl.querySelectorAll('.smell-group')].map(g => [g.dataset.smell, g.querySelector('.list-n').textContent]);
+const tabNotes = () => [...smellsEl.querySelectorAll('.list-note')].map(n => n.textContent);
+const UNKNOWN = 'test: Opens\nsteps:\n  - click: Log in\n\ntest: Checks\nsteps:\n  - expectText: Welcome\n';
+
+test('the tab lists what the file on screen smells of, by smell, and says how many', async () => {
+  await spec(UNKNOWN);
+  renderSmells();
+  assert.equal(smellView(), 'file');
+  assert.equal(score.textContent, '1 smell in 2 tests');
+  assert.equal(panel.dataset.band, 'warn');
+  assert.deepEqual(tabGroups(), [['unknown-test', '1']]);
+  assert.equal(smellsEl.querySelector('.smell-what').textContent, of(UNKNOWN, 'unknown-test')[0].what);
+});
+
+test('a row goes to its line in the file', async () => {
+  const ed = await spec(UNKNOWN);
+  renderSmells();
+  smellsEl.querySelector('.smell-line').click();
+  assert.equal(ed.value.slice(ed.selectionStart, ed.selectionEnd), 'test: Opens');
+});
+
+test('a file with no smell says so; one that does not parse is left to the error box', async () => {
+  await spec('test: Checks\nsteps:\n  - expectText: Welcome\n');
+  renderSmells();
+  assert.equal(score.textContent, 'No smells in 1 test');
+  assert.equal(panel.dataset.band, 'ok');
+  assert.deepEqual(tabNotes(), ['Nothing to report.']);
+  await spec('test: [');
+  renderSmells();
+  assert.equal(score.textContent, '');
+  assert.equal(panel.dataset.band, '');
+  assert.deepEqual(tabNotes(), ['Fix the problems in the file first: these are read from the tests, not from a run.']);
+});
+
+test('All examples reads every example, then names every smell, the most common first', async () => {
+  const all = await corpus();
+  // The example in the editor is read from the editor: as it ships here
+  await spec(all.find(x => x.id === editorSite).yaml);
+  const scanned = new Promise(r => document.addEventListener('livetest:smelly', r, { once: true }));
+  setSmellView('all');
+  assert.equal(document.querySelector('[data-smellview="all"]').getAttribute('aria-pressed'), 'true');
+  assert.equal(score.textContent, 'Reading every example…');
+  await scanned;
+  const has = all.filter(x => report(x.yaml).items.length);
+  assert.equal(score.textContent, `${has.length} of ${SITE_IDS.length} examples ${has.length === 1 ? 'has' : 'have'} one`);
+  assert.deepEqual([...found.keys()].sort(), [...SITE_IDS].sort());
+  // Every smell is named, with how many examples have it, the most first; a tie keeps the catalogue's order
+  const want = SMELLS.map((s, i) => {
+    const rows = all.flatMap(x => of(x.yaml, s.id).map(() => x.id));
+    return { id: s.id, sites: new Set(rows).size, rows: rows.length, i };
+  }).sort((a, b) => b.sites - a.sites || b.rows - a.rows || a.i - b.i);
+  assert.deepEqual(tabGroups(), want.map(w => [w.id, String(w.sites)]));
+  // A smell no example has is still named and explained, with no rows
+  for (const g of smellsEl.querySelectorAll('.smell-group[data-none]')) assert.equal(g.querySelector('.list-list'), null);
+  setSmellView('file');
+  assert.equal(smellView(), 'file');
+});
+
+test('in All examples, a smell written into the file on screen counts its example at once', async () => {
+  const all = await corpus();
+  await spec(all.find(x => x.id === editorSite).yaml);
+  setSmellView('all');
+  const before = score.textContent;
+  let told = 0;
+  const count = () => told++;
+  document.addEventListener('livetest:smelly', count);
+  await spec(UNKNOWN);
+  renderSmells();
+  const had = report(all.find(x => x.id === editorSite).yaml).items.length > 0;
+  assert.equal(told, had ? 0 : 1);
+  assert.deepEqual(found.get(editorSite).map(i => i.smell), ['unknown-test']);
+  if (!had) assert.notEqual(score.textContent, before);
+  document.removeEventListener('livetest:smelly', count);
+  setSmellView('file');
+});

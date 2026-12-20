@@ -89,3 +89,113 @@ test('a pair shared by a link keeps its own file names, and is another file than
   const kept = parseKept(localStorage.getItem('live-test-runner:saved')).filter(f => f.name.startsWith('test_cart'));
   assert.deepEqual(kept.map(f => f.fileNames), [fileNames, undefined]);
 });
+
+/* ---------- Saving New, keeping its edits, deleting ---------- */
+
+const core = await load('src/code/core.js');
+const { setAppMode, setCodeExample } = await load('src/state.js');
+const { deleteAllSaved, deleteSaved, saveNew, savedFile } = await load('src/code/saved.js');
+const { setStatus, statusOf } = await load('src/code/progress.js');
+// The worker: it takes messages and says nothing, so opening a file starts no runtime
+Object.assign(core.session('python'), { worker: { postMessage(){}, terminate(){} }, ready: true });
+setAppMode('python');
+core.setActive('python');
+const onNew = (code, tests) => {
+  setCodeExample('python', 'new');
+  core.codeEd.value = code; core.testsEd.value = tests;
+};
+const button = document.getElementById('saveFile');
+const python = () => savedFiles().filter(f => f.m === 'python').map(f => f.id);
+
+test('New saved under a name opens as that file, and New is blank again', async () => {
+  onNew('def total(xs):\n    return sum(xs)\n', 'def test_total():\n    assert total([1]) == 1\n');
+  core.S().edits.set('new/python', 'kept while typing');
+  const { id, opened, error } = saveNew('  Wallet ');
+  assert.equal(error, undefined);
+  assert.equal(id, 'saved:wallet');
+  await opened;
+  assert.equal(core.exampleOf('python'), 'saved:wallet');
+  assert.equal(core.codeEd.value, 'def total(xs):\n    return sum(xs)\n');
+  assert.equal(location.hash, '#python#pytest#saved:wallet');
+  assert.equal(savedFile('python', id).name, 'Wallet');
+  assert.equal(core.S().edits.has('new/python'), false);
+  // Beside the picker, Save is now Delete, and the link can be copied
+  assert.equal(button.getAttribute('aria-label'), 'Delete');
+  assert.equal(document.getElementById('shareFile').hidden, false);
+});
+
+test('only New is saved, under a name not taken', () => {
+  assert.equal(saveNew('Other').error, 'Only New can be saved.');
+  onNew('x = 1\n', '');
+  assert.equal(saveNew('wallet').error, 'A file is already called wallet. Choose another name.');
+  assert.match(saveNew(' ').error, /Type a name/);
+  setAppMode('python-create');
+  assert.equal(saveNew('Other').error, 'Only New can be saved.');
+  setAppMode('python');
+});
+
+test('storage full, nothing is saved, and the error says what to do', () => {
+  onNew('x = 1\n', '');
+  const { setItem } = window.Storage.prototype;
+  window.Storage.prototype.setItem = () => { throw new Error('quota'); };
+  try {
+    assert.equal(saveNew('Purse').error, 'Storage is full. Delete a saved file, then try again.');
+  } finally { window.Storage.prototype.setItem = setItem; }
+  assert.equal(savedFile('python', 'saved:purse'), null);
+});
+
+test('every edit to a saved file on screen is kept, the last by the time the page goes', async () => {
+  await saveNew('Purse').opened;
+  core.codeEd.ta.value = 'x = 2\n';
+  core.codeEd.ta.dispatchEvent(new Event('input', { bubbles: true }));
+  const stored = () => parseKept(localStorage.getItem('live-test-runner:saved')).find(f => f.id === 'saved:purse');
+  assert.equal(stored().code, 'x = 1\n', 'written a moment after the typing stops');
+  window.dispatchEvent(new Event('pagehide'));
+  assert.equal(stored().code, 'x = 2\n');
+  // An edit to an example that is not a saved file keeps nothing
+  const before = localStorage.getItem('live-test-runner:saved');
+  setCodeExample('python', 'stack');
+  core.S().shown = { id: 'stack' };
+  core.codeEd.ta.dispatchEvent(new Event('input', { bubbles: true }));
+  window.dispatchEvent(new Event('pagehide'));
+  assert.equal(localStorage.getItem('live-test-runner:saved'), before);
+});
+
+test('a saved file deleted on screen leaves for the one before it, and takes its edits and mark', async () => {
+  core.S().shown = null;
+  setCodeExample('python', 'saved:purse');
+  setStatus('saved:purse', true);
+  core.S().edits.set('saved:purse/python', 'x = 3\n');
+  const list = python(), i = list.indexOf('saved:purse');
+  assert.equal(deleteSaved('saved:purse'), true);
+  assert.equal(core.exampleOf('python'), list[i - 1]);
+  assert.equal(statusOf('saved:purse'), null);
+  assert.equal(core.S().edits.has('saved:purse/python'), false);
+  assert.equal(core.P().examples['saved:purse'], undefined);
+  assert.equal(python().includes('saved:purse'), false);
+  assert.equal(deleteSaved('saved:purse'), false);
+});
+
+test('one deleted off screen leaves the screen alone; the one a mode was showing leaves for New', () => {
+  setCodeExample('python', 'stack');
+  assert.equal(deleteSaved('saved:wallet'), true);
+  assert.equal(core.exampleOf('python'), 'stack');
+  // Not on screen, but the one Python would come back to
+  setAppMode('explore');
+  const [next] = python();
+  setCodeExample('python', next);
+  assert.equal(deleteSaved(next), true);
+  assert.equal(core.exampleOf('python'), 'new');
+  setAppMode('python');
+});
+
+test('Reset deletes every saved file, and the one on screen leaves for New', async () => {
+  const [first] = python();
+  setCodeExample('python', first);
+  assert.equal(deleteAllSaved(), true);
+  assert.deepEqual(savedFiles(), []);
+  assert.equal(localStorage.getItem('live-test-runner:saved'), null);
+  assert.equal(core.exampleOf('python'), 'new');
+  assert.equal(button.getAttribute('aria-label'), 'Save');
+  assert.equal(deleteAllSaved(), true, 'none left, nothing to do');
+});
