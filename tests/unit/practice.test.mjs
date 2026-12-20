@@ -57,7 +57,7 @@ test('the tests you start from import the code, and the answer has each of them'
 test('a lesson names only tools the panels know, each one an element or a check in the code', async () => {
   const { TOOLS } = await load('examples/practice.js');
   const html = await read('index.html');
-  const src = (await Promise.all(['src/code/code.js', 'src/code/coverage.js'].map(read))).join('\n');
+  const src = (await Promise.all(['src/code/code.js', 'src/code/run.js', 'src/code/coverage.js'].map(read))).join('\n');
   for (const tool of TOOLS)
     assert.ok(html.includes(`data-tool="${tool}"`) || src.includes(`shows('${tool}')`), `${tool} is neither an element nor checked`);
   for (const id of PRACTICE_IDS)

@@ -1,5 +1,5 @@
 /* ---------- JS/TS flows: the control flow of each function with a branch ----------
-   What code/python/worker.js's flows_of reads from Python's syntax tree, read here on
+   What code/python/flow.py's flows_of reads from Python's syntax tree, read here on
    tokens (code/js/cover.js) and statements (code/js/smells.js), in the shape code/flow.js
    draws: a function is a list of items, a block of plain statements (ending
    the flow when its last one returns, throws, breaks or continues), an if

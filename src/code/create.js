@@ -1,5 +1,5 @@
 import { $id } from '../dom.js';
-import { begin, send, settle } from './code.js';
+import { begin, send, settle } from './run.js';
 import { P, S, active, codeEd, creating, files, job, onWorker, progressEl, request, testsEd } from './core.js';
 import { lineRow, listGroup, listNote, playLabel } from '../lists.js';
 import { setProgress } from '../ui.js';

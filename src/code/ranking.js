@@ -1,5 +1,6 @@
 import { $id } from '../dom.js';
-import { begin, runCodeTests, selectExample, send, settle } from './code.js';
+import { selectExample } from './code.js';
+import { begin, runCodeTests, send, settle } from './run.js';
 import { P, S, active, codeEd, creating, exampleOf, idsInFramework, job, key, onWorker, progressEl, shipped, testsEd, view } from './core.js';
 import { coverage, coverageNote, showCode } from './coverage.js';
 import { lineRow, listGroup, listNote } from '../lists.js';

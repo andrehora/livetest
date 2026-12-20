@@ -61,7 +61,7 @@ export const session = (m = codeModeOf(mode)) => (sessions[m] ||= {
   worker: null, ready: false, pending: null
 });
 /* ---------- What the panels share ----------
-   Each with its setter, as state.js has it: code/code.js is what changes them. */
+   Each with its setter, as state.js has it: code/code.js and code/run.js change them. */
 export let active = null;           // the code mode these panels are showing
 export let creating = false;        // and whether it is its Create
 // What runs now: a run of the tests ('run'), of the mutations ('mutate'),
@@ -165,7 +165,7 @@ export function removeExample(m, id){
 
 /* ---------- What the runtime says, and what a job asks it ----------
    Each panel names the messages it handles when it loads, as it would add a
-   listener; code/code.js hands every message of the mode on screen to its handler.
+   listener; code/run.js hands every message of the mode on screen to its handler.
    `request` is what every job sends: both files as the editors hold them, and
    what to run them with (and where, for a Real world example), plus the job's
    own fields. */

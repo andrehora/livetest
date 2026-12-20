@@ -9,7 +9,7 @@ import { caret, endLead, first, lineEnd, lineStart, place } from '../snippets.js
    start, so it is kept for the next run rather than started afresh. Every
    example's tests are written twice, with pytest (the default) and with
    unittest, and each runs on its own runner. Every run also measures which
-   lines of the code ran (code/python/worker.js), for the Coverage check.               */
+   lines of the code ran (code/python/cover.py), for the Coverage check.               */
 export const moduleOf = id => id.replace(/-/g, '_');
 export const filesFor = id => ({ code: `${moduleOf(id)}.py`, tests: `test_${moduleOf(id)}.py` });
 
@@ -435,7 +435,7 @@ export const PYTHON = {
   worker: () => new Worker(new URL('./worker.js', import.meta.url), { type: 'module' }),
   fresh: false,
   mutation: true,
-  // What a mutation can change (code/python/worker.js's mutants_of), each
+  // What a mutation can change (code/python/mutate.py's mutants_of), each
   // with an example: [name, before, after]
   operators: [
     ['Relational', 'x < 10', 'x <= 10'],
@@ -454,7 +454,7 @@ export const PYTHON = {
   create: true,
   skeleton: skeletonOf,
   nameOf: t => t.name,
-  // The site modes' four smells, said for Python (code/python/worker.js finds them)
+  // The site modes' four smells, said for Python (code/python/smells.py finds them)
   smells: fw => [
     { id: 'unknown-test', name: 'Unknown Test', why: 'Checks nothing. Add an assert.' },
     { id: 'assertion-roulette', name: 'Assertion Roulette', why: 'So many checks that a failing one says little. Keep the checks that say what the test is for.' },

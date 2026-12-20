@@ -2,7 +2,7 @@ import { escH } from '../util.js';
 
 /* ---------- The flow view: a function's control flow, drawn ----------
    Python mode reads each function that has a branch from its syntax tree
-   (code/python/worker.js) and this lays it out as SVG, top to bottom: a box for each
+   (code/python/flow.py) and this lays it out as SVG, top to bottom: a box for each
    run of plain statements, a six-sided box for each decision (if, try,
    match) with its arms side by side, and a loop with its body below it, a
    way back on the left and a way out on the right. A box whose last

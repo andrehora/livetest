@@ -349,7 +349,7 @@ async function runMocha(testsFile, target, out = LOUD){
 }
 
 /* ---------- Create: does a test you wrote catch what the example's own catches? ----------
-   code/python/worker.js's brief, for JavaScript: both test files run on the code, then
+   code/python/create.py's brief, for JavaScript: both test files run on the code, then
    on each mutant (code/js/mutate.js), every test to the end, and what is kept is
    the titles of the tests that failed. The framework is evaluated again for
    each run, so each starts with nothing defined. A mutant whose code runs
@@ -393,7 +393,7 @@ async function quietly(files, cover, testsFile, limit, group = r => r){
 const silence = () => { console.log = console.info = console.warn = console.error = () => {}; };
 
 /* ---------- Mutation: does a test notice when the code changes? ----------
-   code/python/worker.js's mutate, for JavaScript: the tests must pass as they are, a
+   code/python/mutate.py's mutate, for JavaScript: the tests must pass as they are, a
    mutant on a line no test runs is never run, and each of the others runs
    every test (code/js/mutate.js makes them). `only`, a mutant's id, runs that one. */
 async function mutate(data){
@@ -445,7 +445,7 @@ async function brief(data){
 }
 
 /* ---------- Coverage of every example: one example's tests, quietly ----------
-   code/python/worker.js's measure, for JavaScript: what a run measures, and
+   code/python/cover.py's measure, for JavaScript: what a run measures, and
    nothing of how each test went. */
 async function measure(data){
   FILES = data.files; COVER = data.cover; probed = null; branchesAt = null; GUARD = null;

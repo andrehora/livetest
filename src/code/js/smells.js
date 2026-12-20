@@ -1,5 +1,5 @@
 /* ---------- JS/TS test smells: what is wrong with the tests themselves ----------
-   The four code/python/worker.js's smells_of finds in Python, found here in Jasmine and
+   The four code/python/smells.py's smells_of finds in Python, found here in Jasmine and
    Mocha files on tokens (code/js/cover.js), since there is no parser: the
    describe(…), it(…) and beforeEach(…) calls, their callbacks' bodies cut into
    statements, and the statements compared token by token. As quiet as the

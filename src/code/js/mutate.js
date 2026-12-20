@@ -1,5 +1,5 @@
 /* ---------- JS/TS mutations: the code changed in one small way ----------
-   What code/python/worker.js's mutants_of does for Python, done on tokens (code/js/cover.js)
+   What code/python/mutate.py's mutants_of does for Python, done on tokens (code/js/cover.js)
    since there is no parser here: a comparison swapped (< for <=, === for !==),
    arithmetic swapped (+ for -, * for /), && for ||, a whole number one more,
    true for false, a ! removed, and a returned value replaced by undefined.

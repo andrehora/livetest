@@ -1,5 +1,6 @@
 import { $id } from '../dom.js';
-import { boot, selectExample } from './code.js';
+import { selectExample } from './code.js';
+import { boot } from './run.js';
 import { P, S, active, creating, exampleOf, idsInFramework, key, onWorker, shipped, testsEd, view } from './core.js';
 import { lineRow, listGroup, listNote, smellTable } from '../lists.js';
 import { plural } from '../util.js';

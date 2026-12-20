@@ -8,7 +8,8 @@ import { applyHtml, htmlDirty, htmlEdit } from './html/htmlview.js';
 import { query } from './html/find.js';
 import { HIST, runHistory } from './html/history.js';
 import { setMode } from './modes.js';
-import { codeState, resetCodeModes, runCodeTests, selectExample, setFramework, setLang } from './code/code.js';
+import { codeState, resetCodeModes, selectExample, setFramework, setLang } from './code/code.js';
+import { runCodeTests } from './code/run.js';
 import { isCodeMode, codeModeOf } from './code/core.js';
 import { clearProgress, progress } from './code/progress.js';
 import { validate } from './html/parse.js';
@@ -46,7 +47,7 @@ specEl.addEventListener('input', () => {
   }, 400));
 });
 document.addEventListener('keydown', e => {
-  if (isCodeMode(mode)) return;            // code/code.js has the keys there
+  if (isCodeMode(mode)) return;            // code/run.js has the keys there
   if ((e.metaKey || e.ctrlKey) && e.key === 'Enter'){ e.preventDefault(); if (nextResolve) releaseNext(); else run(); }
   if (e.key === 'Escape' && running) stop();
 });
