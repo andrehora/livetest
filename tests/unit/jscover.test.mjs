@@ -140,3 +140,51 @@ test('a for with no condition, a for…in, a ternary and a method named if are l
 test('without branches asked for, the code is as before', () => {
   assert.doesNotMatch(instrument('if (a) b();\n').code, /\$brc/);
 });
+
+test('a line ending in a keyword that takes a value carries on, and so does one starting with in, of, as or satisfies', () => {
+  for (const kw of ['in', 'instanceof', 'typeof', 'void', 'delete', 'new', 'await', 'yield']) assert.deepEqual(probed(`x = a ${kw}\nb`), [1], kw);
+  for (const w of ['in', 'of', 'instanceof', 'as', 'satisfies']) assert.deepEqual(probed(`x = a\n${w} b`), [1], w);
+});
+
+test('a control keyword\'s condition does not end a statement, but a call\'s closing bracket does', () => {
+  for (const kw of ['if', 'for', 'while', 'with', 'switch']) assert.deepEqual(probed(`a();\n${kw} (x)\n  go()`), [1, 2], kw);
+  assert.deepEqual(probed('try {} catch (x)\n  go()'), [1]);
+});
+
+test('a line ending in ], ++, an object or a string ends its statement', () => {
+  assert.deepEqual(probed('a = [1]\nb()'), [1, 2]);
+  assert.deepEqual(probed('a++\nb()'), [1, 2]);
+  assert.deepEqual(probed('a = {}\nb()'), [1, 2]);
+  assert.deepEqual(probed('a = "s"\nb()'), [1, 2]);
+});
+
+test('an empty statement has no probe, and a string statement past the first has one', () => {
+  assert.deepEqual(probed('a();\n;\nb()'), [1, 3]);
+  assert.deepEqual(probed('a();\n"x";\nb()'), [1, 2, 3]);
+});
+
+test('after a block, a name starts a statement and a bracket does not', () => {
+  assert.deepEqual(probed('if (a) {\n}\n(b)()'), [1]);
+  assert.deepEqual(probed('if (a) {\n}\nwhile (x) y()'), [1, 3], 'a while after a block that is not a do\'s');
+  assert.deepEqual(probed('do {\n} while (x);\nwhile (y) z()'), [1, 3], 'a while after a do\'s, once it has ended');
+  assert.equal(instrument('a = {} b').code, '$cov[0]=1;a = {} b', 'an object is not a block');
+});
+
+test('an arrow\'s body is a block, and a block after a class is a block again', () => {
+  assert.deepEqual(probed('const f = () => {\n  go();\n};'), [1, 2]);
+  assert.deepEqual(probed('class A {\n}\nif (x) {\n  go();\n}'), [1, 3, 4]);
+});
+
+test('each case on its own line, and a statement on its label\'s line, is probed, but the label is not', () => {
+  assert.deepEqual(probed('switch (x) {\n  case 1:\n    a();\n  case 2:\n    b();\n}'), [1, 3, 5]);
+  assert.equal(instrument('switch (x) {\n  case 1: a.b(); c();\n}').code, '$cov[0]=1;switch (x) {\n  case 1: $cov[1]=1;a.b(); $cov[1]=1;c();\n}');
+});
+
+test('a stray closing brace does not end the file\'s block', () => {
+  assert.deepEqual(probed('}\na()'), [2]);
+});
+
+test('a condition that is empty, unclosed or not there has no branch', () => {
+  for (const src of ['if (a', 'if () {}', 'for (x) y();', 'for (const x of) {}'])
+    assert.deepEqual(instrument(src, PROBE, { branches: true }).branches, [], src);
+});

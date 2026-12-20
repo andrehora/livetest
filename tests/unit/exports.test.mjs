@@ -185,3 +185,85 @@ test('a title with a quote in it still produces valid code', () => {
   const out = exportsOf('test: It says "no"\nsteps:\n  - click: A\n');
   checkSyntax(Object.entries(out));
 });
+
+// Every action once, with and without a timeout, in a file of two tests: the
+// whole export, so a changed word, option or line anywhere in it is seen
+const EVERY_ACTION = [
+  'test: Every action', 'steps:',
+  '  - click: { role: button, timeout: 1000 }',
+  '  - fill: { label: Email, value: "a`\\\\${unique}", timeout: 1100 }',
+  '  - select: { placeholder: Country, value: UK, timeout: 1200 }',
+  '  - check: { text: Terms, timeout: 1300 }',
+  '  - uncheck: { label: News }',
+  '  - expectNoText: Error',
+  '    timeout: 1400',
+  '  - expectNumber: { text: Ends in, min: 1, max: 24, timeout: 1500 }',
+  '  - expectVisible: { role: heading, name: Done, timeout: 1600 }',
+  '', 'test: Second', 'steps:', '  - check: { label: Terms }', ''
+].join('\n');
+const PLAYWRIGHT = [
+  'import { test, expect } from \'@playwright/test\';',
+  '',
+  'test.describe("Login", () => {',
+  '  test.use({ baseURL: "http://localhost:3016" });',
+  '',
+  '  test("Every action", async ({ page }) => {',
+  '    const unique = Date.now().toString(36);',
+  '    await page.goto(\'/\');',
+  '    await page.getByRole("button").click({ timeout: 1000 });',
+  '    await page.getByLabel("Email", { exact: true }).fill(`a\\`\\\\${unique}`, { timeout: 1100 });',
+  '    await page.getByPlaceholder("Country", { exact: true }).selectOption({ label: "UK" }, { timeout: 1200 });',
+  '    await page.getByText("Terms").first().check({ timeout: 1300 });',
+  '    await page.getByLabel("News", { exact: true }).uncheck();',
+  '    await expect(page.getByText("Error")).toHaveCount(0, { timeout: 1400 });',
+  '    await expect.poll(async () => { const l = (await page.locator(\'body\').innerText()).split(\'\\n\').find(t => t.includes("Ends in")); const m = l && l.replace(/,/g, \'\').match(/-?\\d+(?:\\.\\d+)?/); return m ? Number(m[0]) : NaN; }, { timeout: 1500 }).toBeGreaterThanOrEqual(1);',
+  '    await expect.poll(async () => { const l = (await page.locator(\'body\').innerText()).split(\'\\n\').find(t => t.includes("Ends in")); const m = l && l.replace(/,/g, \'\').match(/-?\\d+(?:\\.\\d+)?/); return m ? Number(m[0]) : NaN; }, { timeout: 1500 }).toBeLessThanOrEqual(24);',
+  '    await expect(page.getByRole("heading", { name: "Done", exact: true })).toBeVisible({ timeout: 1600 });',
+  '  });',
+  '',
+  '  test("Second", async ({ page }) => {',
+  '    await page.goto(\'/\');',
+  '    await page.getByLabel("Terms", { exact: true }).check();',
+  '  });',
+  '',
+  '});'
+].join('\n') + '\n';
+const CYPRESS = [
+  'import \'@testing-library/cypress/add-commands\';',
+  '',
+  'describe("Login", () => {',
+  '  const BASE = "http://localhost:3016";',
+  '',
+  '  it("Every action", () => {',
+  '    const unique = Date.now().toString(36);',
+  '    cy.visit(BASE + \'/\');',
+  '    cy.findByRole("button", { timeout: 1000 }).click();',
+  '    cy.findByLabelText("Email", { timeout: 1100 }).clear().type(`a\\`\\\\${unique}`, { parseSpecialCharSequences: false });',
+  '    cy.findByPlaceholderText("Country", { timeout: 1200 }).select("UK");',
+  '    cy.contains("Terms", { timeout: 1300 }).check();',
+  '    cy.findByLabelText("News").uncheck();',
+  '    cy.get(\'body\', { timeout: 1400 }).invoke(\'prop\', \'innerText\').should(\'not.include\', "Error");',
+  '    cy.get(\'body\', { timeout: 1500 }).invoke(\'prop\', \'innerText\').should(text => { const l = String(text).split(\'\\n\').find(t => t.includes("Ends in")); const m = l && l.replace(/,/g, \'\').match(/-?\\d+(?:\\.\\d+)?/); expect(m ? Number(m[0]) : NaN).to.be.within(1, 24); });',
+  '    cy.findByRole("heading", { name: "Done", timeout: 1600 }).should(\'be.visible\');',
+  '  });',
+  '',
+  '  it("Second", () => {',
+  '    cy.visit(BASE + \'/\');',
+  '    cy.findByLabelText("Terms").check();',
+  '  });',
+  '',
+  '});'
+].join('\n') + '\n';
+
+test('every action and timeout is exported exactly, in both', () => {
+  const out = exportsOf(EVERY_ACTION);
+  assert.equal(out.playwright, PLAYWRIGHT);
+  assert.equal(out.cypress, CYPRESS);
+  checkSyntax(Object.entries(out));
+});
+
+test('a plain value is a quoted string, typed with no options', () => {
+  const out = exportsOf('test: T\nsteps:\n  - fill: { label: Name, value: Ana }\n');
+  assert.match(out.playwright, /\.fill\("Ana"\);/);
+  assert.match(out.cypress, /\.clear\(\)\.type\("Ana"\);/);
+});

@@ -221,3 +221,85 @@ test('normalizeStep can be called on its own', () => {
   assert.deepEqual(normalizeStep({ click: 'Send' }, 'n'), { action: 'click', target: { text: 'Send' } });
   assert.throws(() => normalizeStep({ nope: 1 }, 'n'), /unknown action/);
 });
+
+test('a fence is stripped after blank lines, with spaces after its language, or a blank line after its end', () => {
+  assert.equal(stripFences('\n\n```yaml\ntest: T\n```\n'), 'test: T\n');
+  assert.equal(stripFences('```yaml  \ntest: T\n```\n'), 'test: T\n');
+  assert.equal(stripFences('test: T\n```\n\n'), 'test: T\n');
+});
+
+test('a fence in the middle of the file is not stripped', () => {
+  assert.equal(stripFences('a: 1\n```yaml\nb: 2\n'), 'a: 1\n```yaml\nb: 2\n');
+  assert.equal(stripFences('a: 1\n```\nb: 2\n'), 'a: 1\n```\nb: 2\n');
+});
+
+test('a step with several actions, or none, lists what it found', () => {
+  assert.equal(errorOf(['- click: A\n    fill: B']), 'Test 1, step 1: use exactly one action per step (found: click, fill).');
+  assert.equal(errorOf(['- {}']), 'Test 1, step 1: use exactly one action per step (found: none).');
+});
+
+test('an unknown action lists the allowed ones, separated by commas', () => {
+  assert.match(errorOf(['- hover: x']), /Allowed: click, fill, select, check, uncheck, wait, expectText, /);
+});
+
+test('an empty step, an empty target or a list for a target says what to write', () => {
+  assert.equal(errorOf(['-']), 'Test 1, step 1: each step must be "- action: ...".');
+  assert.equal(errorOf(['- click:']), 'Test 1, step 1: "click" needs a target, e.g. { role: button, name: Send }.');
+  assert.equal(errorOf(['- click: [a]']), 'Test 1, step 1: "click" needs a target, e.g. { role: button, name: Send }.');
+});
+
+test('a value on its own line shows fill as the example for the steps with no target', () => {
+  for (const step of ['- wait: 1', '- expectText: Hi', '- expectNoText: Hi', '- expectNumber: { text: n, min: 1, max: 2 }'])
+    assert.match(errorOf([`${step}\n    value: x`]), /put the value inside the target, e\.g\. - fill: \{ label: Email/);
+  assert.match(errorOf(['- click: A\n    value: x']), /e\.g\. - click: \{ label: Email/);
+});
+
+test('expectText with empty text is rejected', () => {
+  assert.match(errorOf(["- expectText: ''"]), /needs the text to look for/);
+});
+
+test('an unknown key in expectNumber shows the whole example, capitalised', () => {
+  assert.equal(errorOf(['- expectNumber: { text: n, min: 1, max: 2, role: b }']),
+    'Test 1, step 1: "expectNumber" takes text, min, max and timeout, not "role". E.g. - expectNumber: { text: events, min: 3, max: 12 }.');
+});
+
+test('expectNumber checks its timeout too: set twice, or not a positive number', () => {
+  assert.match(errorOf(['- expectNumber: { text: n, min: 1, max: 2, timeout: 9000 }\n    timeout: 8000']), /"timeout" is set twice/);
+  assert.match(errorOf(['- expectNumber: { text: n, min: 1, max: 2, timeout: 0 }']), /milliseconds/);
+  assert.match(errorOf(['- expectNumber: { text: n, min: 1, max: 2, timeout: nope }']), /milliseconds/);
+});
+
+test('expectNumber may have min equal to max', () => {
+  const [s] = stepsOf(['- expectNumber: { text: n, min: 3, max: 3 }']);
+  assert.deepEqual([s.min, s.max], [3, 3]);
+});
+
+test('a test with no title is named by its place in the file', () => {
+  assert.equal(validate('test:\nsteps:\n  - click: A\n').spec.tests[0].title, 'Test 1');
+});
+
+test('only "test:" at the start of a line starts a test, not inside a step', () => {
+  const v = validate('test: T\nsteps:\n  - expectText: "latest: news"\n');
+  assert.equal(v.error, undefined, v.error);
+  assert.equal(v.spec.tests.length, 1);
+});
+
+test('invalid YAML says its reason and the line in the file, in any test or the settings', () => {
+  assert.equal(validate('test: T\nsteps:\n  - click: { role: button\n').error, 'This isn’t valid YAML (line 4): unexpected end of the stream within a flow collection');
+  assert.match(validate('test: A\nsteps:\n  - click: A\n\ntest: B\nsteps:\n  - click: { role: button\n').error, /\(line 8\)/);
+  assert.match(validate('beforeEach: [\n\ntest: T\nsteps:\n  - click: A\n').error, /isn’t valid YAML \(line 2\)/);
+});
+
+test('settings that are a list rather than keys say how a file starts', () => {
+  assert.match(validate('- click: A\n\ntest: T\nsteps:\n  - click: A\n').error, /^Start with settings like "beforeEach:"/);
+});
+
+test('each problem is on its own line', () => {
+  const yaml = validate('test: A\nsteps:\n  - click: [\n\ntest: B\nsteps:\n  - click: {\n').error;
+  assert.equal(yaml.split('\n').length, 2);
+  assert.equal(validate('test: T\nsteps:\n  - fill: { label: A }\n  - hover: B\n').error.split('\n').length, 2);
+});
+
+test('failOnPageErrors is off unless set to true', () => {
+  assert.equal(validate('test: T\nsteps:\n  - click: A\n').spec.failOnPageErrors, false);
+});

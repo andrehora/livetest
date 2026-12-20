@@ -232,3 +232,49 @@ test('every smell the panel names is one some example has', async () => {
   for (const { yaml } of await corpus()) for (const i of report(yaml).items) seen.add(i.smell);
   for (const s of SMELLS) assert.ok(seen.has(s.id), `nothing in the corpus has ${s.id}, so the catalogue cannot show it`);
 });
+
+test('an Unknown Test or a roulette goes to its own "test:" line, past a step that says "test:"', () => {
+  const checks = Array.from({ length: ROULETTE + 1 }, (_, i) => `  - expectText: Line${i}`);
+  const text = [
+    'test: One', 'steps:', '  - expectText: "latest: news"', '',
+    'test : Two', 'steps:', '  - click: A', '',
+    'test: Three', 'steps:', ...checks, ''
+  ].join('\n');
+  const [unknown] = of(text, 'unknown-test'), [roulette] = of(text, 'assertion-roulette');
+  assert.deepEqual([unknown.what, unknown.detail, unknown.line], ['Two', 'runs its steps and checks nothing', 4]);
+  assert.deepEqual([roulette.what, roulette.line], ['Three', 8]);
+});
+
+test('a step is the same step whatever order its target\'s keys are written in', () => {
+  const text = [
+    'test: One', 'steps:', '  - click: { role: button, name: Open }', '  - expectText: Hi', '',
+    'test: Two', 'steps:', '  - click: { name: Open, role: button }', '  - expectText: Bye', ''
+  ].join('\n');
+  assert.equal(of(text, 'duplication-of-setup').length, 1);
+});
+
+test('tests that are all the same step for step share every step, and a shorter one ends the opening', () => {
+  const same = 'test: One\nsteps:\n  - click: Open\n  - expectText: Hi\n\ntest: Two\nsteps:\n  - click: Open\n  - expectText: Hi\n';
+  assert.equal(of(same, 'duplication-of-setup').length, 2);
+  const shorter = 'test: One\nsteps:\n  - click: Open\n  - expectText: Hi\n\ntest: Two\nsteps:\n  - click: Open\n';
+  assert.equal(of(shorter, 'duplication-of-setup').length, 1);
+});
+
+test('a field beforeEach sets twice is the fixture at its last setting only', () => {
+  const text = [
+    'beforeEach:', '  - fill: { label: Password, value: right }', '  - fill: { label: Password, value: again }', '',
+    'test: Wrong password', 'steps:', '  - fill: { label: Password, value: wrong }', '  - expectText: Wrong', '',
+    'test: Right password', 'steps:', '  - click: Log in', '  - expectText: Welcome', ''
+  ].join('\n');
+  const r = of(text, 'general-fixture');
+  assert.deepEqual(r.map(i => i.line), [2]);
+});
+
+test('a fixture field is the same field whatever order its target\'s keys are written in', () => {
+  const text = [
+    'beforeEach:', '  - fill: { role: textbox, name: Password, value: right }', '',
+    'test: Wrong password', 'steps:', '  - fill: { name: Password, role: textbox, value: wrong }', '  - expectText: Wrong', '',
+    'test: Right password', 'steps:', '  - click: Log in', '  - expectText: Welcome', ''
+  ].join('\n');
+  assert.equal(of(text, 'general-fixture').length, 1);
+});

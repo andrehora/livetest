@@ -230,3 +230,76 @@ test('targetParts says nothing about an element there is nothing to say about', 
   const d = await site('<div id="empty"></div>');
   assert.equal(targetParts(d.getElementById('empty')), null);
 });
+
+test('a role is read from the tag name whole, and every button input is a button', async () => {
+  const d = await site(`
+    <div id="href" href="/x">Not a link</div>
+    <x-h1 id="xh">Not a heading</x-h1><h1-x id="hx">Not a heading</h1-x>
+    <input id="btn" type="button"><input id="reset" type="reset">
+  `);
+  const r = id => roleOf(d.getElementById(id));
+  assert.equal(r('href'), null, 'only an anchor with an href is a link');
+  assert.equal(r('xh'), null);
+  assert.equal(r('hx'), null);
+  assert.equal(r('btn'), 'button');
+  assert.equal(r('reset'), 'button');
+});
+
+test('a field with two labels is named by both', async () => {
+  const d = await site('<label for="f">First</label><input id="f"><label for="f">Second</label>');
+  assert.equal(labelText(d.getElementById('f')), 'First Second');
+});
+
+test('{ role, name } finds only elements of that role, exactly or in part', async () => {
+  const d = await site('<a href="/x">Log in</a><button>Log in</button><a href="/y">Sign up now</a><button>Sign up</button>');
+  assert.deepEqual(query({ role: 'button', name: 'Log in' }, true), [d.querySelectorAll('button')[0]]);
+  assert.deepEqual(query({ role: 'link', name: 'Sign up' }, true), [d.querySelectorAll('a')[1]]);
+});
+
+test('{ label } finds only real fields, not elements whose tag name holds a field\'s', async () => {
+  await site('<x-input aria-label="Email"></x-input><input-x aria-label="Email"></input-x>');
+  assert.deepEqual(query({ label: 'Email' }, true), []);
+});
+
+test('a target with no known key finds nothing, on a page with things on it', async () => {
+  await site('<p>Hello</p>');
+  assert.deepEqual(query({}, true), []);
+});
+
+const near = (got, want) => assert.ok(Math.abs(got - want) < 1e-9, `${got} is not ${want}`);
+
+test('a string inside another scores by how much of it it is, either way round', () => {
+  near(similarity('Log in', 'Log in with Google'), 0.2 + 0.8 * 6 / 18);
+  near(similarity('Log in with Google', 'Log in'), 0.2 + 0.8 * 6 / 18);
+});
+
+test('shared words score by how many are shared, in any order, letters and digits alike', () => {
+  near(similarity('order my about questions', 'questions about my order'), 0.9);
+  near(similarity('room 42', '42 room'), 0.9);
+  near(similarity('café olé', 'olé café'), 0.9);
+  // Two shared words of five: the longer text counts at 60%
+  near(similarity('my cart', 'cart for my shop items'), 0.6);
+});
+
+test('with nothing shared, similarity is what the edit distance leaves', () => {
+  near(similarity('abc', 'abd'), 2 / 3);
+  near(similarity('kitten', 'sitting'), 1 - 3 / 7);
+});
+
+test('a target that is there but hidden says an earlier step may be missing', async () => {
+  await site('<button>Log in</button>');
+  assert.equal(hintFor({ role: 'button', name: 'Log in' }), '. It exists on the page but isn’t visible yet, so an earlier step may be missing.');
+  assert.equal(hintFor({ role: 'button', name: 'Login' }), '. Did you mean { role: button, name: Log in }? It isn’t visible yet, so an earlier step may be missing.');
+});
+
+test('"did you mean" takes the first of two equally close, and reads placeholders', async () => {
+  await site('<button>abd</button><button>abe</button>');
+  assert.match(hintFor({ role: 'button', name: 'abc' }), /Did you mean \{ role: button, name: abd \}\?/);
+  await site('<input placeholder="Search products" value="shoes">');
+  assert.match(hintFor({ placeholder: 'Search product' }), /Did you mean \{ placeholder: Search products \}\?/);
+});
+
+test('"did you mean" never offers a heading or an element with no role', async () => {
+  await site('<h2>Log in</h2><div>Log in</div>');
+  assert.equal(hintFor({ role: 'button', name: 'Login' }), '');
+});

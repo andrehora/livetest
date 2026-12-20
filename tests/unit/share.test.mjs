@@ -6,7 +6,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { load } from './env.mjs';
 
-const { sharedFromHash, siteFromHash, modeFromHash, linkedMode, codeExampleFromHash, frameworkFromHash, langFromHash, shareUrl } = await load('src/share.js');
+const { githubFromHash, sharedFromHash, siteFromHash, modeFromHash, linkedMode, codeExampleFromHash, frameworkFromHash, langFromHash, shareUrl } = await load('src/share.js');
 const { CODE_IDS: PY_IDS, CODE_IDS: JS_IDS } = await load('examples/code.js');
 const { MODES } = await load('src/modes.js');
 const { PRACTICE_IDS } = await load('examples/practice.js');
@@ -151,4 +151,39 @@ test('a link whose later hashes were written "%23" on the way reads the same', (
   assert.deepEqual(sharedFromHash('#python%23pytest%23saved:bank%23eJxLz'), sharedFromHash('#python#pytest#saved:bank#eJxLz'));
   assert.equal(codeExampleFromHash('#python%23pytest%23stack'), 'stack');
   assert.equal(siteFromHash(`#e2e%23${OTHER}`), OTHER);
+});
+
+test('a GitHub link names the repo, and the pair when it names one, in its first two parts only', () => {
+  assert.deepEqual(githubFromHash('#python#pytest#github:owner/repo:tests/test_app.py'), { repo: 'owner/repo', id: 'github:owner/repo:tests/test_app.py' });
+  assert.deepEqual(githubFromHash('#python#github:owner/repo'), { repo: 'owner/repo', id: null });
+  assert.deepEqual(githubFromHash('#typescript#mocha#github:o/r:src/a.test.ts'), { repo: 'o/r', id: 'github:o/r:src/a.test.ts' });
+  for (const hash of ['#python#pytest#stack#github:o/r', '#nope#github:o/r', '#e2e#github:o/r', '#python#pytest#stack'])
+    assert.equal(githubFromHash(hash), null, hash);
+});
+
+test('a saved file\'s id is lowercase words only, and its data is kept as written when it cannot be decoded', () => {
+  for (const hash of ['#python#pytest#xsaved:bank#abc', '#python#pytest#saved:bankX#abc']) assert.equal(sharedFromHash(hash), null, hash);
+  assert.equal(sharedFromHash('#python#pytest#saved:bank#%E0abc').data, '%E0abc');
+  assert.equal(sharedFromHash('#python#pytest#saved:bank# %E0 ').data, '%E0');
+});
+
+test('an empty part between hashes is skipped', () => {
+  assert.equal(siteFromHash(`#e2e##${OTHER}`), OTHER);
+});
+
+test('a framework with no example is checked against the first example', () => {
+  assert.equal(frameworkFromHash('#python#unittest'), 'unittest');
+});
+
+test('the link drops index.html from a subfolder too, and keeps the folder', () => {
+  try {
+    history.replaceState(null, '', '/app/index.html');
+    assert.equal(shareUrl(OTHER, 'explore'), `http://localhost/app/#e2e#${OTHER}`);
+    history.replaceState(null, '', '/index.html');
+    assert.equal(shareUrl(OTHER, 'explore'), `http://localhost/#e2e#${OTHER}`);
+  } finally { history.replaceState(null, '', '/'); }
+});
+
+test('a unit link with no example given names the one on screen', () => {
+  assert.equal(new URL(shareUrl(OTHER, 'python')).hash, `#python#pytest#${PY_IDS[0]}`);
 });
